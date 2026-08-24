@@ -46,7 +46,9 @@ export async function createLocalManifest(rootDir, prefix) {
   for (const localPath of await listLocalFiles(absoluteRoot)) {
     const relativePath = relative(absoluteRoot, localPath).split(sep).join('/');
     const path = assertRemotePath(`${safePrefix}${relativePath}`, safePrefix);
-    const sha1 = createHash('sha1').update(await readFile(localPath)).digest('hex');
+    const sha1 = createHash('sha1')
+      .update(await readFile(localPath))
+      .digest('hex');
     manifest.set(path, { path, localPath, sha1 });
   }
   return manifest;
@@ -55,12 +57,13 @@ export async function createLocalManifest(rootDir, prefix) {
 export function planSynchronization(localManifest, remoteFiles, prefix) {
   const safePrefix = assertPrefix(prefix);
   const remoteByPath = new Map();
+  const ignoredRemotePaths = [];
   for (const remote of remoteFiles) {
     if (remote?.is_directory || typeof remote?.path !== 'string' || !remote.path.startsWith(safePrefix)) continue;
     try {
       remoteByPath.set(assertRemotePath(remote.path, safePrefix), remote);
     } catch {
-      // Malformed remote paths are never deletion candidates.
+      ignoredRemotePaths.push(remote.path);
     }
   }
 
@@ -70,7 +73,7 @@ export function planSynchronization(localManifest, remoteFiles, prefix) {
   const deletions = [...remoteByPath.keys()]
     .filter((path) => !localManifest.has(path))
     .sort((left, right) => left.localeCompare(right));
-  return { uploads, deletions };
+  return { uploads, deletions, ignoredRemotePaths: ignoredRemotePaths.sort() };
 }
 
 function chunks(items, size = 50) {
@@ -125,6 +128,7 @@ export async function synchronizeNeocities({
     plannedDeletions: plan.deletions.length,
     uploadPaths: plan.uploads.map(({ path }) => path),
     deletionPaths: plan.deletions,
+    ignoredRemotePaths: plan.ignoredRemotePaths,
     dryRun,
   };
   if (dryRun) return result;

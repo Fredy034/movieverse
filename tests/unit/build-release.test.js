@@ -39,9 +39,7 @@ describe('release builder', () => {
     expect(files).toContain('secret.js');
     expect(files).toContain('sitemap.xml');
     expect(files).not.toContain('tests/unit/example.test.js');
-    expect(await readFile(resolve(outputDir, 'secret.js'), 'utf8')).toBe(
-      "export const API_KEY_SECRET = \"test-key\";\n",
-    );
+    expect(await readFile(resolve(outputDir, 'secret.js'), 'utf8')).toBe('export const API_KEY_SECRET = "test-key";\n');
     expect(await readFile(resolve(outputDir, 'js', 'site-origin.js'), 'utf8')).toBe(
       `export const PUBLIC_SITE_ORIGIN = '${siteBaseUrl}';\n`,
     );
@@ -60,13 +58,9 @@ describe('release builder', () => {
 
   it('fails when a required runtime value or source file is missing', async () => {
     const complete = await createFixture();
-    await expect(
-      buildRelease({ ...complete, siteBaseUrl, tmdbApiKey: '' }),
-    ).rejects.toThrow('TMDB_API_KEY');
+    await expect(buildRelease({ ...complete, siteBaseUrl, tmdbApiKey: '' })).rejects.toThrow('TMDB_API_KEY');
 
     const incomplete = await createFixture({ omit: 'index.html' });
-    await expect(
-      buildRelease({ ...incomplete, siteBaseUrl, tmdbApiKey: 'test-key' }),
-    ).rejects.toThrow('index.html');
+    await expect(buildRelease({ ...incomplete, siteBaseUrl, tmdbApiKey: 'test-key' })).rejects.toThrow('index.html');
   });
 });

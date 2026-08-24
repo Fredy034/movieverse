@@ -72,16 +72,43 @@ pnpm exec playwright install chromium
 
 ## Publication configuration
 
-The repository does not invent a Neocities domain. Before a release, provide the real public HTTPS origin and generate the origin-dependent files:
+MovieVerse is published at [fredy034.neocities.org/MovieVerse/](https://fredy034.neocities.org/MovieVerse/). The release builder generates a deterministic `dist/MovieVerse/` payload and resolves canonical URLs, Open Graph URLs, and sitemap entries beneath that nested path.
+
+To inspect a local release with a non-production TMDb value:
 
 ```powershell
-$env:SITE_ORIGIN = Read-Host 'Enter the public Neocities HTTPS origin'
-pnpm generate:publication
+$env:SITE_BASE_URL = 'https://fredy034.neocities.org/MovieVerse/'
+$env:TMDB_API_KEY = 'local-release-smoke-test'
+pnpm build:release
 ```
 
-This validates the origin, writes `sitemap.xml`, and updates `js/site-origin.js` so canonical and Open Graph URLs can be generated. Commit those generated files before deployment.
+`dist/` is ignored by Git. The builder publishes only the HTML entry pages, manifest, robots file, generated sitemap, runtime assets, CSS, JavaScript, and generated `secret.js`. Tests, documentation, package files, reports, local secrets, and repository metadata are excluded.
 
-Automated deployment to Neocities is intentionally not included yet. The future deployment workflow should run `pnpm verify` before uploading only publication files and should keep `secret.js`, tests, tooling, documentation, and development dependencies out of the uploaded payload.
+The TMDb key is necessarily visible to visitors after publication because MovieVerse runs entirely in the browser. Use a dedicated key and restrict it to the deployed origin if the provider supports that restriction.
+
+## Automated Neocities deployment
+
+The [deployment workflow](./.github/workflows/deploy-neocities.yml) runs after every push to `main` and can also be started from **Actions → Deploy MovieVerse to Neocities → Run workflow**. It runs the complete verification suite, builds the public payload, uploads only new or changed files, and removes stale files only inside the remote `MovieVerse/` directory.
+
+Configure both repository secrets in GitHub under **Settings → Secrets and variables → Actions**:
+
+- `NEOCITIES_API_TOKEN`: create or retrieve the private key under **Neocities → Settings → API**. It authorizes listing, uploading, and deleting files.
+- `TMDB_API_KEY`: the browser-visible TMDb key written into the generated release payload.
+
+Do not paste either value into source files, issues, workflow YAML, or chat. GitHub stores these encrypted and does not reveal their values after creation. If a credential appears in Git history or an Actions log, revoke or rotate it immediately and remove the affected log.
+
+An authenticated local dry-run compares the generated payload with Neocities and prints planned changes without uploading or deleting anything:
+
+```powershell
+$env:NEOCITIES_API_TOKEN = Read-Host -MaskInput 'Enter the Neocities API token'
+$env:REMOTE_PREFIX = 'MovieVerse/'
+pnpm deploy:neocities:dry-run
+Remove-Item Env:NEOCITIES_API_TOKEN
+```
+
+The synchronizer refuses any production prefix other than `MovieVerse/`. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
+
+Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit.
 
 ## Structure
 

@@ -20,10 +20,7 @@ describe('Neocities synchronization planning', () => {
 
     const manifest = await createLocalManifest(rootDir, 'MovieVerse/');
 
-    expect([...manifest.keys()]).toEqual([
-      'MovieVerse/index.html',
-      'MovieVerse/js/pages/home.js',
-    ]);
+    expect([...manifest.keys()]).toEqual(['MovieVerse/index.html', 'MovieVerse/js/pages/home.js']);
     expect(manifest.get('MovieVerse/index.html')).toMatchObject({
       path: 'MovieVerse/index.html',
       localPath: resolve(rootDir, 'index.html'),
@@ -42,6 +39,7 @@ describe('Neocities synchronization planning', () => {
         { path: 'MovieVerse/index.html', is_directory: false, sha1_hash: 'same' },
         { path: 'MovieVerse/old.js', is_directory: false, sha1_hash: 'old' },
         { path: 'MovieVerse/assets', is_directory: true },
+        { path: 'MovieVerse/../index.html', is_directory: false, sha1_hash: 'malformed' },
         { path: 'index.html', is_directory: false, sha1_hash: 'root' },
         { path: 'MovieVerseBackup/file.js', is_directory: false, sha1_hash: 'other' },
       ],
@@ -50,6 +48,7 @@ describe('Neocities synchronization planning', () => {
 
     expect(plan.uploads.map(({ path }) => path)).toEqual(['MovieVerse/new.js']);
     expect(plan.deletions).toEqual(['MovieVerse/old.js']);
+    expect(plan.ignoredRemotePaths).toEqual(['MovieVerse/../index.html']);
   });
 
   it.each([
@@ -104,11 +103,7 @@ describe('Neocities API orchestration', () => {
       fetchImpl,
     });
 
-    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual([
-      '/api/list',
-      '/api/upload',
-      '/api/delete',
-    ]);
+    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual(['/api/list', '/api/upload', '/api/delete']);
     expect(calls[0].options.headers.Authorization).toBe('Bearer sentinel-secret');
     expect(calls[1].options.body.has('MovieVerse/index.html')).toBe(true);
     expect(calls[2].options.body.getAll('filenames[]')).toEqual(['MovieVerse/obsolete.js']);

@@ -3,7 +3,7 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['node_modules/**', 'playwright-report/**', 'test-results/**', 'coverage/**'],
+    ignores: ['node_modules/**', 'dist/**', 'playwright-report/**', 'test-results/**', 'coverage/**'],
   },
   eslint.configs.recommended,
   {

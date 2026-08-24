@@ -22,3 +22,7 @@ for (const path of result.uploadPaths) console.log(`    ${path}`);
 console.log(`  deletions: ${result.dryRun ? result.plannedDeletions : result.deleted}`);
 for (const path of result.deletionPaths) console.log(`    ${path}`);
 console.log(`  unchanged: ${result.unchanged}`);
+if (result.ignoredRemotePaths.length) {
+  console.warn('  ignored unsafe remote paths:');
+  for (const path of result.ignoredRemotePaths) console.warn(`    ${path}`);
+}

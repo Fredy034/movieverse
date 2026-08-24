@@ -33,8 +33,6 @@ export function validatePublicBaseUrl(value) {
 
 export function buildSitemap(baseUrl) {
   const normalized = validatePublicBaseUrl(baseUrl);
-  const entries = STABLE_PATHS.map((path) => `  <url><loc>${new URL(path, normalized).href}</loc></url>`).join(
-    '\n',
-  );
+  const entries = STABLE_PATHS.map((path) => `  <url><loc>${new URL(path, normalized).href}</loc></url>`).join('\n');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${entries}\n</urlset>\n`;
 }

@@ -67,9 +67,7 @@ describe('publication origin', () => {
     expect(() => validatePublicBaseUrl('http://fredy.neocities.org/MovieVerse')).toThrow('HTTPS');
     expect(() => validatePublicBaseUrl('https://localhost:4173/MovieVerse')).toThrow('public host');
     expect(() => validatePublicBaseUrl('https://user:pass@example.com/MovieVerse')).toThrow('credentials');
-    expect(() => validatePublicBaseUrl('https://fredy.neocities.org/MovieVerse/../admin')).toThrow(
-      'path traversal',
-    );
+    expect(() => validatePublicBaseUrl('https://fredy.neocities.org/MovieVerse/../admin')).toThrow('path traversal');
   });
 
   it('builds a sitemap beneath the nested base path', () => {
@@ -103,9 +101,7 @@ describe('Neocities deployment workflow', () => {
     expect(workflow).toContain('contents: read');
     expect(workflow).toContain('movieverse-neocities-production');
     expect(workflow.indexOf('pnpm verify')).toBeLessThan(workflow.indexOf('pnpm build:release'));
-    expect(workflow.indexOf('pnpm build:release')).toBeLessThan(
-      workflow.indexOf('pnpm deploy:neocities'),
-    );
+    expect(workflow.indexOf('pnpm build:release')).toBeLessThan(workflow.indexOf('pnpm deploy:neocities'));
     expect(workflow).toContain('secrets.NEOCITIES_API_TOKEN');
     expect(workflow).toContain('secrets.TMDB_API_KEY');
     expect(workflow).toContain('REMOTE_PREFIX: MovieVerse/');

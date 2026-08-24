@@ -1,0 +1,111 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+
+import {
+  actorUrl,
+  favoritesUrl,
+  genreUrl,
+  languageUrl,
+  migrateLegacyState,
+  movieUrl,
+  readActorId,
+  readListState,
+  readMovieId,
+  searchUrl,
+} from '../../js/url-state.js';
+
+describe('URL state', () => {
+  it.each([
+    ['https://movieverse.test/detail.html?id=335977', 335977],
+    ['https://movieverse.test/detail.html?id=0', null],
+    ['https://movieverse.test/detail.html?id=-4', null],
+    ['https://movieverse.test/detail.html?id=3.2', null],
+    ['https://movieverse.test/detail.html?id=hello', null],
+    ['https://movieverse.test/detail.html', null],
+  ])('reads a validated movie id from %s', (url, expected) => {
+    expect(readMovieId(url)).toBe(expected);
+  });
+
+  it('reads a validated actor id', () => {
+    expect(readActorId('https://movieverse.test/actor-detail.html?id=3')).toBe(3);
+    expect(readActorId('https://movieverse.test/actor-detail.html?id=NaN')).toBeNull();
+  });
+
+  it('builds canonical detail URLs', () => {
+    expect(movieUrl(335977)).toBe('./detail.html?id=335977');
+    expect(actorUrl(3)).toBe('./actor-detail.html?id=3');
+  });
+
+  it('encodes and round-trips untrusted search text', () => {
+    const query = '<img src=x onerror=alert(1)>';
+    const result = searchUrl(`  ${query}  `);
+
+    expect(result).toBe('./movie-list.html?query=%3Cimg+src%3Dx+onerror%3Dalert%281%29%3E');
+    expect(readListState(new URL(result, 'https://movieverse.test/')).query).toBe(query);
+  });
+
+  it('builds and reads genre, language, and favorite views', () => {
+    expect(genreUrl(28, 'Action & Adventure')).toBe('./movie-list.html?genre=28&name=Action+%26+Adventure');
+    expect(languageUrl('ES', 'Spanish')).toBe('./movie-list.html?language=es&name=Spanish');
+    expect(favoritesUrl()).toBe('./movie-list.html?view=favorites');
+
+    expect(readListState('https://movieverse.test/movie-list.html?genre=28&name=Action')).toEqual({
+      kind: 'genre',
+      genre: 28,
+      name: 'Action',
+    });
+    expect(readListState('https://movieverse.test/movie-list.html?language=es&name=Spanish')).toEqual({
+      kind: 'language',
+      language: 'es',
+      name: 'Spanish',
+    });
+    expect(readListState('https://movieverse.test/movie-list.html?view=favorites')).toEqual({ kind: 'favorites' });
+  });
+
+  it('rejects malformed list state and gives query precedence', () => {
+    expect(readListState('https://movieverse.test/movie-list.html?genre=0')).toEqual({ kind: 'invalid' });
+    expect(readListState('https://movieverse.test/movie-list.html?language=english')).toEqual({ kind: 'invalid' });
+    expect(readListState('https://movieverse.test/movie-list.html?query=Alien&genre=28&view=favorites')).toEqual({
+      kind: 'search',
+      query: 'Alien',
+    });
+  });
+});
+
+describe('legacy navigation migration', () => {
+  beforeEach(() => localStorage.clear());
+
+  it('migrates a legacy movie id once and removes the key', () => {
+    localStorage.setItem('movieId', '335977');
+    const migrated = migrateLegacyState({
+      url: 'https://movieverse.test/detail.html',
+      storage: localStorage,
+    });
+
+    expect(migrated.href).toBe('https://movieverse.test/detail.html?id=335977');
+    expect(localStorage.getItem('movieId')).toBeNull();
+  });
+
+  it('does not override canonical URL state', () => {
+    localStorage.setItem('actorId', '3');
+    expect(
+      migrateLegacyState({
+        url: 'https://movieverse.test/actor-detail.html?id=31',
+        storage: localStorage,
+      }),
+    ).toBeNull();
+    expect(localStorage.getItem('actorId')).toBe('3');
+  });
+
+  it('migrates legacy keyword and discover parameters', () => {
+    localStorage.setItem('Keyword', 'Indiana Jones');
+    expect(
+      migrateLegacyState({ url: 'https://movieverse.test/movie-list.html#keyword', storage: localStorage }).href,
+    ).toBe('https://movieverse.test/movie-list.html?query=Indiana+Jones');
+
+    localStorage.setItem('urlParam', 'with_genres=28');
+    localStorage.setItem('genreName', 'Action');
+    expect(migrateLegacyState({ url: 'https://movieverse.test/movie-list.html', storage: localStorage }).href).toBe(
+      'https://movieverse.test/movie-list.html?genre=28&name=Action',
+    );
+  });
+});

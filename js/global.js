@@ -1,59 +1,43 @@
 'use strict';
 
-// Events on multiple elements
-const addEventOnElements = function (elements, eventType, callback) {
-  for (const elem of elements) elem.addEventListener(eventType, callback);
+import { toggleFavorite } from './favorites.js';
+import { actorUrl, favoritesUrl, genreUrl, languageUrl, movieUrl, searchUrl } from './url-state.js';
+
+const addEventOnElements = (elements, eventType, callback) => {
+  for (const element of elements) element.addEventListener(eventType, callback);
 };
 
-// Toggle search box in mobile device || small screen
+window.addEventOnElements = addEventOnElements;
+
 const searchBox = document.querySelector('[search-box]');
-const searchTogglers = document.querySelectorAll('[search-toggler]');
+if (searchBox) {
+  addEventOnElements(document.querySelectorAll('[search-toggler]'), 'click', () => searchBox.classList.toggle('active'));
+}
 
-addEventOnElements(searchTogglers, 'click', function () {
-  searchBox.classList.toggle('active');
-});
-
-// store movieId in localStorage when you click any movie card
-
-const getMovieDetail = function (movieId) {
-  window.localStorage.setItem('movieId', String(movieId));
+window.getMovieDetail = (movieId) => {
+  window.location.href = movieUrl(movieId);
 };
 
-const getMovieList = function (urlParam, genreName) {
-  window.localStorage.setItem('urlParam', urlParam);
-  window.localStorage.setItem('genreName', genreName);
+window.getActorDetail = (actorId) => {
+  window.location.href = actorUrl(actorId);
 };
 
-const getMovieKeyword = function (keyword) {
-  window.localStorage.setItem('Keyword', keyword);
+window.getMovieKeyword = (keyword) => {
+  window.location.href = searchUrl(keyword);
 };
 
-const getActorDetail = function (actorId) {
-  window.localStorage.setItem('actorId', actorId);
+window.getMovieList = (urlParam, name) => {
+  const [key, value] = String(urlParam).split('=');
+  window.location.href = key === 'with_genres' ? genreUrl(value, name) : languageUrl(value, name);
 };
 
-const getSavedMovies = function (element, movieID) {
-  const savedMovies = JSON.parse(window.localStorage.getItem('SavedMovies')) || [];
-
-  const movieIndex = savedMovies.indexOf(movieID);
-
-  if (movieIndex === -1) {
-    savedMovies.push(movieID);
-    window.localStorage.setItem('SavedMovies', JSON.stringify(savedMovies));
-    element.classList.toggle('saved');
-    element.classList.toggle('removed');
-  } else {
-    savedMovies.splice(movieIndex, 1);
-    window.localStorage.setItem('SavedMovies', JSON.stringify(savedMovies));
-    element.classList.toggle('saved');
-    element.classList.toggle('removed');
-  }
-  if (location.hash.startsWith('#favorites')) {
-    location.reload();
-  }
+window.getSavedMovies = (element, movieId) => {
+  const { saved } = toggleFavorite(window.localStorage, movieId);
+  element.classList.toggle('saved', saved);
+  element.classList.toggle('removed', !saved);
+  if (new URL(window.location.href).searchParams.get('view') === 'favorites') window.location.reload();
 };
 
-const reloadPageWithFavorites = function () {
-  window.location.hash = '#favorites';
-  location.reload();
+window.reloadPageWithFavorites = () => {
+  window.location.href = favoritesUrl();
 };

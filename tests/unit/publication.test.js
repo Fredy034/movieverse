@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 import { updateDocumentMetadata } from '../../js/metadata.js';
-import { buildSitemap, validatePublicOrigin } from '../../scripts/publication-lib.mjs';
+import { buildSitemap, validatePublicBaseUrl } from '../../scripts/publication-lib.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
 const pages = ['index.html', 'movie-list.html', 'detail.html', 'actor-detail.html', '404.html'];
@@ -14,6 +14,12 @@ async function readDocument(filename) {
 }
 
 describe('publication documents', () => {
+  it('allows only the required YouTube frame origins on movie details', async () => {
+    const page = await readDocument('detail.html');
+    const csp = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';
+    expect(csp).toContain('frame-src https://www.youtube.com https://www.youtube-nocookie.com');
+    expect(csp).toContain('https://cdn.jsdelivr.net');
+  });
   it.each(pages)('%s has consistent English identity and social metadata', async (filename) => {
     const page = await readDocument(filename);
     expect(page.documentElement.lang).toBe('en');
@@ -54,18 +60,36 @@ describe('publication documents', () => {
 });
 
 describe('publication origin', () => {
-  it('accepts only public HTTPS origins', () => {
-    expect(validatePublicOrigin('https://fredy.neocities.org/')).toBe('https://fredy.neocities.org');
-    expect(() => validatePublicOrigin('http://fredy.neocities.org')).toThrow('HTTPS');
-    expect(() => validatePublicOrigin('https://localhost:4173')).toThrow('public host');
-    expect(() => validatePublicOrigin('https://user:pass@example.com')).toThrow('credentials');
+  it('accepts and normalizes a nested public HTTPS base URL', () => {
+    expect(validatePublicBaseUrl('https://fredy034.neocities.org/MovieVerse')).toBe(
+      'https://fredy034.neocities.org/MovieVerse/',
+    );
+    expect(() => validatePublicBaseUrl('http://fredy.neocities.org/MovieVerse')).toThrow('HTTPS');
+    expect(() => validatePublicBaseUrl('https://localhost:4173/MovieVerse')).toThrow('public host');
+    expect(() => validatePublicBaseUrl('https://user:pass@example.com/MovieVerse')).toThrow('credentials');
+    expect(() => validatePublicBaseUrl('https://fredy.neocities.org/MovieVerse/../admin')).toThrow(
+      'path traversal',
+    );
   });
 
-  it('builds a sitemap for stable entry pages', () => {
-    const sitemap = buildSitemap('https://fredy.neocities.org');
-    expect(sitemap).toContain('<loc>https://fredy.neocities.org/</loc>');
-    expect(sitemap).toContain('<loc>https://fredy.neocities.org/movie-list.html</loc>');
-    expect(sitemap).toContain('<loc>https://fredy.neocities.org/detail.html</loc>');
-    expect(sitemap).toContain('<loc>https://fredy.neocities.org/actor-detail.html</loc>');
+  it('builds a sitemap beneath the nested base path', () => {
+    const sitemap = buildSitemap('https://fredy034.neocities.org/MovieVerse/');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/</loc>');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/movie-list.html</loc>');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/detail.html</loc>');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/actor-detail.html</loc>');
+  });
+
+  it('keeps dynamic canonical URLs beneath the nested base path', () => {
+    document.head.innerHTML = '';
+    updateDocumentMetadata({
+      title: 'Example',
+      description: 'Example movie',
+      path: '/detail.html?id=1',
+      publicOrigin: 'https://fredy034.neocities.org/MovieVerse/',
+    });
+    expect(document.querySelector('link[rel="canonical"]').href).toBe(
+      'https://fredy034.neocities.org/MovieVerse/detail.html?id=1',
+    );
   });
 });

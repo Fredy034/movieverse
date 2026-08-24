@@ -23,7 +23,8 @@ export function updateDocumentMetadata({
   setMeta('meta[name="twitter:title"]', 'content', fullTitle);
   setMeta('meta[name="twitter:description"]', 'content', description);
   if (publicOrigin) {
-    const canonical = new URL(path, `${publicOrigin}/`).href;
+    const baseUrl = `${String(publicOrigin).replace(/\/+$/, '')}/`;
+    const canonical = new URL(String(path).replace(/^\/+/, ''), baseUrl).href;
     let link = document.querySelector('link[rel="canonical"]');
     if (!link) {
       link = document.createElement('link');

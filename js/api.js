@@ -1,6 +1,6 @@
 'use strict';
 
-import { TMDB_API_KEY, TMDB_API_ORIGIN } from './config.js';
+import { TMDB_API_ORIGIN } from './config.js';
 
 const DEFAULT_TIMEOUT = 10_000;
 
@@ -77,17 +77,4 @@ export function createTmdbClient({ apiKey, fetchImpl = globalThis.fetch, timeout
     getSimilarMovies: (id, page = 1) => request(`/movie/${id}/similar`, { page }),
     getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,movie_credits' }),
   };
-}
-
-export const API_KEY = TMDB_API_KEY;
-export const imageBaseURL = 'https://image.tmdb.org/t/p/original';
-
-export function fetchDataFromServer(url, callback, optionalParam) {
-  fetch(url)
-    .then((response) => {
-      if (!response.ok) throw new TmdbError('http', `TMDb request failed with status ${response.status}.`);
-      return response.json();
-    })
-    .then((data) => callback(data, optionalParam))
-    .catch((error) => console.error('TMDb request failed.', error));
 }

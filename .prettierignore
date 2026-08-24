@@ -8,15 +8,4 @@ pnpm-lock.yaml
 # Legacy source is formatted when each page is migrated.
 README.md
 docs/
-actor-detail.html
-detail.html
-index.html
-movie-list.html
 css/style.css
-js/actor-detail.js
-js/detail.js
-js/index.js
-js/movie-card.js
-js/movie-list.js
-js/search.js
-js/sidebar.js

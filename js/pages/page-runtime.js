@@ -1,0 +1,69 @@
+'use strict';
+
+import { createTmdbClient } from '../api.js';
+import '../components/register.js';
+import { createMovieCard } from '../components/movie-card.js';
+import { clear, element } from '../dom.js';
+import { isFavorite, toggleFavorite } from '../favorites.js';
+import { normalizeMovieCollection } from '../normalizers.js';
+import { migrateLegacyState, searchUrl } from '../url-state.js';
+import { TMDB_API_KEY } from '../config.js';
+
+export function createPageRuntime(overrides = {}) {
+  const runtime = {
+    client: createTmdbClient({ apiKey: TMDB_API_KEY }),
+    content: document.querySelector('#main-content'),
+    storage: localStorage,
+    url: new URL(window.location.href),
+    navigate: (href) => window.location.assign(href),
+    setMetadata: ({ title, description }) => {
+      document.title = `${title} | MovieVerse`;
+      const meta = document.querySelector('meta[name="description"]');
+      if (meta && description) meta.content = description;
+    },
+    ...overrides,
+  };
+  runtime.loadGenres ??= async () => {
+    const payload = await runtime.client.getGenres();
+    const sidebar = document.querySelector('app-sidebar');
+    if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
+  };
+  return runtime;
+}
+
+export function migrateCurrentLocation(runtime) {
+  const migrated = migrateLegacyState({ url: runtime.url, storage: runtime.storage });
+  if (!migrated) return false;
+  window.history.replaceState({}, '', migrated.href);
+  runtime.url = migrated;
+  return true;
+}
+
+export function renderMovieGrid(payload, runtime, className = 'grid-list') {
+  const grid = element('div', { className });
+  for (const movie of normalizeMovieCollection(payload)) {
+    grid.append(
+      createMovieCard(movie, {
+        favorite: isFavorite(runtime.storage, movie.id),
+        onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
+      }),
+    );
+  }
+  return grid;
+}
+
+export function beginPage(runtime, message) {
+  clear(runtime.content);
+  runtime.content.setAttribute('aria-busy', 'true');
+  runtime.content.append(element('div', { className: 'view-state', text: message, attrs: { role: 'status' } }));
+}
+
+export function endPage(runtime) {
+  runtime.content.setAttribute('aria-busy', 'false');
+}
+
+export function connectShell(runtime) {
+  document.querySelector('app-shell')?.addEventListener('movieverse:search', (event) => {
+    runtime.navigate(searchUrl(event.detail.query));
+  });
+}

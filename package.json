@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@11.19.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "http-server . -p 4173 -c-1",
     "format": "prettier --write .",
@@ -12,6 +16,7 @@
     "validate:html": "html-validate \"*.html\"",
     "validate:publication": "node scripts/validate-publication.mjs",
     "generate:publication": "node scripts/validate-publication.mjs --generate",
+    "build:release": "node scripts/build-release.mjs",
     "test:e2e": "playwright test",
     "verify": "pnpm format:check && pnpm lint && pnpm test:unit && pnpm validate:html && pnpm validate:publication && pnpm test:e2e"
   },

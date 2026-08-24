@@ -1,0 +1,27 @@
+{
+  "name": "movieverse",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "http-server . -p 4173 -c-1",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "validate:html": "html-validate \"*.html\"",
+    "test:e2e": "playwright test",
+    "verify": "npm run format:check && npm run lint && npm run test:unit && npm run validate:html && npm run test:e2e"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.62.1",
+    "eslint": "^10.9.0",
+    "globals": "^17.11.0",
+    "html-validate": "^11.9.0",
+    "http-server": "^14.1.1",
+    "jsdom": "^30.0.1",
+    "prettier": "^3.9.6",
+    "vitest": "^4.1.11"
+  }
+}

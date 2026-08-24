@@ -7,3 +7,11 @@ secret.js
 
 # Local Git worktrees
 .worktrees/
+
+# Development artifacts
+node_modules/
+coverage/
+playwright-report/
+test-results/
+.env
+.env.*

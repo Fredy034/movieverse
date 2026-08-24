@@ -93,3 +93,21 @@ describe('publication origin', () => {
     );
   });
 });
+
+describe('Neocities deployment workflow', () => {
+  it('deploys verified main builds with least privilege and serialized production access', async () => {
+    const workflow = await readFile(resolve(root, '.github/workflows/deploy-neocities.yml'), 'utf8');
+
+    expect(workflow).toContain('branches: [main]');
+    expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).toContain('contents: read');
+    expect(workflow).toContain('movieverse-neocities-production');
+    expect(workflow.indexOf('pnpm verify')).toBeLessThan(workflow.indexOf('pnpm build:release'));
+    expect(workflow.indexOf('pnpm build:release')).toBeLessThan(
+      workflow.indexOf('pnpm deploy:neocities'),
+    );
+    expect(workflow).toContain('secrets.NEOCITIES_API_TOKEN');
+    expect(workflow).toContain('secrets.TMDB_API_KEY');
+    expect(workflow).toContain('REMOTE_PREFIX: MovieVerse/');
+  });
+});

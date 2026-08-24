@@ -54,4 +54,55 @@ describe('actor detail page', () => {
     expect(page.content.querySelector('a[href="./detail.html?id=1"]').textContent).toBe('Movie');
     expect(page.content.querySelector('th[scope="col"]')).not.toBeNull();
   });
+
+  it('groups acting credits by descending year and renders roles below linked titles', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        movie_credits: {
+          cast: [
+            { id: 1, title: 'Older', release_date: '2024-01-01', character: 'Old role' },
+            { id: 2, title: 'Upcoming', release_date: '', character: 'Future role' },
+            { id: 3, title: 'Newest', release_date: '2026-01-01', character: 'New role' },
+          ],
+        },
+      }),
+      getGenres: async () => ({ genres: [] }),
+    });
+    await renderActorDetail(page);
+    const groups = [...page.content.querySelectorAll('.credit-group')];
+    expect(groups.map((group) => group.dataset.year)).toEqual(['Soon', '2026', '2024']);
+    expect(groups[1].querySelector('.movie-title').getAttribute('href')).toBe('./detail.html?id=3');
+    expect(groups[1].querySelector('.character').textContent).toContain('as New role');
+    expect(page.content.querySelector('.credits-list h2').textContent).toBe('Acting Credits');
+  });
+
+  it('restores the actor profile layout and known-for movie rail', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        birthday: '2000-01-01',
+        known_for_department: 'Acting',
+        popularity: 18.9,
+        place_of_birth: 'London, UK',
+        also_known_as: ['Stage Name'],
+        biography: 'First paragraph.\nSecond paragraph.',
+        external_ids: { instagram_id: 'actor' },
+        movie_credits: {
+          cast: [{ id: 1, title: 'Known Movie', release_date: '2026-01-01', character: 'Hero', popularity: 10 }],
+        },
+      }),
+      getGenres: async () => ({ genres: [] }),
+    });
+    await renderActorDetail(page);
+    expect(page.content.querySelector('.actor-detail > .actor-box')).not.toBeNull();
+    expect(page.content.querySelector('.actor-detail > .detail-box .actor-title h1').textContent).toBe('Actor');
+    expect(page.content.querySelector('.detail-list').textContent).toContain('Known For');
+    expect(page.content.querySelector('.biography').querySelectorAll('p')).toHaveLength(2);
+    expect(page.content.querySelector('.social-links i.fa-instagram')).not.toBeNull();
+    expect(page.content.querySelector('.rating-star').textContent).toBe('star');
+    expect(page.content.querySelector('.movie-list .slider-list .movie-card')).not.toBeNull();
+  });
 });

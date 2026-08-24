@@ -17,7 +17,14 @@ describe('movie card', () => {
     const favorite = card.querySelector('button');
 
     expect(card.tagName).toBe('ARTICLE');
+    expect(card.querySelector('.poster-box.card-banner')).not.toBeNull();
+    expect(card.querySelector('.meta-list > .meta-wrapper')).not.toBeNull();
+    expect(card.querySelector('.card-btn')).toBe(details);
+    expect(details.querySelector('.visually-hidden').textContent).toBe(movie.title);
+    expect(details.querySelector('.sr-only')).toBeNull();
     expect(details.getAttribute('href')).toBe('./detail.html?id=335977');
+    expect(card.querySelector('.rating-star').textContent).toBe('star');
+    expect(card.querySelector('.rating-value').textContent).toBe('6.6');
     expect(details.textContent).toContain(movie.title);
     expect(favorite.getAttribute('aria-label')).toBe(`Add ${movie.title} to favorites`);
     expect(favorite.getAttribute('aria-pressed')).toBe('false');

@@ -18,6 +18,15 @@ function runtime(url, client, favorites = []) {
 }
 
 describe('movie list page', () => {
+  it('uses the original genre heading without placing accessible link text over posters', async () => {
+    const page = runtime('https://movieverse.test/movie-list.html?genre=28&name=Action', {
+      getGenres: async () => ({ genres: [] }),
+      discoverMovies: async () => ({ results: [movie], total_pages: 1 }),
+    });
+    await renderMovieList(page);
+    expect(page.content.querySelector('h1').textContent).toBe('All Action Movies');
+    expect(page.content.querySelector('.card-btn .visually-hidden').textContent).toBe('<Alien>');
+  });
   it('renders safe search results from URL state', async () => {
     const page = runtime('https://movieverse.test/movie-list.html?query=%3CAlien%3E', {
       getGenres: async () => ({ genres: [] }),

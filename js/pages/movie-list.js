@@ -9,7 +9,7 @@ import { beginPage, connectShell, createPageRuntime, endPage, renderMovieGrid } 
 function headingFor(state) {
   if (state.kind === 'search') return `Results for “${state.query}”`;
   if (state.kind === 'favorites') return 'Saved movies';
-  return `${state.name} movies`;
+  return `All ${state.name} Movies`;
 }
 
 async function loadPage(runtime, state, page = 1) {

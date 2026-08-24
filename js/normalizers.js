@@ -67,6 +67,8 @@ export function normalizeMovieSummary(movie = {}) {
     releaseDateLabel: release.label,
     releaseYear: release.year,
     posterUrl: imageUrl(movie.poster_path),
+    backdropUrl: imageUrl(movie.backdrop_path, 'original'),
+    overview: text(movie.overview, 'Overview unavailable.'),
     genreIds: array(movie.genre_ids).map(positiveId).filter(Boolean),
   };
 }
@@ -76,8 +78,7 @@ export function normalizeMovie(movie = {}) {
   const genreObjects = array(movie.genres).filter((genre) => genre && positiveId(genre.id));
   return {
     ...summary,
-    overview: text(movie.overview, 'Overview unavailable.'),
-    backdropUrl: imageUrl(movie.backdrop_path, 'original'),
+    tagline: text(movie.tagline, ''),
     genres: genreObjects.map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') })),
     runtime: Number.isFinite(Number(movie.runtime)) && Number(movie.runtime) > 0 ? Number(movie.runtime) : null,
     cast: array(movie.casts?.cast).filter(Boolean),
@@ -86,6 +87,15 @@ export function normalizeMovie(movie = {}) {
     keywords: array(movie.keywords?.keywords ?? movie.keywords?.results).filter(Boolean),
     homepage: httpsUrl(movie.homepage),
     externalIds: movie.external_ids && typeof movie.external_ids === 'object' ? movie.external_ids : {},
+    certification: text(
+      array(movie.releases?.countries).find((country) => country?.iso_3166_1 === 'US')?.certification ??
+        array(movie.releases?.countries)[0]?.certification,
+      'Not rated',
+    ),
+    status: text(movie.status, 'Status unavailable'),
+    originalLanguage: text(movie.original_language, 'Language unavailable'),
+    budget: Number.isFinite(Number(movie.budget)) ? Number(movie.budget) : 0,
+    revenue: Number.isFinite(Number(movie.revenue)) ? Number(movie.revenue) : 0,
   };
 }
 
@@ -123,6 +133,7 @@ export function normalizeActor(actor = {}) {
     placeOfBirth: text(actor.place_of_birth, 'Place of birth unavailable'),
     profileUrl: imageUrl(actor.profile_path),
     ...ratingFields(actor.popularity),
+    popularityLabel: Number.isFinite(Number(actor.popularity)) ? Number(actor.popularity).toFixed(1) : 'Unavailable',
     aliases: array(actor.also_known_as).filter((alias) => typeof alias === 'string' && alias.trim()),
     knownFor: text(actor.known_for_department, 'Department unavailable'),
     cast: array(actor.movie_credits?.cast).filter(Boolean),

@@ -53,4 +53,58 @@ describe('movie detail page', () => {
     expect(page.content.querySelector('a[href="./actor-detail.html?id=3"]')).not.toBeNull();
     expect(page.content.querySelector('a[href="./movie-list.html?query=space+opera"]')).not.toBeNull();
   });
+
+  it('renders social destinations as accessible Font Awesome icons', async () => {
+    const page = runtime('https://movieverse.test/detail.html?id=1', {
+      getMovie: async () => ({
+        id: 1,
+        title: 'Movie',
+        external_ids: { facebook_id: 'movie', twitter_id: 'movie', instagram_id: 'movie', imdb_id: 'tt1' },
+        homepage: 'https://example.com/movie',
+      }),
+      getSimilarMovies: async () => ({ results: [] }),
+      getGenres: async () => ({ genres: [] }),
+    });
+    await renderMovieDetail(page);
+    expect(page.content.querySelector('a[aria-label="Facebook"] i.fa-facebook')).not.toBeNull();
+    expect(page.content.querySelector('a[aria-label="X"] i.fa-x-twitter')).not.toBeNull();
+    expect(page.content.querySelector('a[aria-label="Instagram"] i.fa-instagram')).not.toBeNull();
+    expect(page.content.querySelector('a[aria-label="Official website"] i.fa-link')).not.toBeNull();
+    expect(page.content.querySelector('a[aria-label="IMDb"] i.fa-imdb')).not.toBeNull();
+  });
+
+  it('restores the cinematic detail layout while keeping safe data rendering', async () => {
+    const page = runtime('https://movieverse.test/detail.html?id=1', {
+      getMovie: async () => ({
+        id: 1,
+        title: 'Movie',
+        release_date: '2026-01-01',
+        runtime: 173,
+        vote_average: 8,
+        poster_path: '/poster.jpg',
+        backdrop_path: '/backdrop.jpg',
+        overview: 'Overview text',
+        tagline: 'Defy the gods.',
+        original_language: 'en',
+        budget: 250000000,
+        revenue: 900000000,
+        genres: [{ id: 12, name: 'Adventure' }],
+        releases: { countries: [{ iso_3166_1: 'US', certification: 'PG-13' }] },
+      }),
+      getSimilarMovies: async () => ({ results: [] }),
+      getGenres: async () => ({ genres: [] }),
+    });
+    await renderMovieDetail(page);
+    expect(page.content.querySelector('.movie-detail > .backdrop-image')).not.toBeNull();
+    expect(page.content.querySelector('.movie-poster')).not.toBeNull();
+    expect(page.content.querySelector('.detail-box .heading').textContent).toBe('Movie');
+    expect(page.content.querySelector('.tagline').textContent).toBe('Defy the gods.');
+    expect(page.content.querySelector('.overview').textContent).toContain('Overview text');
+    expect(page.content.textContent).toContain('2h 53min');
+    expect(page.content.textContent).toContain('PG-13');
+    expect(page.content.textContent).toContain('English');
+    expect(page.content.textContent).toContain('$250,000,000.00');
+    expect(page.content.textContent).toContain('$900,000,000.00');
+    expect(page.content.querySelector('.rating-star').textContent).toBe('star');
+  });
 });

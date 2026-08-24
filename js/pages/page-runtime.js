@@ -24,6 +24,7 @@ export function createPageRuntime(overrides = {}) {
     const payload = await runtime.client.getGenres();
     const sidebar = document.querySelector('app-sidebar');
     if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
+    return payload;
   };
   return runtime;
 }
@@ -50,6 +51,7 @@ export function renderMovieGrid(payload, runtime, className = 'grid-list') {
 }
 
 export function beginPage(runtime, message) {
+  runtime.content.scrollTop = 0;
   clear(runtime.content);
   runtime.content.setAttribute('aria-busy', 'true');
   runtime.content.append(element('div', { className: 'view-state', text: message, attrs: { role: 'status' } }));

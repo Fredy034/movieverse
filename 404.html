@@ -21,11 +21,24 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="stylesheet" href="./css/style.css" />
   </head>
-  <body>
-    <main class="container error-page" id="main-content">
-      <h1 class="heading">Page not found</h1>
-      <p>The page you requested does not exist or has moved.</p>
-      <a class="btn" href="./index.html">Return to MovieVerse</a>
+  <body data-theme="dark" class="not-found-page">
+    <header class="not-found-header">
+      <a href="./index.html" class="logo" aria-label="MovieVerse home">
+        <img src="./assets/favicon_remove.svg" alt="" />
+        <p>Movie<span>.verse</span></p>
+      </a>
+    </header>
+    <main class="error-page" id="main-content">
+      <div class="error-page__content">
+        <p class="error-page__code" aria-hidden="true">404</p>
+        <p class="error-page__eyebrow">Lost in the MovieVerse?</p>
+        <h1 class="heading">Page not found</h1>
+        <p>This scene isn't in the final cut. The page may have moved, so return home and keep exploring.</p>
+        <a class="btn" href="./index.html">
+          <span class="span">Return to MovieVerse</span>
+        </a>
+      </div>
+      <img class="error-page__art" src="./assets/MovieVerse_ThumbNail.png" alt="MovieVerse movie camera logo" />
     </main>
   </body>
 </html>

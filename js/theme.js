@@ -1,23 +1,25 @@
 'use strict';
 
-const /* {NodeElement} */ $HTML = document.documentElement;
-const /* {Boolean} */ isDark = window.matchMedia('(prefers-color-scheme:dark)').matches;
+const THEME_KEY = 'theme';
 
-if (localStorage.getItem('theme')) {
-  $HTML.dataset.theme = localStorage.getItem('theme');
-} else {
-  $HTML.dataset.theme = isDark ? 'dark' : 'light';
+export function preferredTheme(storage = localStorage, media) {
+  const stored = storage.getItem(THEME_KEY);
+  if (stored === 'dark' || stored === 'light') return stored;
+  const preference = media ?? globalThis.matchMedia?.('(prefers-color-scheme: dark)') ?? { matches: false };
+  return preference.matches ? 'dark' : 'light';
 }
 
-let /* {Boolean} */ isPressed = false;
-const changeTheme = function () {
-  isPressed = isPressed ? false : true;
-  this.setAttribute('aria-pressed', isPressed);
-  $HTML.setAttribute('data-theme', $HTML.dataset.theme === 'light' ? 'dark' : 'light');
-  localStorage.setItem('theme', $HTML.dataset.theme);
-};
+export function applyTheme(theme, storage = localStorage) {
+  const normalized = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = normalized;
+  storage.setItem(THEME_KEY, normalized);
+  return normalized;
+}
 
-window.addEventListener('load', function () {
-  const /* {NodeElement} */ $themeBtn = this.document.querySelector('[data-theme-btn]');
-  $themeBtn.addEventListener('click', changeTheme);
-});
+export function initializeTheme(storage = localStorage) {
+  return applyTheme(preferredTheme(storage), storage);
+}
+
+export function toggleTheme(storage = localStorage) {
+  return applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', storage);
+}

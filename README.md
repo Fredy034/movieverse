@@ -1,57 +1,107 @@
 # MovieVerse
 
-![MovieVerse Thumbnail](./assets/MovieVerse_ThumbNail.png)
+![MovieVerse preview](./assets/MovieVerse_ThumbNail.png)
 
-MovieVerse is a dynamic web application designed for movie enthusiasts. It leverages The Movie Database (TMDb) API to provide a rich, interactive experience for discovering and exploring movies and actors. Browse trending films, search for specific titles, delve into detailed movie information including cast and crew, and explore actor profiles with their complete filmographies.
+MovieVerse is a static movie discovery site powered by [The Movie Database (TMDb)](https://www.themoviedb.org/). It provides popular and curated movie collections, search, genre and language filters, movie and actor details, and browser-local favorites.
 
-## Features
+The published application is HTML, CSS, and Vanilla JavaScript. It uses native ES modules and Web Components and has no production framework, package dependency, or build step. Node.js tooling is development-only.
 
-- **Discover Movies:** Explore curated lists of popular, top-rated, and upcoming movies.
-- **Advanced Search:** Find movies and actors quickly with a powerful search function.
-- **Detailed Information:** Access comprehensive details for each movie, including synopsis, ratings, trailers, cast, crew, and related recommendations.
-- **Actor Profiles:** View detailed actor biographies, photos, and a complete list of their movie credits.
-- **Genre Filtering:** Browse movies by genre using the interactive sidebar.
-- **Responsive Design:** Enjoy a seamless experience across desktops, tablets, and mobile devices.
-- **(Optional) Theme Switching:** Easily switch between light and dark themes for optimal viewing comfort.
+## Requirements
 
-## Technologies Used
+- A current Node.js LTS release.
+- [pnpm](https://pnpm.io/) for development commands.
+- A TMDb API key.
 
-- HTML
-- CSS
-- JavaScript
-- [The Movie Database (TMDb) API](https://www.themoviedb.org/documentation/api)
+## Local setup
 
-## Setup
+Install the development dependencies:
 
-1.  Clone the repository.
-2.  Obtain a TMDb API key from [TMDb](https://www.themoviedb.org/settings/api).
-3.  Create a `secret.js` file in the root directory and add your API key like this:
-    ```javascript
-    const API_KEY = 'YOUR_API_KEY';
-    ```
-4.  Open `index.html` in your web browser.
-
-## Project Structure
-
+```powershell
+pnpm install
 ```
-├── index.html          # Main landing page
-├── movie-list.html     # Page for listing movies (e.g., search results, genre lists)
-├── detail.html         # Page for displaying movie details
-├── actor-detail.html   # Page for displaying actor details
-├── css/
-│   └── style.css       # Main stylesheet
-├── js/
-│   ├── api.js          # Handles TMDb API calls
-│   ├── global.js       # Global variables and utility functions
-│   ├── index.js        # Logic for index.html
-│   ├── movie-list.js   # Logic for movie-list.html
-│   ├── detail.js       # Logic for detail.html
-│   ├── actor-detail.js # Logic for actor-detail.html
-│   ├── movie-card.js   # Creates movie card components
-│   ├── search.js       # Handles search functionality
-│   ├── sidebar.js      # Handles sidebar navigation/filtering
-│   └── theme.js        # Handles theme switching (if applicable)
-├── assets/             # Images, icons, and other static assets
-├── secret.js           # Contains the TMDb API key (should be gitignored)
-└── README.md           # This file
+
+Create an ignored `secret.js` file in the project root:
+
+```js
+export const API_KEY_SECRET = 'YOUR_TMDB_API_KEY';
 ```
+
+Start the local static server:
+
+```powershell
+pnpm dev
+```
+
+Open `http://127.0.0.1:4173/index.html`. Do not open the pages through `file://`; browser ES modules require an HTTP origin.
+
+The TMDb key is visible to visitors because MovieVerse is a static browser application. Do not treat `secret.js` as a security boundary, duplicate the key in documentation, or commit it. Rotate the key if it has previously been shared.
+
+## Shareable URLs
+
+Navigation state is stored in the URL:
+
+```text
+detail.html?id=335977
+actor-detail.html?id=3
+movie-list.html?query=indiana
+movie-list.html?genre=28&name=Action
+movie-list.html?language=es&name=Spanish
+movie-list.html?view=favorites
+```
+
+Only theme preference and favorite movie IDs are persisted in `localStorage`.
+
+## Quality commands
+
+```powershell
+pnpm format
+pnpm format:check
+pnpm lint
+pnpm test:unit
+pnpm validate:html
+pnpm validate:publication
+pnpm test:e2e
+pnpm verify
+```
+
+Unit and browser tests use controlled TMDb responses. They do not require a real API key and do not call the live TMDb API. Install the Playwright Chromium runtime once when needed:
+
+```powershell
+pnpm exec playwright install chromium
+```
+
+## Publication configuration
+
+The repository does not invent a Neocities domain. Before a release, provide the real public HTTPS origin and generate the origin-dependent files:
+
+```powershell
+$env:SITE_ORIGIN = Read-Host 'Enter the public Neocities HTTPS origin'
+pnpm generate:publication
+```
+
+This validates the origin, writes `sitemap.xml`, and updates `js/site-origin.js` so canonical and Open Graph URLs can be generated. Commit those generated files before deployment.
+
+Automated deployment to Neocities is intentionally not included yet. The future deployment workflow should run `pnpm verify` before uploading only publication files and should keep `secret.js`, tests, tooling, documentation, and development dependencies out of the uploaded payload.
+
+## Structure
+
+```text
+index.html                 Home page
+movie-list.html            Search, filters, and favorites
+detail.html                Movie details
+actor-detail.html          Actor details and credits
+404.html                   Static not-found page
+js/api.js                  Promise-based TMDb client
+js/url-state.js            URL parsing and construction
+js/normalizers.js          Nullable TMDb data normalization
+js/dom.js                  Safe DOM utilities
+js/components/             Shared Web Components and movie UI
+js/pages/                  Page-specific controllers
+tests/unit/                Vitest and jsdom tests
+tests/e2e/                 Playwright browser journeys
+scripts/                   Publication validation and generation
+```
+
+## Attribution
+
+MovieVerse uses the TMDb API but is not endorsed or certified by TMDb. TMDb attribution is displayed in the application sidebar.

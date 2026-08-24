@@ -6,6 +6,5 @@ package-lock.json
 pnpm-lock.yaml
 
 # Legacy source is formatted when each page is migrated.
-README.md
 docs/
 css/style.css

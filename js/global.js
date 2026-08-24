@@ -11,7 +11,9 @@ window.addEventOnElements = addEventOnElements;
 
 const searchBox = document.querySelector('[search-box]');
 if (searchBox) {
-  addEventOnElements(document.querySelectorAll('[search-toggler]'), 'click', () => searchBox.classList.toggle('active'));
+  addEventOnElements(document.querySelectorAll('[search-toggler]'), 'click', () =>
+    searchBox.classList.toggle('active'),
+  );
 }
 
 window.getMovieDetail = (movieId) => {

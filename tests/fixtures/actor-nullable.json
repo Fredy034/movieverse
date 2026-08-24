@@ -1,0 +1,16 @@
+{
+  "id": 3,
+  "name": null,
+  "biography": null,
+  "birthday": null,
+  "deathday": null,
+  "gender": 0,
+  "place_of_birth": null,
+  "profile_path": null,
+  "popularity": null,
+  "also_known_as": null,
+  "known_for_department": null,
+  "homepage": "http://unsafe.example",
+  "external_ids": null,
+  "movie_credits": { "cast": null, "crew": null }
+}

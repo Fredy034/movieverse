@@ -14,9 +14,7 @@ index.html
 movie-list.html
 css/style.css
 js/actor-detail.js
-js/api.js
 js/detail.js
-js/global.js
 js/index.js
 js/movie-card.js
 js/movie-list.js

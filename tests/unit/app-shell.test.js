@@ -50,11 +50,12 @@ describe('shared application shell', () => {
     expect(document.activeElement).toBe(open);
   });
 
-  it('opens and closes the menu with focus restoration', () => {
+  it('opens and closes the menu with focus restoration', async () => {
     const shell = mountShell('/');
     const menu = shell.querySelector('[data-menu-button]');
     menu.focus();
     menu.click();
+    await new Promise((resolve) => setTimeout(resolve, 60));
 
     expect(menu.getAttribute('aria-expanded')).toBe('true');
     expect(shell.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);
@@ -62,6 +63,16 @@ describe('shared application shell', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(menu.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menu);
+  });
+
+  it('preserves an open menu and its focus when genres arrive', async () => {
+    const shell = mountShell('/');
+    shell.querySelector('[data-menu-button]').click();
+    const sidebar = shell.querySelector('app-sidebar');
+    sidebar.genres = [{ id: 28, name: 'Action' }];
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(sidebar.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);
+    expect(document.activeElement).toBe(sidebar.querySelector('a'));
   });
 
   it('initializes and persists the theme with accurate state', () => {

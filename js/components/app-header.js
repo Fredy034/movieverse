@@ -50,6 +50,11 @@ export class AppHeader extends HTMLElement {
     this.menuButton.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
     });
+    this.menuButton.addEventListener('keydown', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
+    });
     this.handleEscape = (event) => {
       if (event.key === 'Escape' && this.searchTrigger.getAttribute('aria-expanded') === 'true') this.closeSearch();
     };

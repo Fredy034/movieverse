@@ -42,7 +42,7 @@ export class AppShell extends HTMLElement {
     navigation.classList.toggle('active', expanded);
     overlay.classList.toggle('active', expanded);
     header.setMenuExpanded(expanded);
-    if (expanded) navigation.querySelector('a')?.focus();
+    if (expanded) setTimeout(() => this.querySelector('#movie-filters a')?.focus(), 50);
     else header.menuButton.focus();
   }
 }

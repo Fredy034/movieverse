@@ -1,0 +1,53 @@
+import { expect, test } from '@playwright/test';
+
+import { mockTmdb } from './helpers.js';
+
+test.use({ viewport: { width: 390, height: 844 } });
+
+test.beforeEach(async ({ page }) => {
+  await mockTmdb(page);
+});
+
+test('skip link, menu, search, and theme are keyboard operable', async ({ page }) => {
+  await page.goto('/index.html');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#main-content')).toBeFocused();
+
+  const menu = page.locator('[data-menu-button]');
+  await menu.focus();
+  await page.keyboard.press('Enter');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect.poll(() => page.evaluate(() => document.activeElement?.outerHTML)).toContain('sidebar-link');
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeFocused();
+
+  const theme = page.locator('[data-theme-button]');
+  await theme.focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('API errors are announced and retryable', async ({ page }) => {
+  await page.unroute('https://api.themoviedb.org/**');
+  const failOnce = { used: false };
+  await mockTmdb(page, { failOnce });
+  await page.goto('/index.html');
+  await expect(page.getByRole('alert')).toContainText('Movies could not be loaded.');
+  await page.getByRole('button', { name: 'Retry' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
+});
+
+test('critical pages produce no unexpected console errors', async ({ page }) => {
+  const errors = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  for (const path of ['/index.html', '/movie-list.html?query=Alien', '/detail.html?id=1', '/actor-detail.html?id=3']) {
+    await page.goto(path);
+    await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+  }
+  expect(errors).toEqual([]);
+});

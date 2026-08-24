@@ -32,6 +32,9 @@ export class AppSidebar extends HTMLElement {
   }
 
   render() {
+    const previousNavigation = this.querySelector('[data-sidebar]');
+    const wasActive = previousNavigation?.classList.contains('active') ?? false;
+    const restoreFocus = this.contains(document.activeElement);
     const navigation = element('nav', {
       className: 'sidebar',
       attrs: { id: 'movie-filters', 'data-sidebar': '', 'aria-label': 'Movie filters' },
@@ -52,6 +55,8 @@ export class AppSidebar extends HTMLElement {
       }),
     ]);
     navigation.append(genres, languages, footer);
+    navigation.classList.toggle('active', wasActive);
     this.replaceChildren(navigation);
+    if (restoreFocus || wasActive) setTimeout(() => navigation.querySelector('a')?.focus(), 0);
   }
 }

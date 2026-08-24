@@ -1,0 +1,62 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createMovieCard } from '../../js/components/movie-card.js';
+
+const movie = {
+  id: 335977,
+  title: 'Indiana Jones & the Dial of Destiny',
+  posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',
+  ratingLabel: '6.6',
+  releaseYear: '2023',
+};
+
+describe('movie card', () => {
+  it('renders a semantic details link and separate favorite action', () => {
+    const card = createMovieCard(movie, { favorite: false, onToggleFavorite: vi.fn() });
+    const details = card.querySelector('a');
+    const favorite = card.querySelector('button');
+
+    expect(card.tagName).toBe('ARTICLE');
+    expect(details.getAttribute('href')).toBe('./detail.html?id=335977');
+    expect(details.textContent).toContain(movie.title);
+    expect(favorite.getAttribute('aria-label')).toBe(`Add ${movie.title} to favorites`);
+    expect(favorite.getAttribute('aria-pressed')).toBe('false');
+  });
+
+  it('renders untrusted titles as inert text', () => {
+    const card = createMovieCard(
+      { ...movie, title: '<img src=x onerror=alert(1)>' },
+      { favorite: false, onToggleFavorite: vi.fn() },
+    );
+    expect(card.textContent).toContain('<img src=x onerror=alert(1)>');
+    expect(card.querySelectorAll('img')).toHaveLength(1);
+  });
+
+  it('uses accessible fallback values', () => {
+    const card = createMovieCard(
+      {
+        id: 9,
+        title: 'Unknown title',
+        posterUrl: './assets/poster-bg-icon.png',
+        ratingLabel: 'Not rated',
+        releaseYear: 'Unknown year',
+      },
+      { favorite: true, onToggleFavorite: vi.fn() },
+    );
+    expect(card.querySelector('img').alt).toBe('Poster for Unknown title');
+    expect(card.textContent).toContain('Not rated');
+    expect(card.textContent).toContain('Unknown year');
+    expect(card.querySelector('button').getAttribute('aria-label')).toBe('Remove Unknown title from favorites');
+  });
+
+  it('notifies the caller and updates its pressed state', () => {
+    const onToggleFavorite = vi.fn(() => true);
+    const card = createMovieCard(movie, { favorite: false, onToggleFavorite });
+    const button = card.querySelector('button');
+    button.click();
+
+    expect(onToggleFavorite).toHaveBeenCalledWith(335977);
+    expect(button.getAttribute('aria-pressed')).toBe('true');
+    expect(button.getAttribute('aria-label')).toBe(`Remove ${movie.title} from favorites`);
+  });
+});

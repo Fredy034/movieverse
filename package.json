@@ -17,6 +17,8 @@
     "validate:publication": "node scripts/validate-publication.mjs",
     "generate:publication": "node scripts/validate-publication.mjs --generate",
     "build:release": "node scripts/build-release.mjs",
+    "deploy:neocities": "node scripts/deploy-neocities.mjs",
+    "deploy:neocities:dry-run": "node scripts/deploy-neocities.mjs --dry-run",
     "test:e2e": "playwright test",
     "verify": "pnpm format:check && pnpm lint && pnpm test:unit && pnpm validate:html && pnpm validate:publication && pnpm test:e2e"
   },

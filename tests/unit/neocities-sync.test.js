@@ -1,0 +1,170 @@
+import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+import {
+  assertRemotePath,
+  createLocalManifest,
+  planSynchronization,
+  synchronizeNeocities,
+} from '../../scripts/neocities-sync-lib.mjs';
+
+describe('Neocities synchronization planning', () => {
+  it('normalizes local paths beneath the exact remote prefix', async () => {
+    const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-sync-'));
+    await mkdir(resolve(rootDir, 'js', 'pages'), { recursive: true });
+    await writeFile(resolve(rootDir, 'index.html'), 'home', 'utf8');
+    await writeFile(resolve(rootDir, 'js', 'pages', 'home.js'), 'export {};', 'utf8');
+
+    const manifest = await createLocalManifest(rootDir, 'MovieVerse/');
+
+    expect([...manifest.keys()]).toEqual([
+      'MovieVerse/index.html',
+      'MovieVerse/js/pages/home.js',
+    ]);
+    expect(manifest.get('MovieVerse/index.html')).toMatchObject({
+      path: 'MovieVerse/index.html',
+      localPath: resolve(rootDir, 'index.html'),
+    });
+    expect(manifest.get('MovieVerse/index.html').sha1).toMatch(/^[a-f0-9]{40}$/);
+  });
+
+  it('uploads changed files and deletes stale files only within MovieVerse', () => {
+    const localManifest = new Map([
+      ['MovieVerse/index.html', { path: 'MovieVerse/index.html', sha1: 'same' }],
+      ['MovieVerse/new.js', { path: 'MovieVerse/new.js', sha1: 'new' }],
+    ]);
+    const plan = planSynchronization(
+      localManifest,
+      [
+        { path: 'MovieVerse/index.html', is_directory: false, sha1_hash: 'same' },
+        { path: 'MovieVerse/old.js', is_directory: false, sha1_hash: 'old' },
+        { path: 'MovieVerse/assets', is_directory: true },
+        { path: 'index.html', is_directory: false, sha1_hash: 'root' },
+        { path: 'MovieVerseBackup/file.js', is_directory: false, sha1_hash: 'other' },
+      ],
+      'MovieVerse/',
+    );
+
+    expect(plan.uploads.map(({ path }) => path)).toEqual(['MovieVerse/new.js']);
+    expect(plan.deletions).toEqual(['MovieVerse/old.js']);
+  });
+
+  it.each([
+    '',
+    'index.html',
+    'MovieVerse',
+    '/MovieVerse/index.html',
+    'MovieVerse/../index.html',
+    'MovieVerse/./index.html',
+    'MovieVerse\\index.html',
+    'MovieVerse//index.html',
+    'MovieVerseBackup/index.html',
+  ])('rejects an unsafe remote path: %s', (path) => {
+    expect(() => assertRemotePath(path, 'MovieVerse/')).toThrow('Unsafe remote path');
+  });
+});
+
+function apiResponse(payload, { ok = true, status = 200 } = {}) {
+  return { ok, status, json: async () => payload };
+}
+
+async function createSyncFixture() {
+  const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-sync-api-'));
+  await writeFile(resolve(rootDir, 'index.html'), 'new home', 'utf8');
+  return rootDir;
+}
+
+describe('Neocities API orchestration', () => {
+  it('uploads changed files before deleting stale files', async () => {
+    const rootDir = await createSyncFixture();
+    const calls = [];
+    const fetchImpl = async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (String(url).includes('/list?')) {
+        return apiResponse({
+          result: 'success',
+          files: [
+            { path: 'MovieVerse/index.html', is_directory: false, sha1_hash: 'old-hash' },
+            { path: 'MovieVerse/obsolete.js', is_directory: false, sha1_hash: 'old-hash' },
+            { path: 'root-file.html', is_directory: false, sha1_hash: 'outside' },
+          ],
+        });
+      }
+      return apiResponse({ result: 'success' });
+    };
+
+    const result = await synchronizeNeocities({
+      rootDir,
+      prefix: 'MovieVerse/',
+      apiToken: 'sentinel-secret',
+      apiBaseUrl: 'https://neocities.test/api',
+      fetchImpl,
+    });
+
+    expect(calls.map(({ url }) => new URL(url).pathname)).toEqual([
+      '/api/list',
+      '/api/upload',
+      '/api/delete',
+    ]);
+    expect(calls[0].options.headers.Authorization).toBe('Bearer sentinel-secret');
+    expect(calls[1].options.body.has('MovieVerse/index.html')).toBe(true);
+    expect(calls[2].options.body.getAll('filenames[]')).toEqual(['MovieVerse/obsolete.js']);
+    expect(result).toMatchObject({ uploaded: 1, deleted: 1, unchanged: 0, dryRun: false });
+  });
+
+  it('does not delete files if an upload fails and does not expose the token', async () => {
+    const rootDir = await createSyncFixture();
+    const calls = [];
+    const fetchImpl = async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      if (String(url).includes('/list?')) {
+        return apiResponse({
+          result: 'success',
+          files: [{ path: 'MovieVerse/obsolete.js', is_directory: false, sha1_hash: 'old' }],
+        });
+      }
+      return apiResponse({ result: 'error', message: 'upload failed' }, { ok: false, status: 500 });
+    };
+
+    let message = '';
+    try {
+      await synchronizeNeocities({
+        rootDir,
+        prefix: 'MovieVerse/',
+        apiToken: 'sentinel-secret',
+        apiBaseUrl: 'https://neocities.test/api',
+        fetchImpl,
+      });
+    } catch (error) {
+      message = error.message;
+    }
+    expect(message).toContain('upload');
+    expect(message).toContain('500');
+    expect(message).not.toContain('sentinel-secret');
+    expect(calls).toHaveLength(2);
+  });
+
+  it('plans but performs no writes in dry-run mode', async () => {
+    const rootDir = await createSyncFixture();
+    const calls = [];
+    const fetchImpl = async (url, options = {}) => {
+      calls.push({ url: String(url), options });
+      return apiResponse({ result: 'success', files: [] });
+    };
+
+    const result = await synchronizeNeocities({
+      rootDir,
+      prefix: 'MovieVerse/',
+      apiToken: 'sentinel-secret',
+      apiBaseUrl: 'https://neocities.test/api',
+      dryRun: true,
+      fetchImpl,
+    });
+
+    expect(calls).toHaveLength(1);
+    expect(result).toMatchObject({ uploaded: 0, deleted: 0, plannedUploads: 1, dryRun: true });
+  });
+});

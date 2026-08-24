@@ -1,0 +1,17 @@
+{
+  "name": "MovieVerse",
+  "short_name": "MovieVerse",
+  "description": "Discover movies, actors, and saved favorites with MovieVerse.",
+  "lang": "en",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#0f1015",
+  "theme_color": "#d90032",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

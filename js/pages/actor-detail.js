@@ -78,7 +78,7 @@ export async function renderActorDetail(runtime) {
     }
     section.append(credits);
     runtime.content.append(section);
-    runtime.setMetadata({ title: actor.name, description: actor.biography });
+    runtime.setMetadata({ title: actor.name, description: actor.biography, path: `/actor-detail.html?id=${id}` });
   } catch {
     clear(runtime.content).append(
       renderError({ message: 'Actor details could not be loaded.', onRetry: () => renderActorDetail(runtime) }),

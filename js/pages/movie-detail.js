@@ -62,7 +62,12 @@ export async function renderMovieDetail(runtime) {
     const similarGrid = renderMovieGrid(similar, runtime);
     similarSection.append(similarGrid.childElementCount ? similarGrid : renderEmpty('No similar movies available.'));
     runtime.content.append(similarSection);
-    runtime.setMetadata({ title: movie.title, description: movie.overview });
+    runtime.setMetadata({
+      title: movie.title,
+      description: movie.overview,
+      path: `/detail.html?id=${id}`,
+      image: movie.posterUrl,
+    });
   } catch {
     clear(runtime.content).append(
       renderError({ message: 'Movie details could not be loaded.', onRetry: () => renderMovieDetail(runtime) }),

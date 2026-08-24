@@ -8,6 +8,7 @@ import { isFavorite, toggleFavorite } from '../favorites.js';
 import { normalizeMovieCollection } from '../normalizers.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
+import { updateDocumentMetadata } from '../metadata.js';
 
 export function createPageRuntime(overrides = {}) {
   const runtime = {
@@ -16,11 +17,7 @@ export function createPageRuntime(overrides = {}) {
     storage: localStorage,
     url: new URL(window.location.href),
     navigate: (href) => window.location.assign(href),
-    setMetadata: ({ title, description }) => {
-      document.title = `${title} | MovieVerse`;
-      const meta = document.querySelector('meta[name="description"]');
-      if (meta && description) meta.content = description;
-    },
+    setMetadata: updateDocumentMetadata,
     ...overrides,
   };
   runtime.loadGenres ??= async () => {

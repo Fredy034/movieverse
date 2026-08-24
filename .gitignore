@@ -4,3 +4,6 @@
 # and should not be shared publicly.
 Proyecto_TMDb.txt
 secret.js
+
+# Local Git worktrees
+.worktrees/

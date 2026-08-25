@@ -105,5 +105,7 @@ describe('Neocities deployment workflow', () => {
     expect(workflow).toContain('secrets.NEOCITIES_API_TOKEN');
     expect(workflow).toContain('secrets.TMDB_API_KEY');
     expect(workflow).toContain('REMOTE_PREFIX: MovieVerse/');
+    expect(workflow).toContain('cp secret.example.js secret.js');
+    expect(workflow.indexOf('cp secret.example.js secret.js')).toBeLessThan(workflow.indexOf('pnpm verify'));
   });
 });

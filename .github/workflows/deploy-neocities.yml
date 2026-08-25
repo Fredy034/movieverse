@@ -38,6 +38,9 @@ jobs:
       - name: Install Chromium
         run: pnpm exec playwright install --with-deps chromium
 
+      - name: Create test runtime configuration
+        run: cp secret.example.js secret.js
+
       - name: Verify application
         run: pnpm verify
 

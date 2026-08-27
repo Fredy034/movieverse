@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import '../../js/components/register.js';
 
@@ -18,6 +18,7 @@ describe('app header', () => {
       'Genres',
       'Saved',
     ]);
+    expect(header.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
     expect(header.querySelector('input').placeholder).toBe('Search movies, actors, genres…');
     expect(header.querySelector('[data-theme-button]').getAttribute('aria-label')).toMatch(
       /^Switch to (light|dark) theme$/,
@@ -37,5 +38,17 @@ describe('app header', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(trigger.getAttribute('aria-label')).toBe('Open search');
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps the desktop Genres route as a normal filter anchor', () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
+    const header = document.createElement('app-header');
+    const onMenuToggle = vi.fn();
+    header.addEventListener('movieverse:menu-toggle', onMenuToggle);
+    document.body.append(header);
+
+    header.querySelector('[data-filter-route]').click();
+
+    expect(onMenuToggle).not.toHaveBeenCalled();
   });
 });

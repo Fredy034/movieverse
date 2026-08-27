@@ -33,8 +33,9 @@ export class AppShell extends HTMLElement {
         this.setMenu(false);
         return;
       }
-      if (event.key === 'Tab' && this.openMenu) {
-        const items = focusableWithin(this.querySelector('[data-sidebar]'));
+      const sidebar = this.querySelector('[data-sidebar]');
+      if (event.key === 'Tab' && this.openMenu && sidebar.getAttribute('role') === 'dialog') {
+        const items = focusableWithin(sidebar);
         const first = items[0];
         const last = items.at(-1);
         if (!first || !last) return;

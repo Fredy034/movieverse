@@ -12,6 +12,9 @@ const ROUTES = [
 function isCurrentRoute(href) {
   const route = new URL(href, window.location.href);
   const current = new URL(window.location.href);
+  const routeIsHome = route.pathname.endsWith('/index.html') && !route.hash;
+  const currentIsHome = current.pathname === '/' || current.pathname.endsWith('/index.html');
+  if (routeIsHome && currentIsHome) return route.search === current.search;
   return route.pathname === current.pathname && route.search === current.search && !route.hash;
 }
 

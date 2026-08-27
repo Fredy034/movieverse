@@ -109,6 +109,20 @@ describe('shared application shell', () => {
     expect(navigation.hasAttribute('aria-modal')).toBe(false);
   });
 
+  it('does not trap Tab focus for desktop filter navigation', () => {
+    setViewport(1024);
+    const shell = mountShell('/');
+    shell.setMenu(true);
+    const navigation = shell.querySelector('[data-sidebar]');
+    const focusable = [...navigation.querySelectorAll('a[href], button:not([disabled])')];
+    focusable.at(-1).focus();
+    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
+
+    document.dispatchEvent(event);
+
+    expect(event.defaultPrevented).toBe(false);
+  });
+
   it('preserves an open menu and its focus when genres arrive', async () => {
     const shell = mountShell('/');
     shell.querySelector('[data-menu-button]').click();
@@ -139,6 +153,13 @@ describe('shared application shell', () => {
     expect(
       shell.querySelector('mobile-nav a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
     ).toBe('page');
+  });
+
+  it('marks Home current for the bare root route in desktop and mobile navigation', () => {
+    const shell = mountShell('/');
+
+    expect(shell.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
+    expect(shell.querySelector('mobile-nav a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
   });
 
   it('opens filters from the mobile Genres route', () => {

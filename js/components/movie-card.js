@@ -76,6 +76,7 @@ export function createMovieCard(
   let intentTimer = null;
   let loading = false;
   let pointerInside = false;
+  let suppressRestoredFocusOpen = false;
 
   function setPreviewEdge() {
     const rect = card.getBoundingClientRect();
@@ -98,7 +99,10 @@ export function createMovieCard(
     preview?.remove();
     preview = null;
     document.removeEventListener('keydown', closeOnEscape);
-    if (restoreFocus) details.focus();
+    if (restoreFocus && document.activeElement !== details) {
+      suppressRestoredFocusOpen = true;
+      details.focus();
+    }
   }
 
   function closeOnEscape(event) {
@@ -148,7 +152,13 @@ export function createMovieCard(
     }
     if (!hasFocusWithin()) closePreview();
   });
-  card.addEventListener('focusin', () => openPreview());
+  card.addEventListener('focusin', () => {
+    if (suppressRestoredFocusOpen) {
+      suppressRestoredFocusOpen = false;
+      return;
+    }
+    openPreview();
+  });
   card.addEventListener('focusout', () => {
     window.setTimeout(() => {
       if (!pointerInside && !hasFocusWithin()) closePreview();

@@ -13,4 +13,14 @@ describe('redesign stylesheet contract', () => {
     expect(tokens).toContain('--mv-accent: #e50932');
     expect(tokens).toContain('[data-theme="light"]');
   });
+
+  it('keeps movie previews vertically bounded and preserves their anchor when motion is reduced', async () => {
+    const components = await readFile('css/components.css', 'utf8');
+
+    expect(components).toContain('max-block-size: calc(100vh - 2rem);');
+    expect(components).toContain('overflow-y: auto;');
+    expect(components).toContain('@media (prefers-reduced-motion: reduce)');
+    expect(components).toContain('.movie-preview {\n    transition: none;\n  }');
+    expect(components).not.toContain('transition: opacity var(--mv-motion);\n    transform: none;');
+  });
 });

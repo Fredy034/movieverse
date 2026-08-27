@@ -4,6 +4,21 @@ import { element, setImageSource } from '../dom.js';
 import { normalizeMovie } from '../normalizers.js';
 import { movieUrl } from '../url-state.js';
 
+function metadataItem(label, value) {
+  return element('div', {}, [element('dt', { text: label }), element('dd', { text: value })]);
+}
+
+function runtimeLabel(runtime) {
+  return Number.isFinite(runtime) && runtime > 0 ? `${runtime} min` : 'Runtime unavailable';
+}
+
+function genreLabel(genres) {
+  const names = Array.isArray(genres)
+    ? genres.map((genre) => genre?.name).filter((name) => typeof name === 'string' && name.trim())
+    : [];
+  return names.join(', ') || 'Genres unavailable';
+}
+
 export function createPreviewLoader(client) {
   const cache = new Map();
   return (id) => {
@@ -19,6 +34,12 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose 
   });
   const image = element('img', { attrs: { alt: '', loading: 'lazy' } });
   setImageSource(image, movie.backdropUrl, movie.posterUrl);
+  const metadata = element('dl', { className: 'movie-preview__meta', attrs: { 'aria-label': 'Movie metadata' } }, [
+    metadataItem('Release year', movie.releaseYear),
+    metadataItem('Runtime', runtimeLabel(movie.runtime)),
+    metadataItem('Rating', movie.ratingLabel),
+    metadataItem('Genres', genreLabel(movie.genres)),
+  ]);
 
   let saved = Boolean(favorite);
   const save = element('button', {
@@ -41,6 +62,7 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose 
     image,
     element('h4', { text: movie.title }),
     element('p', { text: movie.overview }),
+    metadata,
     element('a', { text: 'Details', attrs: { href: movieUrl(movie.id) } }),
     save,
   );

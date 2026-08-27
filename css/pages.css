@@ -1,0 +1,531 @@
+/*-----------------------------------*\
+    #HOME PAGE
+\*-----------------------------------*/
+
+.container {
+  position: relative;
+  background: var(--surface);
+  color: var(--on-surface);
+  padding: 2.4rem 2rem 0.2rem;
+  height: calc(100vh - 101.8px - 83.33px);
+  overflow-y: overlay;
+  z-index: 1;
+}
+
+/*-----------------------------------*\
+    #BANNER
+\*-----------------------------------*/
+
+.banner {
+  position: relative;
+  height: 70rem;
+  border-radius: var(--radius-24);
+  overflow: hidden;
+}
+
+.banner-slider .slider-item {
+  position: absolute;
+  top: 0;
+  left: 120%;
+  width: 100%;
+  height: 100%;
+  background: var(--banner-background);
+  opacity: 0;
+  visibility: hidden;
+  transform: opacity var(--transition-long);
+}
+
+.banner-slider .slider-item::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(var(--banner-overlay));
+}
+
+.banner-slider .active {
+  left: 0;
+  opacity: 1;
+  visibility: visible;
+}
+
+.banner-content {
+  position: absolute;
+  left: 2.4rem;
+  right: 2.4rem;
+  bottom: 20.3rem;
+  z-index: 1;
+  color: var(--text-color);
+}
+
+.banner :is(.heading, .banner-text) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.banner .heading {
+  -webkit-line-clamp: 3;
+  margin-block-end: 1.6rem;
+  color: var(--text-color);
+}
+
+.banner .genre {
+  margin-block-end: 1.2rem;
+}
+
+.banner-text {
+  -webkit-line-clamp: 2;
+  margin-block-end: 2.4rem;
+}
+
+.banner .btn {
+  background: var(--primary);
+}
+
+.banner .btn:is(:hover, :focus-visible) {
+  box-shadow: var(--shadow-2);
+}
+
+.banner .btn i {
+  font-size: var(--fs-title-lg);
+}
+
+.slider-control {
+  position: absolute;
+  bottom: 2rem;
+  left: 2rem;
+  right: 0;
+  border-radius: var(--radius-16) 0 0 var(--radius-16);
+  user-select: none;
+  padding: 0.4rem 0 0.4rem 0.4rem;
+  overflow-x: auto;
+}
+
+.slider-control::-webkit-scrollbar {
+  display: none;
+}
+
+.control-inner {
+  display: flex;
+  gap: 1.2rem;
+  overflow-x: auto;
+}
+
+.control-inner::-webkit-scrollbar {
+  display: none;
+}
+
+.control-inner::after {
+  content: '';
+  min-width: 1.2rem;
+}
+
+.slider-control .slider-item {
+  width: 10rem;
+  border-radius: var(--radius-8);
+  flex-shrink: 0;
+  filter: brightness(0.4);
+}
+
+.slider-control .active {
+  filter: brightness(1);
+  box-shadow: var(--shadow-1);
+}
+
+/*-----------------------------------*\
+    #DETAIL PAGE
+\*-----------------------------------*/
+
+.backdrop-image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 61rem;
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center;
+  z-index: -1;
+}
+
+.backdrop-image::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: var(--backdrop-overlay);
+}
+
+.detail-content .saved-m {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-content .btn-secondary {
+  flex-shrink: 0;
+}
+
+.saved-m .saved .unsaved-text,
+.saved-m .removed .save-text {
+  display: block;
+}
+
+.saved-m .saved .save-text,
+.saved-m .removed .unsaved-text {
+  display: none;
+}
+
+.movie-detail .movie-poster,
+.actor-detail .actor-box {
+  max-width: 35rem;
+  width: 100%;
+}
+
+.saved-m {
+  margin-block: 2.4rem 1.2rem;
+}
+
+.actor-title {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+
+.actor-title .meta-list .meta-item {
+  gap: 1rem;
+}
+
+.actor-title .meta-list .meta-item .span {
+  font-size: 2.2rem;
+}
+
+.movie-detail .heading,
+.actor-detail .heading {
+  color: var(--text-color);
+  max-width: 80%;
+}
+
+.actor-detail .heading {
+  margin-block: 2.4rem 1.2rem;
+}
+
+.movie-detail :is(.meta-list, .genre),
+.actor-detail :is(.meta-list, .genre) {
+  color: var(--text-color);
+}
+
+.movie-detail .genre {
+  margin-block: 1.2rem 1.6rem;
+}
+
+.movie-detail .tagline {
+  font-style: italic;
+  margin-block: 1.2rem;
+}
+
+.movie-detail .overview strong .actor-detail .biography strong {
+  font-size: 2.4rem;
+}
+
+.biography p {
+  margin: 1rem 0;
+}
+
+.detail-list {
+  margin-block: 2.4rem 2.4rem;
+}
+
+.movie-detail .list-item,
+.actor-detail .list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.8rem;
+  margin-block-end: 1.2rem;
+}
+
+.movie-detail .list-name,
+.actor-detail .list-name {
+  color: var(--text-color);
+}
+
+.movie-detail .list-name {
+  min-width: 11.2rem;
+}
+
+.actor-detail .list-name {
+  min-width: 13.2rem;
+}
+
+.movie-detail .list-actor,
+.actor-detail .list-known {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.social-links {
+  font-size: 2.5rem;
+  text-decoration: none;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 1rem;
+}
+
+.social-links .social {
+  color: var(--text-color);
+  transition: var(--transition-short);
+}
+
+.social-links .social:hover {
+  color: var(--on-background);
+}
+
+.social-links .social-container {
+  border-left: 0.3rem solid var(--text-color);
+}
+
+.social-container .social {
+  margin-left: 1rem;
+}
+
+.social-container:last-child i {
+  font-size: 3rem;
+}
+
+.keywords {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.keywords li {
+  margin: 0.5rem;
+}
+
+.keywords li a {
+  color: var(--white);
+  padding: 0.5rem;
+  background: var(--banner-background);
+  border-radius: 0.5rem;
+}
+
+.credits {
+  width: 100%;
+  margin: 0;
+  font-size: var(--fs-label);
+  border: 0.1rem solid var(--on-surface);
+}
+
+.credits,
+.credits tbody {
+  border-left: none;
+  border-right: none;
+}
+
+.credits tbody tr:last-child .credit-group {
+  border-bottom: none;
+}
+
+.credit-group {
+  width: 100%;
+  margin: 0;
+  border-collapse: separate;
+  border-bottom: 0.1rem solid var(--on-surface);
+  padding: 1rem 0;
+}
+
+.credit-group tbody td {
+  padding: 0.4rem 1rem;
+}
+
+.credit-group tbody td.year {
+  width: 4.4rem;
+  font-weight: 400;
+  vertical-align: top;
+  text-align: left;
+}
+
+.credit-group .role {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding-right: 1rem;
+}
+
+.credit-group .role .movie-title {
+  font-weight: 800;
+}
+
+.credit-group .role .character {
+  display: block;
+  padding-left: 2rem;
+}
+
+.credit-group .role .character .characters {
+  display: inline;
+  font-weight: 600;
+}
+
+/*-----------------------------------*\
+    #MOVIE LIST PAGE
+\*-----------------------------------*/
+
+.genre-list .title-wrapper {
+  margin-block-end: 5.6rem;
+}
+
+.grid-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(20rem, 1fr));
+  column-gap: 1.6rem;
+  row-gap: 2rem;
+}
+
+:is(.genre-list, .search-modal) :is(.movie-card, .card-banner) {
+  width: 100%;
+}
+
+/*-----------------------------------*\
+    #SEARCH MODAL
+\*-----------------------------------*/
+
+.search-modal {
+  position: fixed;
+  top: 9.5rem;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  background: var(--surface);
+  padding: 5rem 2.4rem;
+  overflow-y: overlay;
+  z-index: 4;
+  display: none;
+}
+
+.search-modal.active {
+  display: block;
+}
+
+.search-modal .label {
+  color: var(--primary-variant);
+  font-weight: var(--weight-bold);
+  margin-block-end: 0.8rem;
+}
+
+/* Branded not-found page */
+.not-found-page {
+  min-height: 100vh;
+  overflow: auto;
+  background: radial-gradient(circle at 80% 20%, hsla(357, 83%, 47%, 0.18), transparent 32rem), var(--background);
+  color: var(--on-background);
+}
+
+.not-found-header {
+  display: flex;
+  align-items: center;
+  min-height: 13rem;
+  padding-inline: clamp(2.4rem, 7vw, 10rem);
+}
+
+.not-found-header .logo {
+  position: static;
+  display: flex;
+  align-items: center;
+  color: var(--primary);
+  font-family: var(--ff-anton);
+  letter-spacing: 0.2rem;
+}
+
+.not-found-header .logo img {
+  width: 9rem;
+}
+.not-found-header .logo p {
+  display: flex;
+  align-items: center;
+  font-size: 3rem;
+  text-transform: uppercase;
+}
+.not-found-header .logo span {
+  margin-inline-start: 0.5rem;
+  font-family: var(--ff-poppins);
+  font-size: var(--fs-label);
+}
+
+.error-page {
+  min-height: calc(100vh - 13rem);
+  display: grid;
+  grid-template-columns: minmax(0, 60rem) minmax(24rem, 48rem);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3rem, 8vw, 10rem);
+  padding: 4rem clamp(2.4rem, 7vw, 10rem) 8rem;
+}
+
+.error-page__content {
+  max-width: 62rem;
+}
+
+.error-page__code {
+  color: var(--primary);
+  font-size: clamp(8rem, 16vw, 18rem);
+  font-weight: var(--weight-bold);
+  line-height: 0.75;
+  opacity: 0.16;
+}
+
+.error-page__eyebrow {
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.error-page .heading {
+  margin-block: 1.2rem 2rem;
+}
+.error-page .btn {
+  width: max-content;
+  margin-block-start: 3rem;
+  background: var(--primary);
+}
+.error-page__art {
+  width: min(100%, 48rem);
+  border-radius: var(--radius-24);
+  box-shadow: var(--shadow-2);
+}
+
+@media (max-width: 767px) {
+  .error-page {
+    grid-template-columns: 1fr;
+  }
+  .error-page__art {
+    grid-row: 1;
+    width: min(75vw, 34rem);
+    justify-self: center;
+  }
+}
+
+.movie-card .icon-btn[aria-pressed='true']::after {
+  content: 'Saved';
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

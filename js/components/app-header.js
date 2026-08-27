@@ -2,32 +2,50 @@
 
 import { initializeTheme, toggleTheme } from '../theme.js';
 
+const ROUTES = [
+  { label: 'Home', href: './index.html', icon: 'home' },
+  { label: 'Movies', href: './movie-list.html?genre=28&name=Action', icon: 'movie' },
+  { label: 'Genres', href: '#movie-filters', icon: 'category', opensFilters: true },
+  { label: 'Saved', href: './movie-list.html?view=favorites', icon: 'bookmark' },
+];
+
+function currentRoute(href) {
+  const route = new URL(href, window.location.href);
+  const current = new URL(window.location.href);
+  return route.pathname === current.pathname && route.search === current.search && !route.hash;
+}
+
+function routeLink(route) {
+  return `<a href="${route.href}" data-icon="${route.icon}"${currentRoute(route.href) ? ' aria-current="page"' : ''}${
+    route.opensFilters ? ' data-filter-route' : ''
+  }>${route.label}</a>`;
+}
+
 export class AppHeader extends HTMLElement {
   connectedCallback() {
     if (this.dataset.ready) return;
     this.dataset.ready = 'true';
     this.innerHTML = `
       <header class="header" data-header>
-        <a href="./index.html" class="logo">
+        <a href="./index.html" class="logo" aria-label="Movieverse home">
           <img src="./assets/favicon_remove.svg" alt="">
           <span>Movie<span>.verse</span></span>
         </a>
-        <button class="icon-btn btn-bg theme-switch has-state" type="button" data-theme-button
-          aria-label="Use dark theme" aria-pressed="false">
-          <span aria-hidden="true">◐</span>
-        </button>
-        <div class="search-box" id="site-search" data-search-box>
+        <nav class="desktop-nav" data-desktop-nav aria-label="Primary navigation">${ROUTES.map(routeLink).join('')}</nav>
+        <div class="search-box site-search" id="site-search" data-search-box data-open="false">
           <form class="search-wrapper" role="search">
             <label class="visually-hidden" for="site-search-input">Search movies</label>
-            <input id="site-search-input" type="search" name="query" placeholder="Search movies…"
+            <input id="site-search-input" type="search" name="query" placeholder="Search movies, actors, genres…"
               class="search-field" autocomplete="off">
-            <button class="search-btn" type="submit">Search</button>
-            <button class="search-btn" type="button" data-search-close aria-label="Close search">×</button>
+            <button class="search-submit" type="submit">Search</button>
+            <button class="search-close" type="button" data-search-close aria-label="Close search">Close</button>
           </form>
         </div>
+        <button class="icon-btn theme-switch has-state" type="button" data-theme-button aria-pressed="false">
+          <span aria-hidden="true">◐</span>
+        </button>
         <button class="search-btn" type="button" data-search-open aria-controls="site-search"
           aria-expanded="false" aria-label="Open search">⌕</button>
-        <a href="./movie-list.html?view=favorites" class="btn-saved btn-primary has-icon">Saved movies</a>
         <button class="menu-btn" type="button" data-menu-button aria-controls="movie-filters"
           aria-expanded="false" aria-label="Open movie filters">☰</button>
       </header>`;
@@ -40,8 +58,15 @@ export class AppHeader extends HTMLElement {
 
     this.updateTheme(initializeTheme());
     this.themeButton.addEventListener('click', () => this.updateTheme(toggleTheme()));
-    this.searchTrigger.addEventListener('click', () => this.openSearch());
+    this.searchTrigger.addEventListener('click', () => {
+      if (this.searchBox.dataset.open === 'true') this.closeSearch();
+      else this.openSearch();
+    });
     this.querySelector('[data-search-close]').addEventListener('click', () => this.closeSearch());
+    this.querySelector('[data-filter-route]').addEventListener('click', (event) => {
+      event.preventDefault();
+      this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
+    });
     this.querySelector('form').addEventListener('submit', (event) => {
       event.preventDefault();
       const query = this.searchInput.value.trim();
@@ -50,13 +75,8 @@ export class AppHeader extends HTMLElement {
     this.menuButton.addEventListener('click', () => {
       this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
     });
-    this.menuButton.addEventListener('keydown', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
-    });
     this.handleEscape = (event) => {
-      if (event.key === 'Escape' && this.searchTrigger.getAttribute('aria-expanded') === 'true') this.closeSearch();
+      if (event.key === 'Escape' && this.searchBox.dataset.open === 'true') this.closeSearch();
     };
     document.addEventListener('keydown', this.handleEscape);
   }
@@ -68,18 +88,20 @@ export class AppHeader extends HTMLElement {
   updateTheme(theme) {
     const dark = theme === 'dark';
     this.themeButton.setAttribute('aria-pressed', String(dark));
-    this.themeButton.setAttribute('aria-label', dark ? 'Use light theme' : 'Use dark theme');
+    this.themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
   }
 
   openSearch() {
-    this.searchBox.classList.add('active');
+    this.searchBox.dataset.open = 'true';
     this.searchTrigger.setAttribute('aria-expanded', 'true');
+    this.searchTrigger.setAttribute('aria-label', 'Close search');
     this.searchInput.focus();
   }
 
   closeSearch() {
-    this.searchBox.classList.remove('active');
+    this.searchBox.dataset.open = 'false';
     this.searchTrigger.setAttribute('aria-expanded', 'false');
+    this.searchTrigger.setAttribute('aria-label', 'Open search');
     this.searchTrigger.focus();
   }
 

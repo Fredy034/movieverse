@@ -22,6 +22,8 @@ function link(href, label) {
 export class AppSidebar extends HTMLElement {
   #genres = [];
 
+  #menuOpen = false;
+
   connectedCallback() {
     this.render();
   }
@@ -31,14 +33,46 @@ export class AppSidebar extends HTMLElement {
     if (this.isConnected) this.render();
   }
 
-  render() {
+  setMenu(expanded) {
+    this.#menuOpen = Boolean(expanded);
+    this.render({ preserveOpen: false });
+  }
+
+  render({ preserveOpen = true } = {}) {
     const previousNavigation = this.querySelector('[data-sidebar]');
     const wasActive = previousNavigation?.classList.contains('active') ?? false;
-    const restoreFocus = this.contains(document.activeElement);
+    const shouldRestoreFocus = wasActive && this.contains(document.activeElement);
+    const mobile = window.innerWidth < 768;
     const navigation = element('nav', {
-      className: 'sidebar',
-      attrs: { id: 'movie-filters', 'data-sidebar': '', 'aria-label': 'Movie filters' },
+      className: `sidebar${mobile ? ' sidebar--dialog' : ''}`,
+      attrs: mobile
+        ? {
+            id: 'movie-filters',
+            'data-sidebar': '',
+            role: 'dialog',
+            'aria-modal': 'true',
+            'aria-labelledby': 'filter-sheet-title',
+          }
+        : { id: 'movie-filters', 'data-sidebar': '', 'aria-label': 'Movie filters' },
     });
+
+    if (mobile) {
+      const close = element('button', {
+        className: 'filter-sheet-close',
+        text: 'Close',
+        attrs: { type: 'button', 'data-filter-close': '', 'aria-label': 'Close filters' },
+      });
+      close.addEventListener('click', () => {
+        close.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
+      });
+      navigation.append(
+        element('div', { className: 'filter-sheet-heading' }, [
+          element('h2', { className: 'title', text: 'Filters', attrs: { id: 'filter-sheet-title' } }),
+          close,
+        ]),
+      );
+    }
+
     const genres = element('div', { className: 'sidebar-list' }, [
       element('h2', { className: 'title', text: 'Genres' }),
     ]);
@@ -47,16 +81,38 @@ export class AppSidebar extends HTMLElement {
       element('h2', { className: 'title', text: 'Languages' }),
     ]);
     for (const [code, name] of LANGUAGES) languages.append(link(languageUrl(code, name), name));
-    const footer = element('footer', { className: 'sidebar-footer' }, [
-      element('p', { className: 'copyright', text: `Copyright ${new Date().getFullYear()} | Fredy Quintero` }),
-      element('p', {
-        className: 'copyright',
-        text: 'This product uses the TMDb API but is not endorsed or certified by TMDB.',
-      }),
-    ]);
-    navigation.append(genres, languages, footer);
-    navigation.classList.toggle('active', wasActive);
+    navigation.append(genres, languages);
+
+    if (mobile) {
+      navigation.append(
+        element('div', { className: 'filter-sheet-actions' }, [
+          element('button', {
+            className: 'filter-clear',
+            text: 'Clear filters',
+            attrs: { type: 'button', 'data-filter-clear': '' },
+          }),
+          element('button', {
+            className: 'filter-apply',
+            text: 'Apply filters',
+            attrs: { type: 'button', 'data-filter-apply': '' },
+          }),
+        ]),
+      );
+    }
+
+    navigation.append(
+      element('footer', { className: 'sidebar-footer' }, [
+        element('p', { className: 'copyright', text: `Copyright ${new Date().getFullYear()} | Fredy Quintero` }),
+        element('p', {
+          className: 'copyright',
+          text: 'This product uses the TMDb API but is not endorsed or certified by TMDB.',
+        }),
+      ]),
+    );
+    navigation.classList.toggle('active', this.#menuOpen || (preserveOpen && wasActive));
     this.replaceChildren(navigation);
-    if (restoreFocus || wasActive) setTimeout(() => navigation.querySelector('a')?.focus(), 0);
+    if (mobile && preserveOpen && (shouldRestoreFocus || (this.#menuOpen && wasActive))) {
+      setTimeout(() => navigation.querySelector('[data-filter-close]')?.focus(), 0);
+    }
   }
 }

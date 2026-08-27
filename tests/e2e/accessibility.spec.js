@@ -10,6 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test('skip link, menu, search, and theme are keyboard operable', async ({ page }) => {
   await page.goto('/index.html');
+  await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Genres', 'Saved']);
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -19,7 +20,8 @@ test('skip link, menu, search, and theme are keyboard operable', async ({ page }
   await menu.focus();
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  await expect.poll(() => page.evaluate(() => document.activeElement?.outerHTML)).toContain('sidebar-link');
+  await expect(page.getByRole('dialog', { name: 'Filters' })).toHaveAttribute('aria-modal', 'true');
+  await expect(page.getByRole('button', { name: 'Close filters' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
 

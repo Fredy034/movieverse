@@ -18,6 +18,7 @@ function card(movie, runtime) {
   return createMovieCard(movie, {
     favorite: isFavorite(runtime.storage, movie.id),
     onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
+    loadPreview: runtime.loadMoviePreview,
   });
 }
 

@@ -66,4 +66,12 @@ describe('movie card', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     expect(button.getAttribute('aria-label')).toBe(`Remove ${movie.title} from favorites`);
   });
+
+  it('marks landscape cards without changing the poster-card default', () => {
+    const poster = createMovieCard(movie);
+    const landscape = createMovieCard(movie, { variant: 'landscape' });
+
+    expect(poster.dataset.variant).toBe('poster');
+    expect(landscape.dataset.variant).toBe('landscape');
+  });
 });

@@ -3,6 +3,7 @@
 import { createTmdbClient } from '../api.js';
 import '../components/register.js';
 import { createMovieCard } from '../components/movie-card.js';
+import { createPreviewLoader } from '../components/movie-preview.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { normalizeMovieCollection } from '../normalizers.js';
@@ -26,6 +27,7 @@ export function createPageRuntime(overrides = {}) {
     if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
     return payload;
   };
+  runtime.loadMoviePreview ??= createPreviewLoader(runtime.client);
   return runtime;
 }
 
@@ -44,6 +46,7 @@ export function renderMovieGrid(payload, runtime, className = 'grid-list') {
       createMovieCard(movie, {
         favorite: isFavorite(runtime.storage, movie.id),
         onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
+        loadPreview: runtime.loadMoviePreview,
       }),
     );
   }

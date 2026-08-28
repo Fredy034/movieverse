@@ -13,123 +13,141 @@
 }
 
 /*-----------------------------------*\
-    #BANNER
+    #FEATURED CAROUSEL
 \*-----------------------------------*/
 
-.banner {
+.featured-carousel {
   position: relative;
-  height: 70rem;
-  border-radius: var(--radius-24);
+  min-block-size: clamp(54rem, 72vh, 82rem);
+  margin-inline: calc(50% - 50vw);
   overflow: hidden;
-}
-
-.banner-slider .slider-item {
-  position: absolute;
-  top: 0;
-  left: 120%;
-  width: 100%;
-  height: 100%;
   background: var(--banner-background);
-  opacity: 0;
-  visibility: hidden;
-  transform: opacity var(--transition-long);
+  color: var(--mv-text);
 }
 
-.banner-slider .slider-item::before {
+.featured-slide {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+
+.featured-slide::after {
   content: '';
   position: absolute;
   inset: 0;
-  background-image: linear-gradient(var(--banner-overlay));
+  background:
+    linear-gradient(90deg, var(--mv-bg) 0%, rgb(8 9 11 / 72%) 38%, transparent 72%),
+    linear-gradient(0deg, var(--mv-bg), transparent 45%);
 }
 
-.banner-slider .active {
-  left: 0;
-  opacity: 1;
-  visibility: visible;
-}
-
-.banner-content {
+.featured-backdrop {
   position: absolute;
-  left: 2.4rem;
-  right: 2.4rem;
-  bottom: 20.3rem;
+  inset: 0;
+}
+
+.featured-content {
+  position: relative;
   z-index: 1;
-  color: var(--text-color);
+  max-inline-size: 62rem;
+  padding: clamp(8rem, 12vw, 18rem) max(2rem, calc((100vw - var(--mv-content-max)) / 2));
 }
 
-.banner :is(.heading, .banner-text) {
+.featured-eyebrow {
+  color: var(--primary);
+  font-size: var(--fs-label);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.featured-content .heading {
+  color: var(--mv-text);
+  margin-block: 1rem 1.6rem;
+}
+
+.featured-meta,
+.featured-genres {
+  color: var(--mv-muted);
+}
+
+.featured-genres {
+  margin-block: 1.2rem;
+}
+
+.featured-overview {
   display: -webkit-box;
-  -webkit-box-orient: vertical;
+  max-inline-size: 54rem;
+  margin-block: 1.6rem 2.4rem;
   overflow: hidden;
-}
-
-.banner .heading {
+  -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
-  margin-block-end: 1.6rem;
-  color: var(--text-color);
 }
 
-.banner .genre {
-  margin-block-end: 1.2rem;
+.featured-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
 }
 
-.banner-text {
-  -webkit-line-clamp: 2;
-  margin-block-end: 2.4rem;
-}
-
-.banner .btn {
+.featured-actions .btn:first-child {
   background: var(--primary);
 }
 
-.banner .btn:is(:hover, :focus-visible) {
-  box-shadow: var(--shadow-2);
-}
-
-.banner .btn i {
-  font-size: var(--fs-title-lg);
-}
-
-.slider-control {
+.featured-controls {
   position: absolute;
-  bottom: 2rem;
-  left: 2rem;
-  right: 0;
-  border-radius: var(--radius-16) 0 0 var(--radius-16);
-  user-select: none;
-  padding: 0.4rem 0 0.4rem 0.4rem;
-  overflow-x: auto;
-}
-
-.slider-control::-webkit-scrollbar {
-  display: none;
-}
-
-.control-inner {
+  z-index: 2;
+  inset: auto max(2rem, calc((100vw - var(--mv-content-max)) / 2)) 3.2rem;
   display: flex;
-  gap: 1.2rem;
+  align-items: center;
+  gap: 1rem;
+}
+
+.featured-controls .icon-btn {
+  color: var(--mv-text);
+  font-size: 3.2rem;
+  line-height: 1;
+}
+
+.featured-dots {
+  display: flex;
+  gap: 0.8rem;
+}
+
+.featured-dot {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+  border: 1px solid var(--mv-text);
+  border-radius: 999px;
+  background: transparent;
+}
+
+.featured-dot[aria-pressed='true'] {
+  background: var(--mv-text);
+}
+
+.featured-count {
+  color: var(--mv-text);
+  font-size: var(--fs-label);
+  font-variant-numeric: tabular-nums;
+}
+
+.genre-links {
+  display: flex;
+  gap: 1.8rem;
   overflow-x: auto;
+  border-block: 1px solid var(--mv-line);
+  padding-block: 1.6rem;
 }
 
-.control-inner::-webkit-scrollbar {
-  display: none;
+.genre-links a {
+  color: var(--mv-text);
+  flex: none;
+  font-size: var(--fs-label);
+  font-weight: var(--weight-bold);
 }
 
-.control-inner::after {
-  content: '';
-  min-width: 1.2rem;
-}
-
-.slider-control .slider-item {
-  width: 10rem;
-  border-radius: var(--radius-8);
-  flex-shrink: 0;
-  filter: brightness(0.4);
-}
-
-.slider-control .active {
-  filter: brightness(1);
-  box-shadow: var(--shadow-1);
+.genre-links a:is(:hover, :focus-visible) {
+  color: var(--primary);
 }
 
 /*-----------------------------------*\

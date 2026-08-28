@@ -22,7 +22,10 @@ test('search produces a reload-safe canonical URL', async ({ page }) => {
 test('favorites persist and use the canonical saved view', async ({ page }) => {
   await page.goto('/index.html');
   await page.getByRole('button', { name: 'Add Test Movie to favorites' }).first().click();
-  await page.getByRole('link', { name: 'Saved movies' }).first().click();
+  await page
+    .locator('a[href="./movie-list.html?view=favorites"]:visible')
+    .filter({ hasText: /^Saved$/ })
+    .click();
   await expect(page).toHaveURL(/movie-list\.html\?view=favorites$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved movies');
   await expect(page.getByRole('link', { name: 'View details for Test Movie' })).toBeVisible();

@@ -4,6 +4,37 @@ import { createMoviePreview, createPreviewLoader } from '../../js/components/mov
 import { createMovieCard } from '../../js/components/movie-card.js';
 
 describe('movie preview', () => {
+  async function openPreviewAt({ previewTop, previewBottom, viewportHeight }) {
+    vi.useFakeTimers();
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: viewportHeight });
+    const card = createMovieCard(
+      { id: 9, title: 'Edge Case', releaseYear: '2026', ratingLabel: '8.4' },
+      {
+        loadPreview: async () => ({
+          id: 9,
+          title: 'Edge Case',
+          overview: 'A preview placed near a viewport edge.',
+          releaseYear: '2026',
+          runtime: 100,
+          ratingLabel: '8.4',
+          genres: [],
+        }),
+      },
+    );
+    vi.spyOn(card, 'getBoundingClientRect').mockReturnValue({ left: 300, right: 500, top: 0, bottom: 200, width: 200 });
+    const append = card.append.bind(card);
+    vi.spyOn(card, 'append').mockImplementation((...nodes) => {
+      append(...nodes);
+      const preview = nodes.find((node) => node.matches?.('[data-movie-preview]'));
+      if (preview)
+        vi.spyOn(preview, 'getBoundingClientRect').mockReturnValue({ top: previewTop, bottom: previewBottom });
+    });
+    document.body.append(card);
+    card.querySelector('.movie-card__link').focus();
+    await vi.runAllTimersAsync();
+    return card;
+  }
+
   it('loads once after keyboard focus, remains open inside the preview, and closes to its origin on Escape', async () => {
     vi.useFakeTimers();
     const loadPreview = vi.fn(async () => ({
@@ -70,6 +101,20 @@ describe('movie preview', () => {
     expect(fallback.textContent).toContain('RuntimeRuntime unavailable');
     expect(fallback.textContent).toContain('RatingNot rated');
     expect(fallback.textContent).toContain('GenresGenres unavailable');
+  });
+
+  it('shifts a mounted preview down when its top would cross the viewport gutter', async () => {
+    const card = await openPreviewAt({ previewTop: -84, previewBottom: 216, viewportHeight: 600 });
+
+    expect(card.dataset.edgeBlock).toBe('top');
+    expect(card.querySelector('[data-movie-preview]').style.getPropertyValue('--movie-preview-shift-y')).toBe('100px');
+  });
+
+  it('shifts a mounted preview up when its bottom would cross the viewport gutter', async () => {
+    const card = await openPreviewAt({ previewTop: 484, previewBottom: 784, viewportHeight: 600 });
+
+    expect(card.dataset.edgeBlock).toBe('bottom');
+    expect(card.querySelector('[data-movie-preview]').style.getPropertyValue('--movie-preview-shift-y')).toBe('-200px');
   });
 
   it('closes when focus leaves the card without trapping focus', async () => {

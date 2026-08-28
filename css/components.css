@@ -330,17 +330,17 @@
   background: var(--mv-surface-raised);
   border-radius: var(--mv-radius-md);
   box-shadow: 0 2.4rem 6rem rgb(0 0 0 / 55%);
-  transform: translate(-50%, -50%);
+  transform: translate(-50%, calc(-50% + var(--movie-preview-shift-y, 0px)));
 }
 
 .movie-card[data-edge='start'] .movie-preview {
   inset-inline-start: 0;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% + var(--movie-preview-shift-y, 0px)));
 }
 
 .movie-card[data-edge='end'] .movie-preview {
   inset-inline: auto 0;
-  transform: translateY(-50%);
+  transform: translateY(calc(-50% + var(--movie-preview-shift-y, 0px)));
 }
 
 @media (hover: none), (pointer: coarse) {

@@ -87,6 +87,20 @@ export function createMovieCard(
       center - previewWidth / 2 < 0 ? 'start' : center + previewWidth / 2 > viewportWidth ? 'end' : 'center';
   }
 
+  function clampPreviewVertically() {
+    const gutter = 16;
+    const rect = preview.getBoundingClientRect();
+    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
+    const shift =
+      rect.top < gutter
+        ? gutter - rect.top
+        : rect.bottom > viewportHeight - gutter
+          ? viewportHeight - gutter - rect.bottom
+          : 0;
+    card.dataset.edgeBlock = shift > 0 ? 'top' : shift < 0 ? 'bottom' : 'center';
+    preview.style.setProperty('--movie-preview-shift-y', `${shift}px`);
+  }
+
   function hasFocusWithin() {
     return card.contains(document.activeElement);
   }
@@ -125,6 +139,7 @@ export function createMovieCard(
           onClose: () => closePreview({ restoreFocus: true }),
         });
         card.append(preview);
+        clampPreviewVertically();
         document.addEventListener('keydown', closeOnEscape);
       })
       .catch(() => {

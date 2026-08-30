@@ -90,10 +90,20 @@ test('featured carousel uses manual controls and canonical movie links', async (
   await expect(page).toHaveURL(/detail\.html\?id=3$/);
 });
 
-test('movie and actor links preserve their identifiers', async ({ page }) => {
+test('movie and actor links preserve their identifiers', async ({ page }, testInfo) => {
   await page.goto('/detail.html?id=1');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
-  await page.getByRole('link', { name: /Test Actor/ }).click();
+  const actorLink = page.getByRole('link', { name: 'View profile for Test Actor' });
+  if (testInfo.project.name === 'desktop-chromium') {
+    await actorLink.focus();
+    await expect(page.getByLabel('Test Actor preview')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByLabel('Test Actor preview')).toHaveCount(0);
+    await expect(actorLink).toBeFocused();
+  } else {
+    await expect(page.getByLabel('Test Actor preview')).toHaveCount(0);
+  }
+  await actorLink.click();
   await expect(page).toHaveURL(/actor-detail\.html\?id=3$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Actor');
 });

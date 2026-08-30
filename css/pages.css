@@ -172,14 +172,10 @@
 
 .backdrop-image {
   position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 61rem;
+  inset: 0;
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center;
-  z-index: -1;
 }
 
 .backdrop-image::after {
@@ -187,6 +183,116 @@
   position: absolute;
   inset: 0;
   background-image: var(--backdrop-overlay);
+}
+
+.movie-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(22rem, 32rem) minmax(0, 62rem) 1fr;
+  align-items: center;
+  gap: clamp(3rem, 5vw, 7rem);
+  min-block-size: 68rem;
+  isolation: isolate;
+}
+
+.movie-hero::after {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  inset: 0;
+  background:
+    linear-gradient(90deg, var(--mv-bg) 0 46%, transparent 78%), linear-gradient(0deg, var(--mv-bg), transparent 45%);
+  pointer-events: none;
+}
+
+.movie-hero .backdrop-image {
+  z-index: 0;
+}
+
+.movie-hero .movie-poster,
+.movie-hero__content {
+  position: relative;
+  z-index: 2;
+}
+
+.movie-hero__content {
+  max-inline-size: 62rem;
+}
+
+.movie-hero__content .heading {
+  max-inline-size: none;
+  margin-block-end: 1.6rem;
+}
+
+.movie-hero__content .overview p {
+  margin-block-start: 0.8rem;
+}
+
+.movie-hero__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.2rem;
+  margin-block-start: 2.4rem;
+}
+
+.movie-hero__actions .social-links {
+  justify-content: flex-start;
+}
+
+.movie-hero__trailer {
+  background: var(--mv-accent);
+}
+
+.movie-facts-surface {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(28rem, 1fr);
+  gap: clamp(3rem, 6vw, 9rem);
+  padding-block: clamp(4rem, 7vw, 9rem);
+  background: var(--mv-bg);
+}
+
+.cast-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr));
+  gap: 2.4rem 1.6rem;
+  margin-block-start: 2.4rem;
+}
+
+.facts-list {
+  display: grid;
+  align-content: start;
+  gap: 1.8rem;
+  margin: 0;
+  padding-inline-start: clamp(2.4rem, 4vw, 5rem);
+  border-inline-start: 1px solid var(--mv-line);
+}
+
+.facts-list__item {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.facts-list dt {
+  color: var(--mv-muted);
+  font-size: 1.3rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.facts-list dd {
+  margin: 0;
+  color: var(--mv-text);
+}
+
+.trailers-section,
+.keywords-section,
+.recommendations-section {
+  padding-block-start: clamp(3rem, 5vw, 6rem);
+  border-block-start: 1px solid var(--mv-line);
 }
 
 .detail-content .saved-m {
@@ -346,6 +452,37 @@
   padding: 0.5rem;
   background: var(--banner-background);
   border-radius: 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .movie-hero,
+  .movie-facts-surface {
+    grid-template-columns: 1fr;
+  }
+
+  .movie-hero {
+    gap: 2.4rem;
+    padding-block: 5rem;
+  }
+
+  .movie-hero::after {
+    background: linear-gradient(0deg, var(--mv-bg) 12%, rgb(8 9 11 / 72%) 62%, transparent 100%);
+  }
+
+  .movie-hero .movie-poster {
+    inline-size: min(60vw, 28rem);
+  }
+
+  .facts-list {
+    padding-block-start: 3rem;
+    padding-inline-start: 0;
+    border-block-start: 1px solid var(--mv-line);
+    border-inline-start: 0;
+  }
+
+  .cast-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .credits {

@@ -58,6 +58,26 @@ describe('movie normalization', () => {
     expect(normalizeMovieCollection(null)).toEqual([]);
     expect(normalizeMovieCollection({ results: 'invalid' })).toEqual([]);
   });
+
+  it('normalizes writers and production companies', () => {
+    const movie = normalizeMovie({
+      casts: {
+        crew: [
+          { job: 'Director', name: 'Director' },
+          { department: 'Writing', name: 'Writer' },
+          { job: 'Screenplay', name: 'Writer' },
+        ],
+      },
+      production_companies: [
+        { id: 9, name: 'Studio' },
+        { id: 10, name: 'Studio' },
+      ],
+    });
+
+    expect(movie.directors).toEqual(['Director']);
+    expect(movie.writers).toEqual(['Writer']);
+    expect(movie.productionCompanies).toEqual(['Studio']);
+  });
 });
 
 describe('actor normalization', () => {

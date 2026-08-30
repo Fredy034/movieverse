@@ -76,13 +76,26 @@ export function normalizeMovieSummary(movie = {}) {
 export function normalizeMovie(movie = {}) {
   const summary = normalizeMovieSummary(movie);
   const genreObjects = array(movie.genres).filter((genre) => genre && positiveId(genre.id));
+  const crew = array(movie.casts?.crew).filter(Boolean);
+  const uniqueNames = (values) => [...new Set(values.filter(Boolean))];
   return {
     ...summary,
     tagline: text(movie.tagline, ''),
     genres: genreObjects.map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') })),
     runtime: Number.isFinite(Number(movie.runtime)) && Number(movie.runtime) > 0 ? Number(movie.runtime) : null,
     cast: array(movie.casts?.cast).filter(Boolean),
-    crew: array(movie.casts?.crew).filter(Boolean),
+    crew,
+    directors: uniqueNames(crew.filter((person) => person.job === 'Director').map((person) => person.name)),
+    writers: uniqueNames(
+      crew
+        .filter((person) => person.department === 'Writing' || ['Writer', 'Screenplay'].includes(person.job))
+        .map((person) => person.name),
+    ),
+    productionCompanies: uniqueNames(
+      array(movie.production_companies)
+        .map((company) => text(company?.name, ''))
+        .filter(Boolean),
+    ),
     videos: array(movie.videos?.results).filter(Boolean),
     keywords: array(movie.keywords?.keywords ?? movie.keywords?.results).filter(Boolean),
     homepage: httpsUrl(movie.homepage),

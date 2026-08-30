@@ -183,6 +183,62 @@ describe('movie list page', () => {
     expect(page.content.querySelector('h2').textContent).toBe('No movies found');
   });
 
+  it('keeps a locally filtered search pageable until a later page supplies a matching result', async () => {
+    const searchMovies = vi
+      .fn()
+      .mockResolvedValueOnce({
+        results: [{ ...movie, id: 1, title: 'Below threshold', vote_average: 7.9 }],
+        total_pages: 2,
+        total_results: 2,
+      })
+      .mockResolvedValueOnce({
+        results: [{ ...movie, id: 2, title: 'Qualifying result', vote_average: 8.1 }],
+        total_pages: 2,
+        total_results: 2,
+      });
+    const page = runtime('https://movieverse.test/movie-list.html?query=Alien&rating=8', {
+      getGenres: async () => ({ genres: [] }),
+      searchMovies,
+    });
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    await renderMovieList(page);
+
+    expect(page.content.querySelector('h2')).toBeNull();
+    expect(page.content.querySelector('.catalogue-count').textContent).toBe('0 results found');
+    page.content.querySelector('[data-load-more]').click();
+
+    await vi.waitFor(() =>
+      expect(page.content.querySelector('[data-results-announcement]').textContent).toBe('1 more movie loaded.'),
+    );
+    expect(page.content.querySelector('[data-result-row] h3').textContent).toBe('Qualifying result');
+    expect(page.content.querySelector('.catalogue-count').textContent).toBe('1 result found');
+    expect(page.content.querySelector('[data-load-more]')).toBeNull();
+    scrollTo.mockRestore();
+  });
+
+  it('sorts known release years before unknown years when sorting locally by newest', async () => {
+    const page = runtime('https://movieverse.test/movie-list.html?query=Alien&sort=release.desc', {
+      getGenres: async () => ({ genres: [] }),
+      searchMovies: async () => ({
+        results: [
+          { ...movie, id: 1, title: 'Unknown', release_date: null },
+          { ...movie, id: 2, title: 'Older', release_date: '2024-01-01' },
+          { ...movie, id: 3, title: 'Newest', release_date: '2026-01-01' },
+        ],
+        total_pages: 1,
+      }),
+    });
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'Newest',
+      'Older',
+      'Unknown',
+    ]);
+  });
+
   it('announces appended results without replacing the list and restores scroll', async () => {
     const searchMovies = vi
       .fn()
@@ -239,6 +295,28 @@ describe('movie list page', () => {
     await renderMovieList(page);
     expect(getMovie).toHaveBeenCalledWith(1);
     expect(page.content.querySelector('h1').textContent).toBe('Saved movies');
+  });
+
+  it('preserves detail runtime and genres in saved result rows', async () => {
+    const page = runtime(
+      'https://movieverse.test/movie-list.html?view=favorites',
+      {
+        getGenres: async () => ({ genres: [] }),
+        getMovie: async () => ({
+          ...movie,
+          runtime: 117,
+          genres: [{ id: 878, name: 'Science Fiction' }],
+          genre_ids: [],
+        }),
+      },
+      ['1'],
+    );
+
+    await renderMovieList(page);
+
+    const row = page.content.querySelector('[data-result-row]');
+    expect(row.textContent).toContain('1h 57m');
+    expect(row.textContent).toContain('Science Fiction');
   });
 
   it('removes a movie explicitly from the saved result list', async () => {

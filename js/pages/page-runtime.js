@@ -6,7 +6,7 @@ import { createMovieCard } from '../components/movie-card.js';
 import { createPreviewLoader } from '../components/movie-preview.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
-import { normalizeMovieCollection } from '../normalizers.js';
+import { normalizeMovie, normalizeMovieCollection } from '../normalizers.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
@@ -41,7 +41,9 @@ export function migrateCurrentLocation(runtime) {
 
 export function renderMovieGrid(payload, runtime, className = 'grid-list', options = {}) {
   const grid = element('div', { className });
-  const normalized = normalizeMovieCollection(payload);
+  const normalized = options.preserveMovieDetails
+    ? (Array.isArray(payload?.results) ? payload.results : []).map(normalizeMovie).filter((movie) => movie.id)
+    : normalizeMovieCollection(payload);
   const movies = typeof options.transformMovies === 'function' ? options.transformMovies(normalized) : normalized;
   for (const [index, movie] of movies.entries()) {
     let card;
@@ -54,7 +56,9 @@ export function renderMovieGrid(payload, runtime, className = 'grid-list', optio
       },
       loadPreview: runtime.loadMoviePreview,
       variant: options.variant,
-      genreNames: movie.genreIds.map((id) => options.genreMap?.get(id)).filter(Boolean),
+      genreNames:
+        movie.genres?.map((genre) => genre.name).filter(Boolean) ??
+        movie.genreIds.map((id) => options.genreMap?.get(id)).filter(Boolean),
     });
     if (options.featureFirst && index === 0) card.dataset.featured = 'true';
     grid.append(card);

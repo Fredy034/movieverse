@@ -48,6 +48,7 @@ describe('home page', () => {
     expect(page.content.querySelector('.featured-carousel')?.getAttribute('aria-roledescription')).toBe('carousel');
     expect(page.content.querySelectorAll('[data-carousel-dot]')).toHaveLength(3);
     expect(page.content.querySelector('[data-carousel-count]').textContent).toBe('1 / 3');
+    expect(page.content.querySelector('.featured-meta').textContent).toContain('Runtime unavailable');
     expect([...page.content.querySelectorAll('.movie-list h2')].map((node) => node.textContent)).toEqual([
       'Trending now',
       'Popular movies',

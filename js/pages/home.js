@@ -15,6 +15,10 @@ const COLLECTIONS = [
   ['/movie/top_rated', 'Top rated movies'],
 ];
 
+function formatRuntime(runtime) {
+  return Number.isFinite(runtime) && runtime > 0 ? `${runtime} min` : 'Runtime unavailable';
+}
+
 function card(movie, runtime) {
   return createMovieCard(movie, {
     favorite: isFavorite(runtime.storage, movie.id),
@@ -79,6 +83,7 @@ function createFeaturedSlide(movie, index, genreNames, runtime) {
     element(index === 0 ? 'h1' : 'h2', { className: 'heading', text: movie.title }),
     element('div', { className: 'meta-list featured-meta' }, [
       element('span', { className: 'meta-item', text: movie.releaseYear }),
+      element('span', { className: 'meta-item', text: formatRuntime(movie.runtime) }),
       element('span', { className: 'meta-item card-badge', text: movie.ratingLabel }),
     ]),
   ]);

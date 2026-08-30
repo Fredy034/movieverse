@@ -23,4 +23,17 @@ describe('redesign stylesheet contract', () => {
     expect(components).toContain('.movie-preview {\n    transition: none;\n  }');
     expect(components).not.toContain('transition: opacity var(--mv-motion);\n    transform: none;');
   });
+
+  it('keeps featured carousel dots compact visually while exposing 44px focusable targets', async () => {
+    const pages = await readFile('css/pages.css', 'utf8');
+
+    expect(pages).toContain('.featured-dot {\n  position: relative;');
+    expect(pages).toContain('inline-size: 4.4rem;');
+    expect(pages).toContain('block-size: 4.4rem;');
+    expect(pages).toContain('.featured-dot::before {');
+    expect(pages).toContain('inline-size: 0.9rem;');
+    expect(pages).toContain('block-size: 0.9rem;');
+    expect(pages).toContain('.featured-dot:focus-visible {\n  outline: 2px solid var(--primary);');
+    expect(pages).toContain(".featured-dot[aria-pressed='true']::before {\n  background: var(--mv-text);");
+  });
 });

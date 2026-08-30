@@ -22,11 +22,19 @@ export function createMovieCard(
   { favorite = false, onToggleFavorite = () => !favorite, loadPreview, variant = 'poster', genreNames = [] } = {},
 ) {
   const resultVariant = variant === 'result';
+  const landscapeVariant = variant === 'landscape';
   const image = element('img', {
     className: 'img-cover',
-    attrs: { alt: `${resultVariant ? 'Still from' : 'Poster for'} ${movie.title}`, loading: 'lazy' },
+    attrs: {
+      alt: `${resultVariant || landscapeVariant ? 'Still from' : 'Poster for'} ${movie.title}`,
+      loading: 'lazy',
+    },
   });
-  setImageSource(image, resultVariant ? movie.backdropUrl : movie.posterUrl, './assets/poster-bg-icon.png');
+  setImageSource(
+    image,
+    resultVariant || landscapeVariant ? movie.backdropUrl : movie.posterUrl,
+    './assets/poster-bg-icon.png',
+  );
 
   const title = element('h3', { className: 'title', text: movie.title });
   const details = element('a', {
@@ -109,9 +117,16 @@ export function createMovieCard(
   } else {
     metadata.append(metadataValues, button, details);
     card = element('article', { className: 'movie-card', attrs: { 'data-variant': variant } }, [
-      element('figure', { className: 'poster-box card-banner' }, [image]),
+      element(
+        'figure',
+        { className: landscapeVariant ? 'landscape-card__media card-banner' : 'poster-box card-banner' },
+        [image],
+      ),
       title,
       metadata,
+      landscapeVariant && movie.character
+        ? element('p', { className: 'movie-card__character', text: movie.character })
+        : null,
     ]);
   }
 
@@ -183,6 +198,7 @@ export function createMovieCard(
           onToggleFavorite: updateFavorite,
           onClose: () => closePreview({ restoreFocus: true }),
         });
+        if (landscapeVariant) preview.querySelector('a').textContent = 'View movie';
         card.append(preview);
         clampPreviewVertically();
         document.addEventListener('keydown', closeOnEscape);

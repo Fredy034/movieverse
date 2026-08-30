@@ -1,0 +1,67 @@
+import { describe, expect, it, vi } from 'vitest';
+
+import { createFilterBar } from '../../js/components/filter-bar.js';
+
+const state = {
+  kind: 'search',
+  query: 'Alien',
+  year: 2026,
+  minRating: 7,
+  sort: 'rating.desc',
+};
+
+describe('catalogue filter bar', () => {
+  it('renders the approved labeled controls from one reusable form', () => {
+    const form = createFilterBar(state, {
+      genres: [{ id: 878, name: 'Science Fiction' }],
+      onApply: vi.fn(),
+      onClear: vi.fn(),
+    });
+
+    expect(form.tagName).toBe('FORM');
+    expect(form.getAttribute('aria-label')).toBe('Movie filters');
+    expect(form.querySelector('.filter-context').textContent).toBe('Movies');
+    expect([...form.querySelectorAll('.filter-control > span')].map((label) => label.textContent)).toEqual([
+      'Genre',
+      'Language',
+      'Release year',
+      'Rating',
+      'Sort',
+    ]);
+    expect(form.elements.genre.value).toBe('');
+    expect(form.elements.language.value).toBe('');
+    expect(form.elements.year.value).toBe('2026');
+    expect(form.elements.rating.value).toBe('7');
+    expect(form.elements.sort.value).toBe('rating.desc');
+    expect(form.querySelector('[data-clear-filters]').textContent).toBe('Clear');
+    expect(form.textContent).toContain('Science Fiction');
+  });
+
+  it('applies validated optional values while preserving primary state', () => {
+    const onApply = vi.fn();
+    const form = createFilterBar(state, { genres: [], onApply, onClear: vi.fn() });
+    form.elements.year.value = '2025';
+    form.elements.rating.value = '8';
+    form.elements.sort.value = 'title.asc';
+
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+
+    expect(onApply).toHaveBeenCalledWith({
+      kind: 'search',
+      query: 'Alien',
+      year: 2025,
+      minRating: 8,
+      sort: 'title.asc',
+    });
+  });
+
+  it('clears through the caller and identifies the saved context', () => {
+    const onClear = vi.fn();
+    const saved = { kind: 'favorites', year: null, minRating: null, sort: 'popularity.desc' };
+    const form = createFilterBar(saved, { genres: [], onApply: vi.fn(), onClear });
+
+    expect(form.querySelector('.filter-context').textContent).toBe('Saved');
+    form.querySelector('[data-clear-filters]').click();
+    expect(onClear).toHaveBeenCalledWith(saved);
+  });
+});

@@ -9,22 +9,35 @@ function favoriteLabel(movie, favorite) {
   return `${favorite ? 'Remove' : 'Add'} ${movie.title} ${favorite ? 'from' : 'to'} favorites`;
 }
 
+function runtimeLabel(runtime) {
+  const minutes = Number(runtime);
+  if (!Number.isFinite(minutes) || minutes <= 0) return 'Runtime unavailable';
+  const hours = Math.floor(minutes / 60);
+  const remainder = minutes % 60;
+  return hours ? `${hours}h ${remainder}m` : `${remainder}m`;
+}
+
 export function createMovieCard(
   movie,
-  { favorite = false, onToggleFavorite = () => !favorite, loadPreview, variant = 'poster' } = {},
+  { favorite = false, onToggleFavorite = () => !favorite, loadPreview, variant = 'poster', genreNames = [] } = {},
 ) {
+  const resultVariant = variant === 'result';
   const image = element('img', {
     className: 'img-cover',
-    attrs: { alt: `Poster for ${movie.title}`, loading: 'lazy' },
+    attrs: { alt: `${resultVariant ? 'Still from' : 'Poster for'} ${movie.title}`, loading: 'lazy' },
   });
-  setImageSource(image, movie.posterUrl, './assets/poster-bg-icon.png');
+  setImageSource(image, resultVariant ? movie.backdropUrl : movie.posterUrl, './assets/poster-bg-icon.png');
 
   const title = element('h3', { className: 'title', text: movie.title });
   const details = element('a', {
-    className: 'card-btn movie-card__link',
+    className: resultVariant ? 'btn result-card__details movie-card__link' : 'card-btn movie-card__link',
     attrs: { href: movieUrl(movie.id), 'aria-label': `View details for ${movie.title}` },
   });
-  details.append(element('span', { className: 'visually-hidden', text: movie.title }));
+  details.append(
+    resultVariant
+      ? element('span', { text: 'Details' })
+      : element('span', { className: 'visually-hidden', text: movie.title }),
+  );
 
   const metadata = element('div', { className: 'meta-list' });
   const metadataValues = element('div', { className: 'meta-wrapper' }, [
@@ -49,6 +62,10 @@ export function createMovieCard(
       text: 'bookmark',
     }),
   );
+  const saveText = resultVariant
+    ? element('span', { className: 'result-card__save-label', text: saved ? 'Saved' : 'Save' })
+    : null;
+  if (saveText) button.append(saveText);
   button.addEventListener('click', () => {
     updateFavorite();
   });
@@ -60,15 +77,43 @@ export function createMovieCard(
     button.classList.toggle('removed', !saved);
     button.setAttribute('aria-pressed', String(saved));
     button.setAttribute('aria-label', favoriteLabel(movie, saved));
+    if (saveText) saveText.textContent = saved ? 'Saved' : 'Save';
     return saved;
   }
 
-  metadata.append(metadataValues, button, details);
-  const card = element('article', { className: 'movie-card', attrs: { 'data-variant': variant } }, [
-    element('figure', { className: 'poster-box card-banner' }, [image]),
-    title,
-    metadata,
-  ]);
+  let card;
+  if (resultVariant) {
+    const genres = Array.isArray(genreNames) && genreNames.length ? genreNames.join(', ') : 'Genres unavailable';
+    const facts = element('div', { className: 'result-card__facts' }, [
+      createRating(movie.ratingLabel),
+      element('span', { text: movie.releaseYear }),
+      element('span', { text: runtimeLabel(movie.runtime) }),
+      element('span', { text: genres }),
+    ]);
+    card = element(
+      'article',
+      {
+        className: 'movie-card result-card',
+        attrs: { 'data-variant': variant, 'data-result-row': '' },
+      },
+      [
+        element('figure', { className: 'result-card__media' }, [image]),
+        element('div', { className: 'result-card__content' }, [
+          title,
+          facts,
+          element('p', { className: 'result-card__overview', text: movie.overview }),
+          element('div', { className: 'result-card__actions' }, [details, button]),
+        ]),
+      ],
+    );
+  } else {
+    metadata.append(metadataValues, button, details);
+    card = element('article', { className: 'movie-card', attrs: { 'data-variant': variant } }, [
+      element('figure', { className: 'poster-box card-banner' }, [image]),
+      title,
+      metadata,
+    ]);
+  }
 
   if (!loadPreview) return card;
 

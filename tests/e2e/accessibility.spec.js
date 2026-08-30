@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { mockTmdb } from './helpers.js';
+import { mockTmdb, movie } from './helpers.js';
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -55,6 +55,27 @@ test('API errors are announced and retryable', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('Movies could not be loaded.');
   await page.getByRole('button', { name: 'Retry' }).click();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
+});
+
+test('catalogue pagination announces appended results without replacing earlier rows', async ({ page }) => {
+  await page.route('https://api.themoviedb.org/3/search/movie**', async (route) => {
+    const requested = new URL(route.request().url());
+    const pageNumber = requested.searchParams.get('page');
+    await route.fulfill({
+      json: {
+        results: [
+          { ...movie, id: pageNumber === '2' ? 2 : 1, title: pageNumber === '2' ? 'Second Movie' : 'First Movie' },
+        ],
+        total_pages: 2,
+      },
+    });
+  });
+  await page.goto('/movie-list.html?query=Alien');
+
+  await page.getByRole('button', { name: 'Load more' }).click();
+
+  await expect(page.locator('[data-results-announcement]')).toHaveText('1 more movie loaded.');
+  await expect(page.locator('[data-result-row]')).toHaveCount(2);
 });
 
 test('critical pages produce no unexpected console errors', async ({ page }) => {

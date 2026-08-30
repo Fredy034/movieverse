@@ -31,6 +31,25 @@ describe('TMDb client', () => {
     expect(url.searchParams.get('api_key')).toBe('test-key');
   });
 
+  it('passes validated catalogue search filters to TMDb', async () => {
+    let requestedUrl;
+    const client = createTmdbClient({
+      apiKey: 'test-key',
+      fetchImpl: async (url) => {
+        requestedUrl = url;
+        return jsonResponse({ results: [] });
+      },
+    });
+
+    await client.searchMovies('Alien', 3, { year: 2026 });
+
+    const url = new URL(requestedUrl);
+    expect(url.searchParams.get('query')).toBe('Alien');
+    expect(url.searchParams.get('page')).toBe('3');
+    expect(url.searchParams.get('year')).toBe('2026');
+    expect(url.searchParams.has('sort_by')).toBe(false);
+  });
+
   it('reports HTTP failures without exposing the credential', async () => {
     const client = createTmdbClient({
       apiKey: 'super-secret-key',

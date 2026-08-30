@@ -64,7 +64,8 @@ export function createTmdbClient({ apiKey, fetchImpl = globalThis.fetch, timeout
     getGenres: () => request('/genre/movie/list'),
     getPopularMovies: (page = 1) => request('/movie/popular', { page }),
     getHomeCollection: (path, page = 1) => request(path, { page }),
-    searchMovies: (query, page = 1) => request('/search/movie', { query, page, include_adult: false }),
+    searchMovies: (query, page = 1, filters = {}) =>
+      request('/search/movie', { query, page, include_adult: false, ...filters }),
     discoverMovies: (filters = {}, page = 1) =>
       request('/discover/movie', {
         sort_by: 'popularity.desc',

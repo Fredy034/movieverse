@@ -1,0 +1,79 @@
+'use strict';
+
+import { element } from '../dom.js';
+
+const LANGUAGES = [
+  ['', 'All languages'],
+  ['en', 'English'],
+  ['es', 'Spanish'],
+  ['fr', 'French'],
+];
+
+const RATINGS = [
+  ['', 'Any rating'],
+  ['5', '5+'],
+  ['6', '6+'],
+  ['7', '7+'],
+  ['8', '8+'],
+];
+
+const SORTS = [
+  ['popularity.desc', 'Popularity'],
+  ['rating.desc', 'Rating'],
+  ['release.desc', 'Newest'],
+  ['title.asc', 'Title'],
+];
+
+function select(name, label, options, value) {
+  return element('label', { className: 'filter-control' }, [
+    element('span', { text: label }),
+    element(
+      'select',
+      { attrs: { name, 'aria-label': label } },
+      options.map(([optionValue, text]) =>
+        element('option', {
+          text,
+          attrs: {
+            value: optionValue,
+            ...(String(optionValue) === String(value ?? '') ? { selected: '' } : {}),
+          },
+        }),
+      ),
+    ),
+  ]);
+}
+
+export function createFilterBar(state, { genres = [], onApply = () => {}, onClear = () => {} } = {}) {
+  const form = element('form', { className: 'filter-bar', attrs: { 'aria-label': 'Movie filters' } });
+  form.append(
+    element('span', { className: 'filter-context', text: state.kind === 'favorites' ? 'Saved' : 'Movies' }),
+    select('genre', 'Genre', [['', 'All genres'], ...genres.map((genre) => [genre.id, genre.name])], state.genre),
+    select('language', 'Language', LANGUAGES, state.language),
+    element('label', { className: 'filter-control' }, [
+      element('span', { text: 'Release year' }),
+      element('input', {
+        attrs: { name: 'year', type: 'number', min: '1874', max: '2100', value: state.year ?? '' },
+      }),
+    ]),
+    select('rating', 'Rating', RATINGS, state.minRating),
+    select('sort', 'Sort', SORTS, state.sort),
+    element('button', { className: 'filter-apply', text: 'Apply filters', attrs: { type: 'submit' } }),
+    element('button', {
+      className: 'filter-clear',
+      text: 'Clear',
+      attrs: { type: 'button', 'data-clear-filters': '' },
+    }),
+  );
+  form.addEventListener('submit', (event) => {
+    event.preventDefault();
+    const data = new FormData(form);
+    onApply({
+      ...state,
+      year: Number(data.get('year')) || null,
+      minRating: Number(data.get('rating')) || null,
+      sort: String(data.get('sort')),
+    });
+  });
+  form.querySelector('[data-clear-filters]').addEventListener('click', () => onClear(state));
+  return form;
+}

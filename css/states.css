@@ -52,6 +52,108 @@ mobile-nav {
   color: var(--on-surface);
 }
 
+.catalogue-loading {
+  display: grid;
+  gap: 2rem;
+}
+
+.catalogue-loading__status {
+  color: var(--mv-muted);
+}
+
+.catalogue-loading__rows {
+  display: grid;
+}
+
+.skeleton-row {
+  display: grid;
+  grid-template-columns: minmax(15rem, 24rem) minmax(0, 1fr);
+  gap: 3rem;
+  padding-block: 1.6rem;
+  border-block-start: 1px solid var(--mv-line);
+}
+
+.skeleton-row__media,
+.skeleton-row__copy {
+  min-block-size: 13rem;
+  border-radius: var(--mv-radius-sm);
+  background: linear-gradient(100deg, var(--mv-surface) 30%, var(--mv-surface-raised) 50%, var(--mv-surface) 70%);
+  background-size: 300% 100%;
+  animation: catalogue-shimmer 1.5s linear infinite;
+}
+
+.skeleton-row__copy {
+  min-block-size: 8rem;
+  align-self: center;
+}
+
+@keyframes catalogue-shimmer {
+  to {
+    background-position-x: -150%;
+  }
+}
+
+.view-state--action {
+  justify-items: start;
+  min-block-size: 42rem;
+  max-inline-size: 72rem;
+  margin-inline: auto;
+  text-align: start;
+}
+
+.view-state__eyebrow {
+  color: var(--mv-accent);
+  font-size: var(--fs-label);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.view-state__heading {
+  color: var(--mv-text);
+  font-size: clamp(2.8rem, 5vw, 5.4rem);
+  line-height: 1.08;
+}
+
+.view-state__message,
+.view-state__support {
+  color: var(--mv-muted);
+}
+
+.view-state__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1.6rem;
+}
+
+.view-state__primary {
+  color: var(--mv-text);
+  background: var(--mv-accent);
+}
+
+.view-state__secondary {
+  border-block-end: 1px solid var(--mv-accent);
+  color: var(--mv-text);
+}
+
+.view-state--empty,
+.view-state--saved {
+  justify-items: center;
+  text-align: center;
+}
+
+@media (max-width: 767px) {
+  .skeleton-row {
+    grid-template-columns: 12rem minmax(0, 1fr);
+    gap: 1.6rem;
+  }
+
+  .view-state--action {
+    min-block-size: 34rem;
+  }
+}
+
 .movie-card__link {
   color: inherit;
 }

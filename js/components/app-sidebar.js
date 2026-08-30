@@ -1,6 +1,7 @@
 'use strict';
 
 import { element } from '../dom.js';
+import { createFilterBar } from './filter-bar.js';
 import { genreUrl, languageUrl } from '../url-state.js';
 
 const LANGUAGES = [
@@ -24,12 +25,19 @@ export class AppSidebar extends HTMLElement {
 
   #menuOpen = false;
 
+  #catalogueFilters = null;
+
   connectedCallback() {
     this.render();
   }
 
   set genres(value) {
     this.#genres = Array.isArray(value) ? value : [];
+    if (this.isConnected) this.render();
+  }
+
+  set catalogueFilters(value) {
+    this.#catalogueFilters = value && typeof value === 'object' ? value : null;
     if (this.isConnected) this.render();
   }
 
@@ -81,9 +89,13 @@ export class AppSidebar extends HTMLElement {
       element('h2', { className: 'title', text: 'Languages' }),
     ]);
     for (const [code, name] of LANGUAGES) languages.append(link(languageUrl(code, name), name));
-    navigation.append(genres, languages);
+    if (mobile && this.#catalogueFilters) {
+      navigation.append(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
+    } else {
+      navigation.append(genres, languages);
+    }
 
-    if (mobile) {
+    if (mobile && !this.#catalogueFilters) {
       navigation.append(
         element('div', { className: 'filter-sheet-actions' }, [
           element('button', {

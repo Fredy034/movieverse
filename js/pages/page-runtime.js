@@ -39,16 +39,25 @@ export function migrateCurrentLocation(runtime) {
   return true;
 }
 
-export function renderMovieGrid(payload, runtime, className = 'grid-list') {
+export function renderMovieGrid(payload, runtime, className = 'grid-list', options = {}) {
   const grid = element('div', { className });
-  for (const movie of normalizeMovieCollection(payload)) {
-    grid.append(
-      createMovieCard(movie, {
-        favorite: isFavorite(runtime.storage, movie.id),
-        onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
-        loadPreview: runtime.loadMoviePreview,
-      }),
-    );
+  const normalized = normalizeMovieCollection(payload);
+  const movies = typeof options.transformMovies === 'function' ? options.transformMovies(normalized) : normalized;
+  for (const [index, movie] of movies.entries()) {
+    let card;
+    card = createMovieCard(movie, {
+      favorite: isFavorite(runtime.storage, movie.id),
+      onToggleFavorite: (id) => {
+        const result = toggleFavorite(runtime.storage, id);
+        options.onFavoriteChange?.({ card, movie, saved: result.saved });
+        return result.saved;
+      },
+      loadPreview: runtime.loadMoviePreview,
+      variant: options.variant,
+      genreNames: movie.genreIds.map((id) => options.genreMap?.get(id)).filter(Boolean),
+    });
+    if (options.featureFirst && index === 0) card.dataset.featured = 'true';
+    grid.append(card);
   }
   return grid;
 }

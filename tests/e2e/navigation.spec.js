@@ -19,6 +19,33 @@ test('search produces a reload-safe canonical URL', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “<Alien & Predator>”');
 });
 
+test('catalogue filters produce a reload-safe canonical URL', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/movie-list.html?query=Alien');
+  const filters = page.getByRole('form', { name: 'Movie filters' });
+  await filters.getByRole('spinbutton', { name: 'Release year' }).fill('2026');
+  await filters.getByRole('combobox', { name: 'Rating' }).selectOption('7');
+  await filters.getByRole('combobox', { name: 'Sort' }).selectOption('rating.desc');
+  await filters.getByRole('button', { name: 'Apply filters' }).click();
+
+  await expect(page).toHaveURL(/movie-list\.html\?query=Alien&year=2026&rating=7&sort=rating\.desc$/);
+  await page.reload();
+  await expect(page.getByRole('spinbutton', { name: 'Release year' })).toHaveValue('2026');
+  await expect(page.getByRole('combobox', { name: 'Rating' })).toHaveValue('7');
+  await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveValue('rating.desc');
+});
+
+test('mobile catalogue controls use the existing filter sheet', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/movie-list.html?query=Alien&year=2026');
+  await page.locator('[data-menu-button]').click();
+
+  const sheet = page.getByRole('dialog', { name: 'Filters' });
+  await expect(sheet.getByRole('form', { name: 'Movie filters' })).toBeVisible();
+  await expect(sheet.getByRole('spinbutton', { name: 'Release year' })).toHaveValue('2026');
+  await expect(sheet.getByRole('button', { name: 'Apply filters' })).toHaveCount(1);
+});
+
 test('favorites persist and use the canonical saved view', async ({ page }) => {
   await page.goto('/index.html');
   await page.getByRole('button', { name: 'Add Test Movie to favorites' }).first().click();

@@ -151,8 +151,10 @@
   display: flex;
   gap: 1.8rem;
   overflow-x: auto;
+  overscroll-behavior-inline: contain;
   border-block: 1px solid var(--mv-line);
   padding-block: 1.6rem;
+  scrollbar-width: thin;
 }
 
 .genre-links a {
@@ -937,6 +939,8 @@
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 1.6rem;
+  overscroll-behavior-inline: contain;
+  scrollbar-width: thin;
 }
 
 .known-for .movie-card {
@@ -1011,6 +1015,28 @@
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
+  }
+
+  .movie-card {
+    opacity: 1;
+    animation: none !important;
+    transform: none !important;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1279px) {
+  .movie-facts-surface,
+  .actor-profile {
+    grid-template-columns: minmax(22rem, 32rem) minmax(0, 1fr);
+  }
+
+  .facts-list,
+  .personal-details {
+    grid-column: 1 / -1;
+    padding-inline-start: 0;
+    padding-block-start: 3rem;
+    border-inline-start: 0;
+    border-block-start: 1px solid var(--mv-line);
   }
 }
 

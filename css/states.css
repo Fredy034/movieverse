@@ -39,6 +39,18 @@ mobile-nav {
   outline-offset: 3px;
 }
 
+:where(
+  #main-content,
+  #movie-filters,
+  #movie-title,
+  #cast-title,
+  #trailers-title,
+  #keywords-title,
+  #recommendations-title
+) {
+  scroll-margin-block-start: var(--mv-scroll-offset);
+}
+
 .view-state {
   display: grid;
   place-items: center;

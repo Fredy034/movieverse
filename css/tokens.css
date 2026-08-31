@@ -14,6 +14,7 @@
   --mv-radius-sm: 0.6rem;
   --mv-radius-md: 1rem;
   --mv-motion: 220ms ease-out;
+  --mv-scroll-offset: calc(var(--mv-header-height) + 2rem);
 }
 
 /* Light theme: [data-theme="light"] */

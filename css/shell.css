@@ -1,5 +1,16 @@
 /* Shared responsive application shell */
 
+html,
+body {
+  max-inline-size: 100%;
+  overflow-x: clip;
+}
+
+main {
+  min-inline-size: 0;
+  padding-block-end: 0;
+}
+
 .header {
   position: sticky;
   inset-block-start: 0;
@@ -257,6 +268,10 @@ main .sidebar.active {
 }
 
 @media (max-width: 767px) {
+  main {
+    padding-block-end: calc(var(--mv-mobile-nav-height) + env(safe-area-inset-bottom));
+  }
+
   .header {
     grid-template-columns: auto 1fr auto auto auto;
   }

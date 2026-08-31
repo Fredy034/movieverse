@@ -180,9 +180,11 @@
 .slider-list {
   margin-inline: -2rem;
   overflow-x: overlay;
+  overscroll-behavior-inline: contain;
   padding-block-end: 1.6rem;
   margin-block-end: 1.6rem;
   scroll-snap-align: start;
+  scrollbar-width: thin;
 }
 
 .slider-list::-webkit-scrollbar-thumb {
@@ -201,6 +203,11 @@
   position: relative;
   display: flex;
   gap: 1.6rem;
+}
+
+.slider-list .movie-card {
+  flex: 0 0 20rem;
+  min-inline-size: 0;
 }
 
 .slider-list .slider-inner::before,
@@ -222,6 +229,10 @@
   flex-shrink: 0;
   max-width: 50rem;
   width: calc(100% - 4rem);
+}
+
+.slider-list .video-card {
+  flex-basis: min(50rem, calc(100vw - 4rem));
 }
 
 .container::after,

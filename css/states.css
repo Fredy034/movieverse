@@ -143,6 +143,87 @@ mobile-nav {
   text-align: center;
 }
 
+.not-found-page {
+  min-height: 100vh;
+  overflow: auto;
+  background:
+    radial-gradient(circle at top right, rgb(255 255 255 / 0.06), transparent 28rem),
+    linear-gradient(180deg, var(--mv-surface-raised), var(--mv-bg) 38%);
+  color: var(--mv-text);
+}
+
+.not-found-header {
+  display: flex;
+  align-items: center;
+  min-height: 13rem;
+  padding-inline: clamp(2.4rem, 7vw, 10rem);
+}
+
+.not-found-header .logo {
+  position: static;
+  display: flex;
+  align-items: center;
+  color: var(--mv-accent);
+  font-family: var(--ff-anton);
+  letter-spacing: 0.2rem;
+}
+
+.not-found-header .logo img {
+  width: 9rem;
+}
+
+.not-found-header .logo p {
+  display: flex;
+  align-items: center;
+  font-size: 3rem;
+  text-transform: uppercase;
+}
+
+.not-found-header .logo span {
+  margin-inline-start: 0.5rem;
+  font-family: var(--ff-poppins);
+  font-size: var(--fs-label);
+}
+
+.not-found-state {
+  min-height: calc(100vh - 13rem);
+  grid-template-columns: minmax(0, 60rem) minmax(24rem, 48rem);
+  align-items: center;
+  justify-content: center;
+  gap: clamp(3rem, 8vw, 10rem);
+  padding: 4rem clamp(2.4rem, 7vw, 10rem) 8rem;
+}
+
+.not-found-state .error-page__content {
+  max-width: 62rem;
+}
+
+.not-found-state .error-page__code {
+  color: var(--mv-accent);
+  font-size: clamp(8rem, 16vw, 18rem);
+  font-weight: var(--weight-bold);
+  line-height: 0.75;
+  opacity: 0.16;
+}
+
+.not-found-state .view-state__heading {
+  margin-block: 1.2rem 2rem;
+}
+
+.not-found-state .view-state__message {
+  max-inline-size: 54rem;
+}
+
+.not-found-state .view-state__secondary {
+  padding-block-end: 0.2rem;
+}
+
+.not-found-state .error-page__art {
+  width: min(100%, 48rem);
+  border-radius: var(--mv-radius-md);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.32);
+}
+
 @media (max-width: 767px) {
   .skeleton-row {
     grid-template-columns: 12rem minmax(0, 1fr);
@@ -151,6 +232,16 @@ mobile-nav {
 
   .view-state--action {
     min-block-size: 34rem;
+  }
+
+  .not-found-state {
+    grid-template-columns: 1fr;
+  }
+
+  .not-found-state .error-page__art {
+    grid-row: 1;
+    width: min(75vw, 34rem);
+    justify-self: center;
   }
 }
 

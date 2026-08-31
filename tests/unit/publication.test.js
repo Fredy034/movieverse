@@ -32,10 +32,13 @@ describe('publication documents', () => {
     expect(page.documentElement.textContent).not.toContain('CineVerse');
   });
 
-  it('provides an accessible route home from the not-found page', async () => {
-    const page = await readDocument('404.html');
-    expect(page.querySelector('main h1')?.textContent).toBe('Page not found');
-    expect(page.querySelector('main a')?.getAttribute('href')).toBe('./index.html');
+  it('publishes the approved cinematic 404 recovery choices', async () => {
+    const html = await readFile(resolve(root, '404.html'), 'utf8');
+    expect(html).toContain('Scene not found');
+    expect(html).toContain('This page didn’t make the final cut');
+    expect(html).toContain('The link may be outdated or the page may have moved.');
+    expect(html).toContain('href="./index.html">Back to home');
+    expect(html).toContain('href="./movie-list.html?genre=28&amp;name=Action">Browse movies');
   });
 
   it('updates dynamic metadata as text and omits canonical URLs without a public origin', () => {

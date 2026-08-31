@@ -114,4 +114,37 @@ describe('actor detail page', () => {
     expect(page.content.querySelectorAll('.known-for .movie-card[data-variant="landscape"]')).toHaveLength(4);
     expect(page.content.querySelector('.credits-timeline [data-year="2026"]')).not.toBeNull();
   });
+
+  it('keeps the Known For heading outside its card rail and expands the full biography on request', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        biography: 'First paragraph.\nSecond paragraph.',
+        movie_credits: {
+          cast: [
+            { id: 1, title: 'Known Movie', release_date: '2026-01-01', popularity: 10 },
+            { id: 2, title: 'Second Movie', release_date: '2025-01-01', popularity: 9 },
+          ],
+        },
+      }),
+      getGenres: async () => ({ genres: [] }),
+    });
+
+    await renderActorDetail(page);
+
+    const knownFor = page.content.querySelector('.known-for-section');
+    expect(knownFor.querySelector(':scope > h2').textContent).toBe('Known For');
+    expect(page.content.querySelector('.known-for > .title-large')).toBeNull();
+    expect(knownFor.querySelector(':scope > .known-for .movie-card')).not.toBeNull();
+
+    const biography = page.content.querySelector('.biography-copy');
+    const disclosure = page.content.querySelector('.biography-disclosure');
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+    expect(biography.dataset.collapsed).toBe('true');
+    disclosure.click();
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+    expect(biography.dataset.collapsed).toBe('false');
+    expect(biography.textContent).toContain('Second paragraph.');
+  });
 });

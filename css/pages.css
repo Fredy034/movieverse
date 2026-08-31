@@ -924,17 +924,19 @@
   color: var(--mv-text);
 }
 
-.known-for {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 1.6rem;
+.known-for-section {
   padding-block: clamp(3rem, 6vw, 7rem);
   border-block-start: 1px solid var(--mv-line);
 }
 
-.known-for > .title-large {
-  grid-column: 1 / -1;
-  margin: 0;
+.known-for-section > .title-large {
+  margin: 0 0 1.6rem;
+}
+
+.known-for {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.6rem;
 }
 
 .known-for .movie-card {
@@ -1032,10 +1034,6 @@
     display: flex;
     gap: 1.6rem;
     overflow-x: auto;
-  }
-
-  .known-for > .title-large {
-    flex-basis: 100%;
   }
 
   .known-for .movie-card {

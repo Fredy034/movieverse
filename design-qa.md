@@ -68,6 +68,9 @@
 13. Initial P2 — the home hero no longer displayed the featured movie genres.
     - Fix: reused the shared genre catalogue, safely mapped the featured movie's genre IDs to English names, and restored the genre line between the metadata and overview.
     - Post-fix evidence: browser inspection of _Spider-Man: Brand New Day_ returned `Science Fiction, Action, Adventure`, matching the original hierarchy.
+14. Follow-up P2 on August 30, 2026 — on mobile, the Known For heading was still a flex item inside the horizontal rail, so the heading consumed the initial rail viewport before the cards.
+    - Fix: split the actor detail markup into a `.known-for-section` wrapper with the `Known For` heading above a separate `.known-for` scroller, and retained the biography disclosure regression coverage for the `aria-expanded` toggle.
+    - Post-fix evidence: `tests/unit/actor-detail-page.test.js` now asserts the heading is outside `.known-for`, confirms cards render inside the dedicated rail, and verifies the disclosure flips `aria-expanded` from `false` to `true`.
 
 ## Focused-region evidence
 

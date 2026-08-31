@@ -98,9 +98,7 @@ export async function renderActorDetail(runtime) {
       .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
       .slice(0, 4)
       .map((credit) => ({ ...normalizeMovieSummary(credit), character: credit.character || '' }));
-    const knownFor = element('section', { className: 'known-for', attrs: { 'aria-label': 'Known For' } }, [
-      element('h2', { className: 'title-large', text: 'Known For' }),
-    ]);
+    const knownFor = element('div', { className: 'known-for', attrs: { 'aria-label': 'Known For movies' } });
     for (const movie of knownForCredits) {
       knownFor.append(
         createMovieCard(movie, {
@@ -111,6 +109,10 @@ export async function renderActorDetail(runtime) {
         }),
       );
     }
+    const knownForSection = element('section', { className: 'known-for-section' }, [
+      element('h2', { className: 'title-large', text: 'Known For' }),
+      knownFor,
+    ]);
 
     const credits = element('section', { className: 'credits-timeline' }, [
       element('h2', { className: 'title-large', text: 'Acting Credits' }),
@@ -140,7 +142,7 @@ export async function renderActorDetail(runtime) {
     }
 
     runtime.content.append(profile);
-    if (knownForCredits.length) runtime.content.append(knownFor);
+    if (knownForCredits.length) runtime.content.append(knownForSection);
     runtime.content.append(credits);
     runtime.setMetadata({ title: actor.name, description: actor.biography, path: `/actor-detail.html?id=${id}` });
   } catch {

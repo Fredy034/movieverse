@@ -54,8 +54,9 @@ test('mobile filter sheet traps focus in both directions', async ({ page }) => {
   await expect(trigger).toBeFocused();
 });
 
-test('keyboard focus opens movie and cast previews and Escape restores focus', async ({ page }, testInfo) => {
-  test.skip(testInfo.project.name === 'mobile-chromium', 'Hover previews are intentionally hidden on coarse pointers.');
+test('keyboard focus opens movie and cast previews and Escape restores focus', async ({ page }) => {
+  const hasCoarsePointer = await page.evaluate(() => matchMedia('(hover: none), (pointer: coarse)').matches);
+  test.skip(hasCoarsePointer, 'Previews are intentionally hidden on coarse pointers.');
 
   await page.goto('/movie-list.html?query=Test');
   const movieLink = page.getByRole('link', { name: 'View details for Test Movie' });
@@ -76,12 +77,16 @@ test('keyboard focus opens movie and cast previews and Escape restores focus', a
 });
 
 test('theme persists across reload without refetching when toggled', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('theme') === null) localStorage.setItem('theme', 'light');
+  });
   let tmdbRequests = 0;
   page.on('request', (request) => {
     if (request.url().startsWith('https://api.themoviedb.org/')) tmdbRequests += 1;
   });
   await page.goto('/index.html');
   await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
   const requestsBeforeToggle = tmdbRequests;
 
   await page.locator('[data-theme-button]').click();

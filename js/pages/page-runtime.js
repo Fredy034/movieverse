@@ -7,16 +7,18 @@ import { createPreviewLoader } from '../components/movie-preview.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { normalizeMovie, normalizeMovieCollection } from '../normalizers.js';
+import { createQaTmdbClient } from '../qa-fixtures.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
 
 export function createPageRuntime(overrides = {}) {
+  const runtimeUrl = overrides.url ?? new URL(window.location.href);
   const runtime = {
-    client: createTmdbClient({ apiKey: TMDB_API_KEY }),
+    client: createQaTmdbClient(runtimeUrl) ?? createTmdbClient({ apiKey: TMDB_API_KEY }),
     content: document.querySelector('#main-content'),
     storage: localStorage,
-    url: new URL(window.location.href),
+    url: runtimeUrl,
     navigate: (href) => window.location.assign(href),
     setMetadata: updateDocumentMetadata,
     ...overrides,

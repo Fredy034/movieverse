@@ -14,9 +14,9 @@ describe('page runtime QA fixtures', () => {
     document.body.innerHTML = '';
   });
 
-  it('uses deterministic redesign fixtures when the URL requests visual QA mode', async () => {
+  it('uses deterministic ready fixtures when the URL requests visual QA mode', async () => {
     const content = mountContent();
-    window.history.replaceState({}, '', '/index.html?qaFixture=redesign');
+    window.history.replaceState({}, '', '/index.html?qaFixture=ready');
 
     const runtime = createPageRuntime({ content });
 
@@ -31,5 +31,14 @@ describe('page runtime QA fixtures', () => {
         cast: expect.arrayContaining([expect.objectContaining({ id: 3, name: 'Test Actor' })]),
       },
     });
+  });
+
+  it('ignores unknown qaFixture values and leaves the normal TMDb client in place', async () => {
+    const content = mountContent();
+    window.history.replaceState({}, '', '/index.html?qaFixture=unknown');
+
+    const runtime = createPageRuntime({ content });
+
+    await expect(runtime.client.getPopularMovies()).rejects.toMatchObject({ kind: 'configuration' });
   });
 });

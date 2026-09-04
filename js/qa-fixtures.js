@@ -2,6 +2,8 @@
 
 import { TmdbError } from './api.js';
 
+const QA_FIXTURE_MODES = new Set(['ready', 'loading', 'error', 'no-results']);
+
 const cast = [
   { id: 3, name: 'Test Actor', character: 'Captain Nova', profile_path: '/test-actor.jpg' },
   { id: 5, name: 'Second Actor', character: 'Dr. Orbit', profile_path: '/second-actor.jpg' },
@@ -160,7 +162,7 @@ function listPayload(results) {
 
 export function createQaTmdbClient(url) {
   const mode = url.searchParams.get('qaFixture');
-  if (!mode) return null;
+  if (!QA_FIXTURE_MODES.has(mode)) return null;
 
   async function respond(factory) {
     await maybeDelay(mode, url);

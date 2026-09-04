@@ -41,6 +41,31 @@ describe('publication documents', () => {
     expect(html).toContain('href="./movie-list.html?genre=28&amp;name=Action">Browse movies');
   });
 
+  it('keeps the standalone 404 inside the approved desktop shell and cinematic hero layout', async () => {
+    const page = await readDocument('404.html');
+    const header = page.querySelector('.header');
+    const navLinks = [...page.querySelectorAll('.desktop-nav a')].map((link) => ({
+      text: link.textContent?.trim(),
+      href: link.getAttribute('href'),
+    }));
+    const searchInput = page.querySelector('.site-search input[type="search"]');
+    const hero = page.querySelector('.not-found-hero');
+    const artwork = hero?.querySelector('.not-found-hero__art');
+
+    expect(header).not.toBeNull();
+    expect(navLinks).toEqual([
+      { text: 'Home', href: './index.html' },
+      { text: 'Movies', href: './movie-list.html?genre=28&name=Action' },
+      { text: 'Genres', href: '#movie-filters' },
+      { text: 'Saved', href: './movie-list.html?view=favorites' },
+    ]);
+    expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');
+    expect(hero).not.toBeNull();
+    expect(hero?.classList.contains('view-state--action')).toBe(true);
+    expect(artwork).not.toBeNull();
+    expect(artwork?.getAttribute('aria-hidden')).toBe('true');
+  });
+
   it('updates dynamic metadata as text and omits canonical URLs without a public origin', () => {
     document.head.innerHTML = `
       <title>Fallback | MovieVerse</title>

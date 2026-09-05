@@ -61,7 +61,8 @@ describe('publication documents', () => {
     ]);
     expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');
     expect(hero).not.toBeNull();
-    expect(hero?.classList.contains('view-state--action')).toBe(true);
+    expect(hero?.classList.contains('not-found-state')).toBe(true);
+    expect(hero?.classList.contains('view-state--action')).toBe(false);
     expect(artwork).not.toBeNull();
     expect(artwork?.getAttribute('aria-hidden')).toBe('true');
   });

@@ -248,11 +248,16 @@ mobile-nav {
 .not-found-hero {
   position: relative;
   isolation: isolate;
+  justify-items: start;
   min-height: calc(100vh - var(--mv-header-height));
+  inline-size: 100%;
+  max-inline-size: none;
+  margin-inline: 0;
   grid-template-columns: minmax(30rem, 44vw) minmax(42rem, 1fr);
   align-items: start;
   gap: clamp(3rem, 4vw, 6rem);
   padding: clamp(3.2rem, 4vw, 4.8rem) clamp(3.2rem, 3vw, 4.8rem) clamp(3.6rem, 5vw, 5.6rem);
+  text-align: start;
 }
 
 .not-found-hero__content {
@@ -328,6 +333,9 @@ mobile-nav {
 .not-found-hero__art {
   position: relative;
   min-block-size: clamp(56rem, 58vw, 70rem);
+  inline-size: 100%;
+  justify-self: stretch;
+  align-self: stretch;
   overflow: hidden;
 }
 

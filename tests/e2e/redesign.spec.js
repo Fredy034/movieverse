@@ -20,6 +20,39 @@ for (const width of [390, 768, 1280, 1440]) {
   });
 }
 
+test('standalone 404 keeps the cinematic hero full bleed on desktop', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/404.html');
+
+  const layout = await page.locator('.not-found-hero').evaluate((hero) => {
+    const artwork = hero.querySelector('.not-found-hero__art');
+    const heroRect = hero.getBoundingClientRect();
+    const artworkRect = artwork.getBoundingClientRect();
+    const style = getComputedStyle(hero);
+
+    return {
+      heroLeft: heroRect.left,
+      heroRight: heroRect.right,
+      heroWidth: heroRect.width,
+      artworkLeft: artworkRect.left,
+      artworkRight: artworkRect.right,
+      maxInlineSize: style.maxInlineSize,
+      marginInlineStart: style.marginInlineStart,
+      marginInlineEnd: style.marginInlineEnd,
+      viewportWidth: innerWidth,
+    };
+  });
+
+  expect(layout.maxInlineSize).toBe('none');
+  expect(layout.marginInlineStart).toBe('0px');
+  expect(layout.marginInlineEnd).toBe('0px');
+  expect(layout.heroLeft).toBe(0);
+  expect(layout.heroRight).toBe(layout.viewportWidth);
+  expect(layout.heroWidth).toBe(layout.viewportWidth);
+  expect(layout.artworkLeft).toBeLessThan(layout.viewportWidth * 0.6);
+  expect(layout.artworkRight).toBeGreaterThan(layout.viewportWidth * 0.95);
+});
+
 test('mobile search opens and closes without hiding bottom navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/index.html');

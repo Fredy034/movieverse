@@ -87,6 +87,36 @@ describe('catalogue filter bar', () => {
     });
   });
 
+  it('offers every canonical sidebar language and applies its canonical label', () => {
+    const onApply = vi.fn();
+    const form = createFilterBar(state, { genres: [], onApply, onClear: vi.fn() });
+
+    expect([...form.elements.language.options].map((option) => [option.value, option.textContent])).toEqual([
+      ['', 'All languages'],
+      ['en', 'English'],
+      ['es', 'Spanish'],
+      ['fr', 'French'],
+      ['de', 'German'],
+      ['it', 'Italian'],
+      ['pt', 'Portuguese'],
+      ['ja', 'Japanese'],
+      ['zh', 'Chinese'],
+      ['ru', 'Russian'],
+    ]);
+
+    form.elements.language.value = 'ja';
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+
+    expect(onApply).toHaveBeenCalledWith({
+      kind: 'language',
+      language: 'ja',
+      name: 'Japanese',
+      year: 2026,
+      minRating: 7,
+      sort: 'rating.desc',
+    });
+  });
+
   it('switches an existing genre route to language instead of silently keeping the genre', () => {
     const onApply = vi.fn();
     const genreState = {

@@ -138,7 +138,10 @@ function localCatalogueOrder(movies, state) {
       return rightYear - leftYear || left.title.localeCompare(right.title) || left.id - right.id;
     });
   }
-  return filtered;
+  return filtered.sort((left, right) => {
+    const popularityDifference = (right.popularity ?? -1) - (left.popularity ?? -1);
+    return popularityDifference || left.title.localeCompare(right.title) || left.id - right.id;
+  });
 }
 
 function renderRows(payload, runtime, state, genreMap, { featureFirst = false, onEmptyFavorites } = {}) {

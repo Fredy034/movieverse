@@ -1,13 +1,9 @@
 'use strict';
 
 import { element } from '../dom.js';
+import { findMovieLanguage, MOVIE_LANGUAGES } from '../languages.js';
 
-const LANGUAGES = [
-  ['', 'All languages'],
-  ['en', 'English'],
-  ['es', 'Spanish'],
-  ['fr', 'French'],
-];
+const LANGUAGES = [['', 'All languages'], ...MOVIE_LANGUAGES];
 
 const RATINGS = [
   ['', 'Any rating'],
@@ -31,8 +27,8 @@ function selectedGenre(value, genres) {
 }
 
 function selectedLanguage(value) {
-  const language = LANGUAGES.find(([code]) => code === value);
-  return language?.[0] ? { code: language[0], name: language[1] } : null;
+  const language = findMovieLanguage(value);
+  return language ? { code: language[0], name: language[1] } : null;
 }
 
 function appliedState(state, data, genres) {

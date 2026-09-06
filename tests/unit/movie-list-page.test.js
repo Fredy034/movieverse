@@ -376,6 +376,27 @@ describe('movie list page', () => {
     ]);
   });
 
+  it('sorts saved movies by normalized popularity instead of saved or response order', async () => {
+    const getMovie = vi
+      .fn()
+      .mockResolvedValueOnce({ ...movie, id: 1, title: 'Less popular', popularity: 12.5 })
+      .mockResolvedValueOnce({ ...movie, id: 2, title: 'Most popular', popularity: 88.2 })
+      .mockResolvedValueOnce({ ...movie, id: 3, title: 'Popularity unavailable', popularity: null });
+    const page = runtime(
+      'https://movieverse.test/movie-list.html?view=favorites&sort=popularity.desc',
+      { getGenres: async () => ({ genres: [] }), getMovie },
+      ['1', '2', '3'],
+    );
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'Most popular',
+      'Less popular',
+      'Popularity unavailable',
+    ]);
+  });
+
   it('removes a movie explicitly from the saved result list', async () => {
     const page = runtime(
       'https://movieverse.test/movie-list.html?view=favorites',

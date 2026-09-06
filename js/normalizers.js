@@ -38,6 +38,12 @@ function ratingFields(value) {
   return { rating, ratingLabel: rating.toFixed(1) };
 }
 
+function popularity(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
 function imageUrl(path, size = 'w500') {
   return typeof path === 'string' && /^\/[A-Za-z0-9._/-]+$/.test(path)
     ? `${TMDB_IMAGE_ORIGIN}/${size}${path}`
@@ -64,6 +70,7 @@ export function normalizeMovieSummary(movie = {}) {
     id: positiveId(movie.id),
     title: text(movie.title, 'Unknown title'),
     ...ratingFields(movie.vote_average),
+    popularity: popularity(movie.popularity),
     releaseDateLabel: release.label,
     releaseYear: release.year,
     posterUrl: imageUrl(movie.poster_path),

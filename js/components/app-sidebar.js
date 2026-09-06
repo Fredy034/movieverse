@@ -3,18 +3,7 @@
 import { element } from '../dom.js';
 import { createFilterBar } from './filter-bar.js';
 import { genreUrl, languageUrl } from '../url-state.js';
-
-const LANGUAGES = [
-  ['en', 'English'],
-  ['es', 'Spanish'],
-  ['fr', 'French'],
-  ['de', 'German'],
-  ['it', 'Italian'],
-  ['pt', 'Portuguese'],
-  ['ja', 'Japanese'],
-  ['zh', 'Chinese'],
-  ['ru', 'Russian'],
-];
+import { MOVIE_LANGUAGES } from '../languages.js';
 
 function link(href, label) {
   return element('a', { className: 'sidebar-link', text: label, attrs: { href } });
@@ -88,7 +77,7 @@ export class AppSidebar extends HTMLElement {
     const languages = element('div', { className: 'sidebar-list' }, [
       element('h2', { className: 'title', text: 'Languages' }),
     ]);
-    for (const [code, name] of LANGUAGES) languages.append(link(languageUrl(code, name), name));
+    for (const [code, name] of MOVIE_LANGUAGES) languages.append(link(languageUrl(code, name), name));
     if (mobile && this.#catalogueFilters) {
       navigation.append(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
     } else {

@@ -119,6 +119,10 @@ describe('URL state', () => {
   it('rejects malformed list state and gives query precedence', () => {
     expect(readListState('https://movieverse.test/movie-list.html?genre=0')).toEqual({ kind: 'invalid' });
     expect(readListState('https://movieverse.test/movie-list.html?language=english')).toEqual({ kind: 'invalid' });
+    expect(readListState('https://movieverse.test/movie-list.html?language=ko&name=Korean')).toEqual({
+      kind: 'invalid',
+    });
+    expect(() => languageUrl('ko', 'Korean')).toThrow('Language must be supported');
     expect(readListState('https://movieverse.test/movie-list.html?query=Alien&genre=28&view=favorites')).toEqual({
       kind: 'search',
       query: 'Alien',

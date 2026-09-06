@@ -20,6 +20,36 @@ for (const width of [390, 768, 1280, 1440]) {
   });
 }
 
+for (const width of [768, 1280, 1440]) {
+  test(`movie detail sections remain vertically stacked at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto('/detail.html?id=1');
+    await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+
+    const layout = await page.locator('.movie-detail').evaluate((detail) => {
+      const selectors = [
+        '.movie-hero',
+        '.movie-facts-surface',
+        '.trailers-section',
+        '.keywords-section',
+        '.recommendations-section',
+      ];
+      return {
+        display: getComputedStyle(detail).display,
+        sections: selectors.map((selector) => {
+          const rect = detail.querySelector(selector).getBoundingClientRect();
+          return { top: rect.top, bottom: rect.bottom };
+        }),
+      };
+    });
+
+    expect(layout.display).toBe('block');
+    for (let index = 1; index < layout.sections.length; index += 1) {
+      expect(layout.sections[index].top).toBeGreaterThanOrEqual(layout.sections[index - 1].bottom - 1);
+    }
+  });
+}
+
 test('standalone 404 keeps the cinematic hero full bleed on desktop', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto('/404.html');

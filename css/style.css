@@ -331,7 +331,6 @@ main { flex-grow: 1; }
         left: 5rem;
     }
 
-    .movie-detail,
     .actor-detail {
         display: flex;
         align-items: flex-start;
@@ -346,24 +345,20 @@ main { flex-grow: 1; }
         text-align: left;
     }
 
-    .movie-detail .detail-box,
     .actor-detail .detail-box { flex-grow: 1; }
 
-    .actor-detail .actor-box,
-    .movie-detail .movie-poster {
+    .actor-detail .actor-box {
         flex-shrink: 0;
         position: sticky;
         top: 0;
     }
 
-    .movie-detail .slider-list,
     .actor-detail .slider-list {
         margin-inline-start: 0;
         margin-bottom: -2.5rem;
         border-radius: var(--radius-16) 0 0 var(--radius-16);
     }
 
-    .movie-detail .slider-inner::before,
     .actor-detail .slider-inner::before { display: none; }
 
     .credits { font-size: var(--fs-body); }

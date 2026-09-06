@@ -95,10 +95,10 @@ final result: passed
 
 The captures below were refreshed for the minimal redesign release gate.
 
-- `qaFixture=ready` supplied deterministic TMDb data for the four content-heavy surfaces: Home, Movie detail, Actor detail, and Search catalogue.
-- `qaFixture=loading`, `qaFixture=error`, and `qaFixture=no-results` supplied deterministic UI states for Loading, Connection error, and No results.
+- These historical captures were produced with the now-retired `qaFixture` URL modes for deterministic content and state setup.
+- Final review removed that fixture client from the public runtime and release. Current browser regression tests keep fictional data in `tests/e2e/helpers.js` and inject it through Playwright request interception.
 - Empty saved came from the real favorites route with no saved ids in local state, not from a fixture payload.
-- Not found came from the standalone `404.html` route served directly by the local site, not from `qaFixture`.
+- Not found came from the standalone `404.html` route served directly by the local site.
 - Browser-control inspection for the refreshed 404 used the available Chrome surface because `iab` was unavailable in this session; that live inspection confirmed the visible shell links, search field, and recovery actions on the standalone route.
 - Desktop captures were measured from the PNG outputs at `1440×900`.
 - The refreshed standalone 404 PNG was recaptured at `1440×900`; the separate browser-control inspection measured a live `1440×731` inner viewport in Chrome.

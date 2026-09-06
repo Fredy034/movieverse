@@ -56,6 +56,15 @@ describe('release builder', () => {
     );
   });
 
+  it('does not publish the visual QA fixture client', async () => {
+    const rootDir = resolve(import.meta.dirname, '../..');
+    const outputDir = await mkdtemp(resolve(tmpdir(), 'movieverse-release-output-'));
+
+    const files = await buildRelease({ rootDir, outputDir, siteBaseUrl, tmdbApiKey: 'test-key' });
+
+    expect(files).not.toContain('js/qa-fixtures.js');
+  });
+
   it('fails when a required runtime value or source file is missing', async () => {
     const complete = await createFixture();
     await expect(buildRelease({ ...complete, siteBaseUrl, tmdbApiKey: '' })).rejects.toThrow('TMDB_API_KEY');

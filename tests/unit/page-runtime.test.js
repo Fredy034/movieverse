@@ -7,38 +7,32 @@ function mountContent() {
   return document.querySelector('#main-content');
 }
 
-describe('page runtime QA fixtures', () => {
+describe('page runtime client selection', () => {
   afterEach(() => {
     localStorage.clear();
     window.history.replaceState({}, '', '/');
     document.body.innerHTML = '';
   });
 
-  it('uses deterministic ready fixtures when the URL requests visual QA mode', async () => {
+  it('never replaces the production client based on public URL parameters', async () => {
     const content = mountContent();
     window.history.replaceState({}, '', '/index.html?qaFixture=ready');
 
     const runtime = createPageRuntime({ content });
 
-    await expect(runtime.client.getPopularMovies()).resolves.toMatchObject({
-      results: [{ id: 1 }, { id: 2 }, { id: 4 }],
-      total_pages: 1,
-    });
-    await expect(runtime.client.getMovie(1)).resolves.toMatchObject({
-      id: 1,
-      title: 'Test Movie',
-      casts: {
-        cast: expect.arrayContaining([expect.objectContaining({ id: 3, name: 'Test Actor' })]),
-      },
-    });
+    await expect(runtime.client.getPopularMovies()).rejects.toMatchObject({ kind: 'configuration' });
   });
 
-  it('ignores unknown qaFixture values and leaves the normal TMDb client in place', async () => {
+  it('accepts an explicitly injected client for tests', async () => {
     const content = mountContent();
-    window.history.replaceState({}, '', '/index.html?qaFixture=unknown');
+    const fixtureClient = {
+      getPopularMovies: async () => ({ results: [{ id: 91, title: 'Injected movie' }] }),
+    };
 
-    const runtime = createPageRuntime({ content });
+    const runtime = createPageRuntime({ content, client: fixtureClient });
 
-    await expect(runtime.client.getPopularMovies()).rejects.toMatchObject({ kind: 'configuration' });
+    await expect(runtime.client.getPopularMovies()).resolves.toEqual({
+      results: [{ id: 91, title: 'Injected movie' }],
+    });
   });
 });

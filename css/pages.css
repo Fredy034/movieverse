@@ -308,12 +308,16 @@
 }
 
 .saved-m .saved .unsaved-text,
-.saved-m .removed .save-text {
+.movie-hero__actions .saved .unsaved-text,
+.saved-m .removed .save-text,
+.movie-hero__actions .removed .save-text {
   display: block;
 }
 
 .saved-m .saved .save-text,
-.saved-m .removed .unsaved-text {
+.movie-hero__actions .saved .save-text,
+.saved-m .removed .unsaved-text,
+.movie-hero__actions .removed .unsaved-text {
   display: none;
 }
 

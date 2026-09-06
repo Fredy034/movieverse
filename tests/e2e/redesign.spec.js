@@ -99,6 +99,22 @@ test('mobile search opens and closes without hiding bottom navigation', async ({
   await expect(navigation).toBeVisible();
 });
 
+test('movie detail save action shows exactly the active saved-state label', async ({ page }) => {
+  await page.goto('/detail.html?id=1');
+  await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+
+  const saveAction = page.locator('.movie-hero__actions .btn-saved');
+  const saveLabel = saveAction.locator('.save-text');
+  const unsaveLabel = saveAction.locator('.unsaved-text');
+
+  await expect(saveLabel).toBeVisible();
+  await expect(unsaveLabel).toBeHidden();
+
+  await saveAction.click();
+  await expect(saveLabel).toBeHidden();
+  await expect(unsaveLabel).toBeVisible();
+});
+
 test('mobile filter sheet traps focus in both directions', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/movie-list.html?query=Test');

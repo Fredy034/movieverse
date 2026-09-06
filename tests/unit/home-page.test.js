@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { renderHome } from '../../js/pages/home.js';
 
@@ -15,37 +15,90 @@ const movie = {
 
 function runtime(client) {
   const content = document.createElement('article');
-  return { client, content, storage: localStorage, navigate: vi.fn(), loadGenres: vi.fn() };
+  return {
+    client,
+    content,
+    storage: localStorage,
+    navigate: vi.fn(),
+    loadGenres: vi.fn(),
+    loadMoviePreview: async () => movie,
+  };
 }
 
 describe('home page', () => {
-  it('renders the hero and all home collections', async () => {
+  beforeEach(() => {
+    localStorage.clear();
+  });
+
+  it('renders the approved manual hero and discovery order', async () => {
+    const heroMovies = [
+      { ...movie, id: 1, title: 'First' },
+      { ...movie, id: 2, title: 'Second' },
+      { ...movie, id: 3, title: 'Third' },
+    ];
     const page = runtime({
-      getGenres: async () => ({ genres: [] }),
-      getPopularMovies: async () => ({ results: [movie] }),
+      getPopularMovies: async () => ({ results: heroMovies }),
       getHomeCollection: async () => ({ results: [movie] }),
     });
-    page.loadGenres.mockResolvedValue({
-      genres: [
-        { id: 28, name: 'Action' },
-        { id: 878, name: 'Science Fiction' },
-      ],
-    });
+    page.loadGenres.mockResolvedValue({ genres: [{ id: 28, name: 'Action' }] });
     page.content.scrollTop = 240;
     await renderHome(page);
+
     expect(page.content.scrollTop).toBe(0);
-    expect(page.content.querySelector('.banner-slider .banner-content .heading').textContent).toBe('Movie');
-    expect(page.content.querySelector('.banner-text').textContent).toBe('A featured movie overview.');
-    expect(page.content.querySelector('.banner-content .genre').textContent).toBe('Action');
-    expect(page.content.querySelector('.banner-content a').getAttribute('href')).toBe('./detail.html?id=1');
-    expect(page.content.querySelectorAll('.slider-control button')).toHaveLength(1);
-    expect([...page.content.querySelectorAll('h2')].map((node) => node.textContent)).toEqual([
+    expect(page.content.querySelector('.featured-carousel')?.getAttribute('aria-roledescription')).toBe('carousel');
+    expect(page.content.querySelectorAll('[data-carousel-dot]')).toHaveLength(3);
+    expect(page.content.querySelector('[data-carousel-count]').textContent).toBe('1 / 3');
+    expect(page.content.querySelector('.featured-meta').textContent).toContain('Runtime unavailable');
+    expect([...page.content.querySelectorAll('.movie-list h2')].map((node) => node.textContent)).toEqual([
+      'Trending now',
+      'Popular movies',
       'Upcoming movies',
-      'Trending this week',
       'Top rated movies',
     ]);
-    expect(page.content.querySelectorAll('.movie-card')).toHaveLength(3);
-    expect(page.content.querySelectorAll('.movie-list > .slider-list > .slider-inner')).toHaveLength(3);
+    expect(page.content.querySelector('.genre-links a').textContent).toBe('Action');
+    expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
+    expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4);
+  });
+
+  it('keeps slide visibility, controls, count, and save state in sync', async () => {
+    const heroMovies = [
+      { ...movie, id: 1, title: 'First' },
+      { ...movie, id: 2, title: 'Second' },
+      { ...movie, id: 3, title: 'Third' },
+    ];
+    const page = runtime({
+      getPopularMovies: async () => ({ results: heroMovies }),
+      getHomeCollection: async () => ({ results: [] }),
+    });
+    page.loadGenres.mockResolvedValue({ genres: [{ id: 28, name: 'Action' }] });
+    await renderHome(page);
+
+    const slides = page.content.querySelectorAll('.featured-slide');
+    const dots = page.content.querySelectorAll('[data-carousel-dot]');
+    const count = page.content.querySelector('[data-carousel-count]');
+    page.content.querySelector('[data-carousel-next]').click();
+
+    expect(slides[0].hidden).toBe(true);
+    expect(slides[1].hidden).toBe(false);
+    expect(dots[1].getAttribute('aria-pressed')).toBe('true');
+    expect(count.textContent).toBe('2 / 3');
+    const secondSave = slides[1].querySelector('[data-carousel-save]');
+    secondSave.click();
+    expect(secondSave.getAttribute('aria-pressed')).toBe('true');
+    expect(secondSave.textContent).toBe('Saved');
+
+    page.content.querySelector('[data-carousel-previous]').click();
+    expect(slides[0].hidden).toBe(false);
+    expect(count.textContent).toBe('1 / 3');
+
+    dots[2].click();
+    expect(slides[2].hidden).toBe(false);
+    expect(dots[2].getAttribute('aria-pressed')).toBe('true');
+    expect(count.textContent).toBe('3 / 3');
+    expect(slides[2].querySelector('[data-carousel-save]').getAttribute('aria-pressed')).toBe('false');
+
+    dots[1].click();
+    expect(secondSave.getAttribute('aria-pressed')).toBe('true');
   });
 
   it('renders a recoverable error', async () => {

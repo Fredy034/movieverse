@@ -11,6 +11,7 @@ function runtime(url, client) {
     storage: localStorage,
     navigate: vi.fn(),
     loadGenres: vi.fn(),
+    loadMoviePreview: vi.fn(),
     setMetadata: vi.fn(),
   };
 }
@@ -52,10 +53,10 @@ describe('actor detail page', () => {
     });
     await renderActorDetail(page);
     expect(page.content.querySelector('a[href="./detail.html?id=1"]').textContent).toBe('Movie');
-    expect(page.content.querySelector('th[scope="col"]')).not.toBeNull();
+    expect(page.content.querySelector('.credits-timeline table')).toBeNull();
   });
 
-  it('groups acting credits by descending year and renders roles below linked titles', async () => {
+  it('groups acting credits chronologically and renders each role after its linked title', async () => {
     const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
       getPerson: async () => ({
         id: 3,
@@ -71,14 +72,14 @@ describe('actor detail page', () => {
       getGenres: async () => ({ genres: [] }),
     });
     await renderActorDetail(page);
-    const groups = [...page.content.querySelectorAll('.credit-group')];
+    const groups = [...page.content.querySelectorAll('.credits-timeline [data-year]')];
     expect(groups.map((group) => group.dataset.year)).toEqual(['Soon', '2026', '2024']);
     expect(groups[1].querySelector('.movie-title').getAttribute('href')).toBe('./detail.html?id=3');
-    expect(groups[1].querySelector('.character').textContent).toContain('as New role');
-    expect(page.content.querySelector('.credits-list h2').textContent).toBe('Acting Credits');
+    expect(groups[1].querySelector('.credit-entry').textContent).toContain('as New role');
+    expect(page.content.querySelector('.credits-timeline h2').textContent).toBe('Acting Credits');
   });
 
-  it('restores the actor profile layout and known-for movie rail', async () => {
+  it('renders the approved editorial profile hierarchy', async () => {
     const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
       getPerson: async () => ({
         id: 3,
@@ -91,18 +92,59 @@ describe('actor detail page', () => {
         biography: 'First paragraph.\nSecond paragraph.',
         external_ids: { instagram_id: 'actor' },
         movie_credits: {
-          cast: [{ id: 1, title: 'Known Movie', release_date: '2026-01-01', character: 'Hero', popularity: 10 }],
+          cast: [
+            { id: 1, title: 'Known Movie', release_date: '2026-01-01', character: 'Hero', popularity: 10 },
+            { id: 2, title: 'Second Movie', release_date: '2025-01-01', character: 'Pilot', popularity: 9 },
+            { id: 3, title: 'Third Movie', release_date: '2024-01-01', character: 'Guide', popularity: 8 },
+            { id: 4, title: 'Fourth Movie', release_date: '2023-01-01', character: 'Captain', popularity: 7 },
+            { id: 5, title: 'Fifth Movie', release_date: '2022-01-01', character: 'Writer', popularity: 6 },
+          ],
         },
       }),
       getGenres: async () => ({ genres: [] }),
     });
     await renderActorDetail(page);
-    expect(page.content.querySelector('.actor-detail > .actor-box')).not.toBeNull();
-    expect(page.content.querySelector('.actor-detail > .detail-box .actor-title h1').textContent).toBe('Actor');
-    expect(page.content.querySelector('.detail-list').textContent).toContain('Known For');
-    expect(page.content.querySelector('.biography').querySelectorAll('p')).toHaveLength(2);
+    expect(page.content.querySelector('.actor-profile > .actor-portrait')).not.toBeNull();
+    expect(page.content.querySelector('.actor-profile > .actor-biography')).not.toBeNull();
+    expect(page.content.querySelector('.actor-profile > .personal-details')).not.toBeNull();
+    expect(page.content.querySelector('.actor-biography h1').textContent).toBe('Actor');
+    expect(page.content.querySelectorAll('.biography-copy p')).toHaveLength(2);
     expect(page.content.querySelector('.social-links i.fa-instagram')).not.toBeNull();
-    expect(page.content.querySelector('.rating-star').textContent).toBe('star');
-    expect(page.content.querySelector('.movie-list .slider-list .movie-card')).not.toBeNull();
+    expect(page.content.querySelector('.personal-details').textContent).toContain('TMDb popularity');
+    expect(page.content.querySelectorAll('.known-for .movie-card[data-variant="landscape"]')).toHaveLength(4);
+    expect(page.content.querySelector('.credits-timeline [data-year="2026"]')).not.toBeNull();
+  });
+
+  it('keeps the Known For heading outside its card rail and expands the full biography on request', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        biography: 'First paragraph.\nSecond paragraph.',
+        movie_credits: {
+          cast: [
+            { id: 1, title: 'Known Movie', release_date: '2026-01-01', popularity: 10 },
+            { id: 2, title: 'Second Movie', release_date: '2025-01-01', popularity: 9 },
+          ],
+        },
+      }),
+      getGenres: async () => ({ genres: [] }),
+    });
+
+    await renderActorDetail(page);
+
+    const knownFor = page.content.querySelector('.known-for-section');
+    expect(knownFor.querySelector(':scope > h2').textContent).toBe('Known For');
+    expect(page.content.querySelector('.known-for > .title-large')).toBeNull();
+    expect(knownFor.querySelector(':scope > .known-for .movie-card')).not.toBeNull();
+
+    const biography = page.content.querySelector('.biography-copy');
+    const disclosure = page.content.querySelector('.biography-disclosure');
+    expect(disclosure.getAttribute('aria-expanded')).toBe('false');
+    expect(biography.dataset.collapsed).toBe('true');
+    disclosure.click();
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
+    expect(biography.dataset.collapsed).toBe('false');
+    expect(biography.textContent).toContain('Second paragraph.');
   });
 });

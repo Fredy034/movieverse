@@ -32,10 +32,40 @@ describe('publication documents', () => {
     expect(page.documentElement.textContent).not.toContain('CineVerse');
   });
 
-  it('provides an accessible route home from the not-found page', async () => {
+  it('publishes the approved cinematic 404 recovery choices', async () => {
+    const html = await readFile(resolve(root, '404.html'), 'utf8');
+    expect(html).toContain('Scene not found');
+    expect(html).toContain('This page didn’t make the final cut');
+    expect(html).toContain('The link may be outdated or the page may have moved.');
+    expect(html).toContain('href="./index.html">Back to home');
+    expect(html).toContain('href="./movie-list.html?genre=28&amp;name=Action">Browse movies');
+  });
+
+  it('keeps the standalone 404 inside the approved desktop shell with working Genres catalogue navigation', async () => {
     const page = await readDocument('404.html');
-    expect(page.querySelector('main h1')?.textContent).toBe('Page not found');
-    expect(page.querySelector('main a')?.getAttribute('href')).toBe('./index.html');
+    const header = page.querySelector('.header');
+    const navLinks = [...page.querySelectorAll('.desktop-nav a')].map((link) => ({
+      text: link.textContent?.trim(),
+      href: link.getAttribute('href'),
+      ariaCurrent: link.getAttribute('aria-current'),
+    }));
+    const searchInput = page.querySelector('.site-search input[type="search"]');
+    const hero = page.querySelector('.not-found-hero');
+    const artwork = hero?.querySelector('.not-found-hero__art');
+
+    expect(header).not.toBeNull();
+    expect(navLinks).toEqual([
+      { text: 'Home', href: './index.html', ariaCurrent: null },
+      { text: 'Movies', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
+      { text: 'Genres', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
+      { text: 'Saved', href: './movie-list.html?view=favorites', ariaCurrent: null },
+    ]);
+    expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');
+    expect(hero).not.toBeNull();
+    expect(hero?.classList.contains('not-found-state')).toBe(true);
+    expect(hero?.classList.contains('view-state--action')).toBe(false);
+    expect(artwork).not.toBeNull();
+    expect(artwork?.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('updates dynamic metadata as text and omits canonical URLs without a public origin', () => {

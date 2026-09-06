@@ -2,6 +2,10 @@
 
 import { element } from '../dom.js';
 
+function focusableWithin(node) {
+  return [...node.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), input:not([disabled])')];
+}
+
 export class AppShell extends HTMLElement {
   connectedCallback() {
     if (this.dataset.ready) return;
@@ -24,25 +28,45 @@ export class AppShell extends HTMLElement {
     this.openMenu = false;
     this.addEventListener('movieverse:menu-toggle', () => this.setMenu(!this.openMenu));
     overlay.addEventListener('click', () => this.setMenu(false));
-    this.handleEscape = (event) => {
-      if (event.key === 'Escape' && this.openMenu) this.setMenu(false);
+    this.handleKeydown = (event) => {
+      if (event.key === 'Escape' && this.openMenu) {
+        this.setMenu(false);
+        return;
+      }
+      const sidebar = this.querySelector('[data-sidebar]');
+      if (event.key === 'Tab' && this.openMenu && sidebar.getAttribute('role') === 'dialog') {
+        const items = focusableWithin(sidebar);
+        const first = items[0];
+        const last = items.at(-1);
+        if (!first || !last) return;
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
     };
-    document.addEventListener('keydown', this.handleEscape);
+    this.handleResize = () => this.querySelector('app-sidebar').render();
+    document.addEventListener('keydown', this.handleKeydown);
+    window.addEventListener('resize', this.handleResize);
   }
 
   disconnectedCallback() {
-    document.removeEventListener('keydown', this.handleEscape);
+    document.removeEventListener('keydown', this.handleKeydown);
+    window.removeEventListener('resize', this.handleResize);
   }
 
   setMenu(expanded) {
-    this.openMenu = expanded;
-    const navigation = this.querySelector('[data-sidebar]');
+    this.openMenu = Boolean(expanded);
+    const sidebar = this.querySelector('app-sidebar');
     const overlay = this.querySelector('[data-overlay]');
     const header = this.querySelector('app-header');
-    navigation.classList.toggle('active', expanded);
-    overlay.classList.toggle('active', expanded);
-    header.setMenuExpanded(expanded);
-    if (expanded) setTimeout(() => this.querySelector('#movie-filters a')?.focus(), 50);
+    sidebar.setMenu(this.openMenu);
+    overlay.classList.toggle('active', this.openMenu);
+    header.setMenuExpanded(this.openMenu);
+    if (this.openMenu) this.querySelector('[data-filter-close], #movie-filters a')?.focus();
     else header.menuButton.focus();
   }
 }

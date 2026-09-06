@@ -38,6 +38,12 @@ function ratingFields(value) {
   return { rating, ratingLabel: rating.toFixed(1) };
 }
 
+function popularity(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) ? numeric : null;
+}
+
 function imageUrl(path, size = 'w500') {
   return typeof path === 'string' && /^\/[A-Za-z0-9._/-]+$/.test(path)
     ? `${TMDB_IMAGE_ORIGIN}/${size}${path}`
@@ -64,6 +70,8 @@ export function normalizeMovieSummary(movie = {}) {
     id: positiveId(movie.id),
     title: text(movie.title, 'Unknown title'),
     ...ratingFields(movie.vote_average),
+    popularity: popularity(movie.popularity),
+    releaseDate: release.date,
     releaseDateLabel: release.label,
     releaseYear: release.year,
     posterUrl: imageUrl(movie.poster_path),
@@ -76,13 +84,26 @@ export function normalizeMovieSummary(movie = {}) {
 export function normalizeMovie(movie = {}) {
   const summary = normalizeMovieSummary(movie);
   const genreObjects = array(movie.genres).filter((genre) => genre && positiveId(genre.id));
+  const crew = array(movie.casts?.crew).filter(Boolean);
+  const uniqueNames = (values) => [...new Set(values.filter(Boolean))];
   return {
     ...summary,
     tagline: text(movie.tagline, ''),
     genres: genreObjects.map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') })),
     runtime: Number.isFinite(Number(movie.runtime)) && Number(movie.runtime) > 0 ? Number(movie.runtime) : null,
     cast: array(movie.casts?.cast).filter(Boolean),
-    crew: array(movie.casts?.crew).filter(Boolean),
+    crew,
+    directors: uniqueNames(crew.filter((person) => person.job === 'Director').map((person) => person.name)),
+    writers: uniqueNames(
+      crew
+        .filter((person) => person.department === 'Writing' || ['Writer', 'Screenplay'].includes(person.job))
+        .map((person) => person.name),
+    ),
+    productionCompanies: uniqueNames(
+      array(movie.production_companies)
+        .map((company) => text(company?.name, ''))
+        .filter(Boolean),
+    ),
     videos: array(movie.videos?.results).filter(Boolean),
     keywords: array(movie.keywords?.keywords ?? movie.keywords?.results).filter(Boolean),
     homepage: httpsUrl(movie.homepage),

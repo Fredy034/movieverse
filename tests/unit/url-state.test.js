@@ -5,6 +5,7 @@ import {
   favoritesUrl,
   genreUrl,
   languageUrl,
+  listUrl,
   migrateLegacyState,
   movieUrl,
   readActorId,
@@ -52,21 +53,82 @@ describe('URL state', () => {
       kind: 'genre',
       genre: 28,
       name: 'Action',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
     });
     expect(readListState('https://movieverse.test/movie-list.html?language=es&name=Spanish')).toEqual({
       kind: 'language',
       language: 'es',
       name: 'Spanish',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
     });
-    expect(readListState('https://movieverse.test/movie-list.html?view=favorites')).toEqual({ kind: 'favorites' });
+    expect(readListState('https://movieverse.test/movie-list.html?view=favorites')).toEqual({
+      kind: 'favorites',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
+    });
+  });
+
+  it('round-trips optional catalogue filters without losing the primary state', () => {
+    const state = readListState(
+      new URL('https://movieverse.test/movie-list.html?query=Alien&year=2026&rating=7&sort=rating.desc'),
+    );
+
+    expect(state).toEqual({ kind: 'search', query: 'Alien', year: 2026, minRating: 7, sort: 'rating.desc' });
+    expect(listUrl(state)).toBe('./movie-list.html?query=Alien&year=2026&rating=7&sort=rating.desc');
+  });
+
+  it('round-trips favorite-local genre and language filters in the canonical URL', () => {
+    const state = readListState(
+      'https://movieverse.test/movie-list.html?view=favorites&genre=878&language=es&year=2026&rating=7&sort=title.asc',
+    );
+
+    expect(state).toEqual({
+      kind: 'favorites',
+      genre: 878,
+      language: 'es',
+      year: 2026,
+      minRating: 7,
+      sort: 'title.asc',
+    });
+    expect(listUrl(state)).toBe(
+      './movie-list.html?view=favorites&genre=878&language=es&year=2026&rating=7&sort=title.asc',
+    );
+  });
+
+  it('normalizes invalid optional filters and omits defaults from canonical URLs', () => {
+    const state = readListState(
+      'https://movieverse.test/movie-list.html?language=es&name=Spanish&year=1873&rating=11&sort=unknown',
+    );
+
+    expect(state).toEqual({
+      kind: 'language',
+      language: 'es',
+      name: 'Spanish',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
+    });
+    expect(listUrl(state)).toBe('./movie-list.html?language=es&name=Spanish');
   });
 
   it('rejects malformed list state and gives query precedence', () => {
     expect(readListState('https://movieverse.test/movie-list.html?genre=0')).toEqual({ kind: 'invalid' });
     expect(readListState('https://movieverse.test/movie-list.html?language=english')).toEqual({ kind: 'invalid' });
+    expect(readListState('https://movieverse.test/movie-list.html?language=ko&name=Korean')).toEqual({
+      kind: 'invalid',
+    });
+    expect(() => languageUrl('ko', 'Korean')).toThrow('Language must be supported');
     expect(readListState('https://movieverse.test/movie-list.html?query=Alien&genre=28&view=favorites')).toEqual({
       kind: 'search',
       query: 'Alien',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
     });
   });
 });

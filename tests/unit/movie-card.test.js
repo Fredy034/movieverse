@@ -66,4 +66,37 @@ describe('movie card', () => {
     expect(button.getAttribute('aria-pressed')).toBe('true');
     expect(button.getAttribute('aria-label')).toBe(`Remove ${movie.title} from favorites`);
   });
+
+  it('uses backdrop imagery, credit metadata, and the canonical movie URL for landscape cards', async () => {
+    const poster = createMovieCard(movie);
+    const loadPreview = vi.fn(async () => ({
+      ...movie,
+      backdropUrl: 'https://image.tmdb.org/t/p/original/backdrop.jpg',
+      character: 'Indiana Jones',
+      overview: 'An adventurous preview.',
+      runtime: 121,
+      genres: [],
+    }));
+    const landscape = createMovieCard(
+      { ...movie, backdropUrl: 'https://image.tmdb.org/t/p/original/backdrop.jpg', character: 'Indiana Jones' },
+      { variant: 'landscape', loadPreview },
+    );
+
+    expect(poster.dataset.variant).toBe('poster');
+    expect(landscape.dataset.variant).toBe('landscape');
+    expect(landscape.querySelector('img').src).toBe('https://image.tmdb.org/t/p/original/backdrop.jpg');
+    expect(landscape.textContent).toContain('Indiana Jones');
+    expect(landscape.querySelector('.movie-card__link').getAttribute('href')).toBe('./detail.html?id=335977');
+
+    document.body.append(landscape);
+    landscape.querySelector('.movie-card__link').focus();
+    await Promise.resolve();
+    await Promise.resolve();
+
+    const preview = landscape.querySelector('[data-movie-preview]');
+    expect(loadPreview).toHaveBeenCalledWith(335977);
+    expect(preview.querySelector('button').textContent).toBe('Save');
+    expect(preview.querySelector('a').textContent).toBe('View movie');
+    expect(preview.querySelector('a').getAttribute('href')).toBe('./detail.html?id=335977');
+  });
 });

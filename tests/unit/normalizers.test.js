@@ -36,6 +36,7 @@ describe('movie normalization', () => {
         id: 9,
         title: 'Movie',
         vote_average: 14,
+        popularity: 42.5,
         release_date: '2026-08-23',
         poster_path: '/poster.jpg',
         genre_ids: [28, 'bad'],
@@ -45,6 +46,8 @@ describe('movie normalization', () => {
       title: 'Movie',
       rating: 10,
       ratingLabel: '10.0',
+      popularity: 42.5,
+      releaseDate: '2026-08-23',
       releaseDateLabel: 'Aug 23, 2026',
       releaseYear: '2026',
       posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',
@@ -57,6 +60,26 @@ describe('movie normalization', () => {
   it('normalizes missing or malformed collections to an empty array', () => {
     expect(normalizeMovieCollection(null)).toEqual([]);
     expect(normalizeMovieCollection({ results: 'invalid' })).toEqual([]);
+  });
+
+  it('normalizes writers and production companies', () => {
+    const movie = normalizeMovie({
+      casts: {
+        crew: [
+          { job: 'Director', name: 'Director' },
+          { department: 'Writing', name: 'Writer' },
+          { job: 'Screenplay', name: 'Writer' },
+        ],
+      },
+      production_companies: [
+        { id: 9, name: 'Studio' },
+        { id: 10, name: 'Studio' },
+      ],
+    });
+
+    expect(movie.directors).toEqual(['Director']);
+    expect(movie.writers).toEqual(['Writer']);
+    expect(movie.productionCompanies).toEqual(['Studio']);
   });
 });
 

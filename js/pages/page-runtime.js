@@ -3,19 +3,21 @@
 import { createTmdbClient } from '../api.js';
 import '../components/register.js';
 import { createMovieCard } from '../components/movie-card.js';
+import { createPreviewLoader } from '../components/movie-preview.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
-import { normalizeMovieCollection } from '../normalizers.js';
+import { normalizeMovie, normalizeMovieCollection } from '../normalizers.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
 
 export function createPageRuntime(overrides = {}) {
+  const runtimeUrl = overrides.url ?? new URL(window.location.href);
   const runtime = {
     client: createTmdbClient({ apiKey: TMDB_API_KEY }),
     content: document.querySelector('#main-content'),
     storage: localStorage,
-    url: new URL(window.location.href),
+    url: runtimeUrl,
     navigate: (href) => window.location.assign(href),
     setMetadata: updateDocumentMetadata,
     ...overrides,
@@ -26,6 +28,7 @@ export function createPageRuntime(overrides = {}) {
     if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
     return payload;
   };
+  runtime.loadMoviePreview ??= createPreviewLoader(runtime.client);
   return runtime;
 }
 
@@ -37,15 +40,29 @@ export function migrateCurrentLocation(runtime) {
   return true;
 }
 
-export function renderMovieGrid(payload, runtime, className = 'grid-list') {
+export function renderMovieGrid(payload, runtime, className = 'grid-list', options = {}) {
   const grid = element('div', { className });
-  for (const movie of normalizeMovieCollection(payload)) {
-    grid.append(
-      createMovieCard(movie, {
-        favorite: isFavorite(runtime.storage, movie.id),
-        onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
-      }),
-    );
+  const normalized = options.preserveMovieDetails
+    ? (Array.isArray(payload?.results) ? payload.results : []).map(normalizeMovie).filter((movie) => movie.id)
+    : normalizeMovieCollection(payload);
+  const movies = typeof options.transformMovies === 'function' ? options.transformMovies(normalized) : normalized;
+  for (const [index, movie] of movies.entries()) {
+    let card;
+    card = createMovieCard(movie, {
+      favorite: isFavorite(runtime.storage, movie.id),
+      onToggleFavorite: (id) => {
+        const result = toggleFavorite(runtime.storage, id);
+        options.onFavoriteChange?.({ card, movie, saved: result.saved });
+        return result.saved;
+      },
+      loadPreview: runtime.loadMoviePreview,
+      variant: options.variant,
+      genreNames:
+        movie.genres?.map((genre) => genre.name).filter(Boolean) ??
+        movie.genreIds.map((id) => options.genreMap?.get(id)).filter(Boolean),
+    });
+    if (options.featureFirst && index === 0) card.dataset.featured = 'true';
+    grid.append(card);
   }
   return grid;
 }

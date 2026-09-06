@@ -37,6 +37,29 @@ describe('movie detail page', () => {
     expect(page.setMetadata).toHaveBeenCalledWith(expect.objectContaining({ title: 'Unknown title' }));
   });
 
+  it('keeps cast and facts on a solid surface below the image-backed hero', async () => {
+    const page = runtime('https://movieverse.test/detail.html?id=1', {
+      getMovie: async () => ({
+        id: 1,
+        title: 'Movie',
+        poster_path: '/poster.jpg',
+        backdrop_path: '/backdrop.jpg',
+        casts: { cast: [{ id: 3, name: 'Actor', character: 'Hero' }] },
+      }),
+      getSimilarMovies: async () => ({ results: [] }),
+      getGenres: async () => ({ genres: [] }),
+      getPerson: async () => ({ id: 3, name: 'Actor' }),
+    });
+
+    await renderMovieDetail(page);
+
+    expect(page.content.querySelector('.movie-hero .movie-poster')).not.toBeNull();
+    expect(page.content.querySelector('.movie-facts-surface > .cast-section')).not.toBeNull();
+    expect(page.content.querySelector('.movie-facts-surface > .facts-list')).not.toBeNull();
+    expect(page.content.querySelector('.movie-hero .facts-list')).toBeNull();
+    expect(page.content.querySelector('.facts-list').textContent).toContain('Undisclosed');
+  });
+
   it('creates actor and keyword query links', async () => {
     const page = runtime('https://movieverse.test/detail.html?id=1', {
       getMovie: async () => ({
@@ -73,7 +96,7 @@ describe('movie detail page', () => {
     expect(page.content.querySelector('a[aria-label="IMDb"] i.fa-imdb')).not.toBeNull();
   });
 
-  it('restores the cinematic detail layout while keeping safe data rendering', async () => {
+  it('renders the cinematic hero, separated facts, and safe trailer actions', async () => {
     const page = runtime('https://movieverse.test/detail.html?id=1', {
       getMovie: async () => ({
         id: 1,
@@ -90,21 +113,43 @@ describe('movie detail page', () => {
         revenue: 900000000,
         genres: [{ id: 12, name: 'Adventure' }],
         releases: { countries: [{ iso_3166_1: 'US', certification: 'PG-13' }] },
+        casts: {
+          crew: [
+            { job: 'Director', name: 'Director' },
+            { department: 'Writing', name: 'Writer' },
+          ],
+        },
+        production_companies: [{ id: 9, name: 'Studio' }],
+        videos: {
+          results: [
+            { site: 'YouTube', type: 'Trailer', key: 'safe-key', name: 'Official trailer' },
+            { site: 'Vimeo', type: 'Trailer', key: 'unsafe-key', name: 'Other trailer' },
+          ],
+        },
       }),
       getSimilarMovies: async () => ({ results: [] }),
       getGenres: async () => ({ genres: [] }),
     });
     await renderMovieDetail(page);
-    expect(page.content.querySelector('.movie-detail > .backdrop-image')).not.toBeNull();
-    expect(page.content.querySelector('.movie-poster')).not.toBeNull();
-    expect(page.content.querySelector('.detail-box .heading').textContent).toBe('Movie');
+    expect(page.content.querySelector('.movie-hero .backdrop-image')).not.toBeNull();
+    expect(page.content.querySelector('.movie-hero .heading').textContent).toBe('Movie');
     expect(page.content.querySelector('.tagline').textContent).toBe('Defy the gods.');
     expect(page.content.querySelector('.overview').textContent).toContain('Overview text');
     expect(page.content.textContent).toContain('2h 53min');
     expect(page.content.textContent).toContain('PG-13');
     expect(page.content.textContent).toContain('English');
+    expect(page.content.querySelector('.facts-list').textContent).toContain('Director');
+    expect(page.content.querySelector('.facts-list').textContent).toContain('Writer');
+    expect(page.content.querySelector('.facts-list').textContent).toContain('Studio');
     expect(page.content.textContent).toContain('$250,000,000.00');
     expect(page.content.textContent).toContain('$900,000,000.00');
     expect(page.content.querySelector('.rating-star').textContent).toBe('star');
+    expect(page.content.querySelector('.movie-hero a').getAttribute('href')).toBe(
+      'https://www.youtube.com/watch?v=safe-key',
+    );
+    expect(page.content.querySelectorAll('iframe')).toHaveLength(1);
+    expect(page.content.querySelector('iframe').getAttribute('src')).toBe(
+      'https://www.youtube-nocookie.com/embed/safe-key?rel=0',
+    );
   });
 });

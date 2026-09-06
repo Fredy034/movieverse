@@ -97,6 +97,14 @@ export function createFilterBar(state, { genres = [], onApply = () => {}, onClea
       attrs: { type: 'button', 'data-clear-filters': '' },
     }),
   );
+  if (state.kind !== 'favorites') {
+    form.elements.genre.addEventListener('change', () => {
+      if (form.elements.genre.value) form.elements.language.value = '';
+    });
+    form.elements.language.addEventListener('change', () => {
+      if (form.elements.language.value) form.elements.genre.value = '';
+    });
+  }
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     onApply(appliedState(state, new FormData(form), genres));

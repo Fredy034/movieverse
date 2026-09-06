@@ -87,6 +87,37 @@ describe('catalogue filter bar', () => {
     });
   });
 
+  it('switches an existing genre route to language instead of silently keeping the genre', () => {
+    const onApply = vi.fn();
+    const genreState = {
+      kind: 'genre',
+      genre: 878,
+      name: 'Science Fiction',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
+    };
+    const form = createFilterBar(genreState, {
+      genres: [{ id: 878, name: 'Science Fiction' }],
+      onApply,
+      onClear: vi.fn(),
+    });
+
+    form.elements.language.value = 'es';
+    form.elements.language.dispatchEvent(new Event('change', { bubbles: true }));
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+
+    expect(form.elements.genre.value).toBe('');
+    expect(onApply).toHaveBeenCalledWith({
+      kind: 'language',
+      language: 'es',
+      name: 'Spanish',
+      year: null,
+      minRating: null,
+      sort: 'popularity.desc',
+    });
+  });
+
   it('clears through the caller and identifies the saved context', () => {
     const onClear = vi.fn();
     const saved = { kind: 'favorites', year: null, minRating: null, sort: 'popularity.desc' };

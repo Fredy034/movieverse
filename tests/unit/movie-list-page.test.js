@@ -263,6 +263,29 @@ describe('movie list page', () => {
     scrollTo.mockRestore();
   });
 
+  it('re-sorts all loaded search results when a later page changes the global title order', async () => {
+    const searchMovies = vi
+      .fn()
+      .mockResolvedValueOnce({ results: [{ ...movie, id: 1, title: 'Zulu' }], total_pages: 2 })
+      .mockResolvedValueOnce({ results: [{ ...movie, id: 2, title: 'Alpha' }], total_pages: 2 });
+    const page = runtime('https://movieverse.test/movie-list.html?query=Alien&sort=title.asc', {
+      getGenres: async () => ({ genres: [] }),
+      searchMovies,
+    });
+    const scrollTo = vi.spyOn(window, 'scrollTo').mockImplementation(() => {});
+
+    await renderMovieList(page);
+    page.content.querySelector('[data-load-more]').click();
+
+    await vi.waitFor(() => expect(page.content.querySelector('[data-load-more]')).toBeNull());
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'Alpha',
+      'Zulu',
+    ]);
+    expect(page.content.querySelector('[data-result-row]').dataset.featured).toBe('true');
+    scrollTo.mockRestore();
+  });
+
   it('keeps existing results when loading more fails', async () => {
     const searchMovies = vi
       .fn()

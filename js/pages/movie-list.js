@@ -147,10 +147,7 @@ function renderRows(payload, runtime, state, genreMap, { featureFirst = false, o
     genreMap,
     featureFirst,
     preserveMovieDetails: state.kind === 'favorites',
-    transformMovies:
-      state.kind === 'search' || state.kind === 'favorites'
-        ? (movies) => localCatalogueOrder(movies, state)
-        : undefined,
+    transformMovies: (movies) => localCatalogueOrder(movies, state),
     onFavoriteChange:
       state.kind === 'favorites'
         ? ({ card, saved }) => {
@@ -223,7 +220,7 @@ export async function renderMovieList(runtime) {
     if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);
 
     let page = 1;
-    let hasFeaturedResult = rows.childElementCount > 0;
+    let loadedPayload = { ...payload, results: [...payload.results] };
     const announcement = element('p', {
       className: 'visually-hidden',
       attrs: { 'data-results-announcement': '', role: 'status', 'aria-live': 'polite' },
@@ -241,10 +238,18 @@ export async function renderMovieList(runtime) {
         more.disabled = true;
         try {
           const next = await loadPage(runtime, state, nextPage);
-          const nextRows = renderRows(next, runtime, state, genreMap, { featureFirst: !hasFeaturedResult });
-          const count = nextRows.childElementCount;
-          rows.append(...nextRows.children);
-          if (count) hasFeaturedResult = true;
+          const previousCount = rows.childElementCount;
+          loadedPayload = {
+            ...next,
+            results: [...loadedPayload.results, ...(Array.isArray(next.results) ? next.results : [])],
+          };
+          const nextRows = renderRows(loadedPayload, runtime, state, genreMap, {
+            featureFirst: true,
+            onEmptyFavorites: showEmptyFavorites,
+          });
+          const count = Math.max(0, nextRows.childElementCount - previousCount);
+          rows.replaceWith(nextRows);
+          rows = nextRows;
           page = nextPage;
           announcement.textContent = `${count} more movie${count === 1 ? '' : 's'} loaded.`;
           if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);

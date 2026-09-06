@@ -41,7 +41,7 @@ describe('publication documents', () => {
     expect(html).toContain('href="./movie-list.html?genre=28&amp;name=Action">Browse movies');
   });
 
-  it('keeps the standalone 404 inside the approved desktop shell and cinematic hero layout', async () => {
+  it('keeps the standalone 404 inside the approved desktop shell with working Genres catalogue navigation', async () => {
     const page = await readDocument('404.html');
     const header = page.querySelector('.header');
     const navLinks = [...page.querySelectorAll('.desktop-nav a')].map((link) => ({
@@ -57,7 +57,7 @@ describe('publication documents', () => {
     expect(navLinks).toEqual([
       { text: 'Home', href: './index.html', ariaCurrent: null },
       { text: 'Movies', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
-      { text: 'Genres', href: '#movie-filters', ariaCurrent: null },
+      { text: 'Genres', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
       { text: 'Saved', href: './movie-list.html?view=favorites', ariaCurrent: null },
     ]);
     expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');

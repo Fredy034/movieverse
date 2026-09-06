@@ -128,14 +128,14 @@ function localCatalogueOrder(movies, state) {
   }
   if (state.sort === 'release.desc') {
     return filtered.sort((left, right) => {
-      const leftYear = Number(left.releaseYear);
-      const rightYear = Number(right.releaseYear);
-      const leftKnown = Number.isInteger(leftYear);
-      const rightKnown = Number.isInteger(rightYear);
+      const leftKnown = Boolean(left.releaseDate);
+      const rightKnown = Boolean(right.releaseDate);
       if (!leftKnown && !rightKnown) return left.title.localeCompare(right.title) || left.id - right.id;
       if (!leftKnown) return 1;
       if (!rightKnown) return -1;
-      return rightYear - leftYear || left.title.localeCompare(right.title) || left.id - right.id;
+      return (
+        right.releaseDate.localeCompare(left.releaseDate) || left.title.localeCompare(right.title) || left.id - right.id
+      );
     });
   }
   return filtered.sort((left, right) => {
@@ -150,7 +150,8 @@ function renderRows(payload, runtime, state, genreMap, { featureFirst = false, o
     genreMap,
     featureFirst,
     preserveMovieDetails: state.kind === 'favorites',
-    transformMovies: (movies) => localCatalogueOrder(movies, state),
+    transformMovies: (movies) =>
+      state.kind === 'search' || state.kind === 'favorites' ? localCatalogueOrder(movies, state) : movies,
     onFavoriteChange:
       state.kind === 'favorites'
         ? ({ card, saved }) => {

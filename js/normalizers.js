@@ -71,6 +71,7 @@ export function normalizeMovieSummary(movie = {}) {
     title: text(movie.title, 'Unknown title'),
     ...ratingFields(movie.vote_average),
     popularity: popularity(movie.popularity),
+    releaseDate: release.date,
     releaseDateLabel: release.label,
     releaseYear: release.year,
     posterUrl: imageUrl(movie.poster_path),

@@ -239,6 +239,46 @@ describe('movie list page', () => {
     ]);
   });
 
+  it('sorts locally ordered search results by their complete normalized release date', async () => {
+    const page = runtime('https://movieverse.test/movie-list.html?query=Alien&sort=release.desc', {
+      getGenres: async () => ({ genres: [] }),
+      searchMovies: async () => ({
+        results: [
+          { ...movie, id: 1, title: 'January', release_date: '2026-01-15' },
+          { ...movie, id: 2, title: 'November', release_date: '2026-11-20' },
+        ],
+        total_pages: 1,
+      }),
+    });
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'November',
+      'January',
+    ]);
+  });
+
+  it('preserves TMDb ordering for API-backed catalogues', async () => {
+    const page = runtime('https://movieverse.test/movie-list.html?genre=28&name=Action&sort=release.desc', {
+      getGenres: async () => ({ genres: [] }),
+      discoverMovies: async () => ({
+        results: [
+          { ...movie, id: 1, title: 'TMDb first', release_date: '2026-01-15' },
+          { ...movie, id: 2, title: 'TMDb second', release_date: '2026-11-20' },
+        ],
+        total_pages: 1,
+      }),
+    });
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'TMDb first',
+      'TMDb second',
+    ]);
+  });
+
   it('announces appended results without replacing the list and restores scroll', async () => {
     const searchMovies = vi
       .fn()
@@ -394,6 +434,25 @@ describe('movie list page', () => {
       'Most popular',
       'Less popular',
       'Popularity unavailable',
+    ]);
+  });
+
+  it('sorts saved movies by complete release date when they share a release year', async () => {
+    const getMovie = vi
+      .fn()
+      .mockResolvedValueOnce({ ...movie, id: 1, title: 'January favorite', release_date: '2026-01-15' })
+      .mockResolvedValueOnce({ ...movie, id: 2, title: 'November favorite', release_date: '2026-11-20' });
+    const page = runtime(
+      'https://movieverse.test/movie-list.html?view=favorites&sort=release.desc',
+      { getGenres: async () => ({ genres: [] }), getMovie },
+      ['1', '2'],
+    );
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'November favorite',
+      'January favorite',
     ]);
   });
 

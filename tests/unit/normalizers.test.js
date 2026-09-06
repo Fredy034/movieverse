@@ -47,6 +47,7 @@ describe('movie normalization', () => {
       rating: 10,
       ratingLabel: '10.0',
       popularity: 42.5,
+      releaseDate: '2026-08-23',
       releaseDateLabel: 'Aug 23, 2026',
       releaseYear: '2026',
       posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',

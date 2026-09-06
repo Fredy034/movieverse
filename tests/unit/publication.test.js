@@ -47,6 +47,7 @@ describe('publication documents', () => {
     const navLinks = [...page.querySelectorAll('.desktop-nav a')].map((link) => ({
       text: link.textContent?.trim(),
       href: link.getAttribute('href'),
+      ariaCurrent: link.getAttribute('aria-current'),
     }));
     const searchInput = page.querySelector('.site-search input[type="search"]');
     const hero = page.querySelector('.not-found-hero');
@@ -54,10 +55,10 @@ describe('publication documents', () => {
 
     expect(header).not.toBeNull();
     expect(navLinks).toEqual([
-      { text: 'Home', href: './index.html' },
-      { text: 'Movies', href: './movie-list.html?genre=28&name=Action' },
-      { text: 'Genres', href: '#movie-filters' },
-      { text: 'Saved', href: './movie-list.html?view=favorites' },
+      { text: 'Home', href: './index.html', ariaCurrent: null },
+      { text: 'Movies', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
+      { text: 'Genres', href: '#movie-filters', ariaCurrent: null },
+      { text: 'Saved', href: './movie-list.html?view=favorites', ariaCurrent: null },
     ]);
     expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');
     expect(hero).not.toBeNull();

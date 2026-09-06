@@ -319,6 +319,40 @@ describe('movie list page', () => {
     expect(row.textContent).toContain('Science Fiction');
   });
 
+  it('applies genre, language, year, rating, and sort filters to saved movies locally', async () => {
+    const getMovie = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ...movie,
+        id: 1,
+        title: 'Matching favorite',
+        genres: [{ id: 878, name: 'Science Fiction' }],
+        original_language: 'es',
+        release_date: '2026-01-01',
+        vote_average: 8.1,
+      })
+      .mockResolvedValueOnce({
+        ...movie,
+        id: 2,
+        title: 'Hidden favorite',
+        genres: [{ id: 28, name: 'Action' }],
+        original_language: 'en',
+        release_date: '2025-01-01',
+        vote_average: 9,
+      });
+    const page = runtime(
+      'https://movieverse.test/movie-list.html?view=favorites&genre=878&language=es&year=2026&rating=8&sort=title.asc',
+      { getGenres: async () => ({ genres: [] }), getMovie },
+      ['1', '2'],
+    );
+
+    await renderMovieList(page);
+
+    expect([...page.content.querySelectorAll('[data-result-row] h3')].map((title) => title.textContent)).toEqual([
+      'Matching favorite',
+    ]);
+  });
+
   it('removes a movie explicitly from the saved result list', async () => {
     const page = runtime(
       'https://movieverse.test/movie-list.html?view=favorites',
@@ -331,6 +365,26 @@ describe('movie list page', () => {
 
     expect(page.content.querySelector('[data-result-row]')).toBeNull();
     expect(page.content.querySelector('h2').textContent).toBe('Your list is ready for its first movie');
+  });
+
+  it('shows no results after removing the last visible favorite when another saved movie is hidden by filters', async () => {
+    const page = runtime(
+      'https://movieverse.test/movie-list.html?view=favorites&genre=878',
+      {
+        getGenres: async () => ({ genres: [] }),
+        getMovie: vi
+          .fn()
+          .mockResolvedValueOnce({ ...movie, id: 1, genres: [{ id: 878, name: 'Science Fiction' }] })
+          .mockResolvedValueOnce({ ...movie, id: 2, genres: [{ id: 28, name: 'Action' }] }),
+      },
+      ['1', '2'],
+    );
+
+    await renderMovieList(page);
+    page.content.querySelector('[data-result-row] button').click();
+
+    expect(page.content.querySelector('[data-result-row]')).toBeNull();
+    expect(page.content.querySelector('h2').textContent).toBe('No movies found');
   });
 
   it('navigates with applied filters and clears only optional filters', async () => {

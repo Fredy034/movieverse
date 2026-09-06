@@ -82,6 +82,24 @@ describe('URL state', () => {
     expect(listUrl(state)).toBe('./movie-list.html?query=Alien&year=2026&rating=7&sort=rating.desc');
   });
 
+  it('round-trips favorite-local genre and language filters in the canonical URL', () => {
+    const state = readListState(
+      'https://movieverse.test/movie-list.html?view=favorites&genre=878&language=es&year=2026&rating=7&sort=title.asc',
+    );
+
+    expect(state).toEqual({
+      kind: 'favorites',
+      genre: 878,
+      language: 'es',
+      year: 2026,
+      minRating: 7,
+      sort: 'title.asc',
+    });
+    expect(listUrl(state)).toBe(
+      './movie-list.html?view=favorites&genre=878&language=es&year=2026&rating=7&sort=title.asc',
+    );
+  });
+
   it('normalizes invalid optional filters and omits defaults from canonical URLs', () => {
     const state = readListState(
       'https://movieverse.test/movie-list.html?language=es&name=Spanish&year=1873&rating=11&sort=unknown',

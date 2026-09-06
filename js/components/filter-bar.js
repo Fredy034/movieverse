@@ -24,6 +24,39 @@ const SORTS = [
   ['title.asc', 'Title'],
 ];
 
+function selectedGenre(value, genres) {
+  const id = Number(value);
+  if (!Number.isInteger(id) || id <= 0) return null;
+  return genres.find((genre) => Number(genre.id) === id) ?? null;
+}
+
+function selectedLanguage(value) {
+  const language = LANGUAGES.find(([code]) => code === value);
+  return language?.[0] ? { code: language[0], name: language[1] } : null;
+}
+
+function appliedState(state, data, genres) {
+  const optionalFilters = {
+    year: Number(data.get('year')) || null,
+    minRating: Number(data.get('rating')) || null,
+    sort: String(data.get('sort')),
+  };
+  const genre = selectedGenre(data.get('genre'), genres);
+  const language = selectedLanguage(data.get('language'));
+
+  if (state.kind === 'favorites') {
+    return {
+      ...state,
+      genre: genre ? Number(genre.id) : null,
+      language: language ? language.code : null,
+      ...optionalFilters,
+    };
+  }
+  if (genre) return { kind: 'genre', genre: Number(genre.id), name: genre.name, ...optionalFilters };
+  if (language) return { kind: 'language', language: language.code, name: language.name, ...optionalFilters };
+  return { ...state, ...optionalFilters };
+}
+
 function select(name, label, options, value) {
   return element('label', { className: 'filter-control' }, [
     element('span', { text: label }),
@@ -66,13 +99,7 @@ export function createFilterBar(state, { genres = [], onApply = () => {}, onClea
   );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
-    const data = new FormData(form);
-    onApply({
-      ...state,
-      year: Number(data.get('year')) || null,
-      minRating: Number(data.get('rating')) || null,
-      sort: String(data.get('sort')),
-    });
+    onApply(appliedState(state, new FormData(form), genres));
   });
   form.querySelector('[data-clear-filters]').addEventListener('click', () => onClear(state));
   return form;

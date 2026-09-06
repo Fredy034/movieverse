@@ -26,15 +26,21 @@ function headingFor(state) {
   return `All ${state.name} Movies`;
 }
 
-function clearOptionalFilters(state) {
-  return { ...state, year: null, minRating: null, sort: 'popularity.desc' };
+function clearFilters(state) {
+  return {
+    ...state,
+    ...(state.kind === 'favorites' ? { genre: null, language: null } : {}),
+    year: null,
+    minRating: null,
+    sort: 'popularity.desc',
+  };
 }
 
 function filterBarFor(runtime, state, genres) {
   return createFilterBar(state, {
     genres,
     onApply: (nextState) => runtime.navigate(listUrl(nextState)),
-    onClear: () => runtime.navigate(listUrl(clearOptionalFilters(state))),
+    onClear: () => runtime.navigate(listUrl(clearFilters(state))),
   });
 }
 
@@ -45,7 +51,7 @@ function syncMobileFilterSheet(runtime, state, genres) {
     state,
     genres,
     onApply: (nextState) => runtime.navigate(listUrl(nextState)),
-    onClear: () => runtime.navigate(listUrl(clearOptionalFilters(state))),
+    onClear: () => runtime.navigate(listUrl(clearFilters(state))),
   };
 }
 
@@ -69,8 +75,12 @@ function updateCatalogueCount(runtime, count) {
   if (countNode) countNode.textContent = resultCountLabel(count);
 }
 
-function hasLocalRatingFilter(state) {
-  return (state.kind === 'search' || state.kind === 'favorites') && state.minRating !== null;
+function hasLocalFilters(state) {
+  return (
+    (state.kind === 'search' && state.minRating !== null) ||
+    (state.kind === 'favorites' &&
+      (state.genre != null || state.language != null || state.year !== null || state.minRating !== null))
+  );
 }
 
 function discoveryFilters(state) {
@@ -101,10 +111,17 @@ async function loadPage(runtime, state, page = 1) {
 }
 
 function localCatalogueOrder(movies, state) {
-  const filtered =
-    state.minRating === null
-      ? [...movies]
-      : movies.filter((movie) => movie.rating !== null && movie.rating >= state.minRating);
+  const filtered = movies.filter((movie) => {
+    if (state.kind === 'favorites') {
+      const movieGenreIds = new Set(
+        movie.genres?.length ? movie.genres.map((genre) => genre.id) : (movie.genreIds ?? []),
+      );
+      if (state.genre != null && !movieGenreIds.has(state.genre)) return false;
+      if (state.language != null && movie.originalLanguage !== state.language) return false;
+      if (state.year !== null && movie.releaseYear !== String(state.year)) return false;
+    }
+    return state.minRating === null || (movie.rating !== null && movie.rating >= state.minRating);
+  });
   if (state.sort === 'title.asc') return filtered.sort((left, right) => left.title.localeCompare(right.title));
   if (state.sort === 'rating.desc') {
     return filtered.sort((left, right) => (right.rating ?? -1) - (left.rating ?? -1));
@@ -171,41 +188,39 @@ export async function renderMovieList(runtime) {
     ]);
     const genres = Array.isArray(genrePayload?.genres) ? genrePayload.genres : [];
     const genreMap = new Map(genres.map((genre) => [Number(genre.id), genre.name]));
-    const localRatingFilter = hasLocalRatingFilter(state);
+    const localFilters = hasLocalFilters(state);
     const totalPages = Number(payload.total_pages);
     clear(runtime.content);
-    catalogueHeader(
-      runtime,
-      state,
-      genres,
-      localRatingFilter ? 0 : (payload.total_results ?? payload.results?.length ?? 0),
-    );
+    catalogueHeader(runtime, state, genres, localFilters ? 0 : (payload.total_results ?? payload.results?.length ?? 0));
     syncMobileFilterSheet(runtime, state, genres);
 
     if (!Array.isArray(payload.results) || payload.results.length === 0) {
       runtime.content.append(
-        state.kind === 'favorites'
+        state.kind === 'favorites' && getFavorites(runtime.storage).length === 0
           ? renderEmptyFavorites()
-          : renderNoResults({ onClear: () => runtime.navigate(listUrl(clearOptionalFilters(state))) }),
+          : renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }),
       );
       return;
     }
 
     let rows;
-    const showEmptyFavorites = () => rows.replaceWith(renderEmptyFavorites());
+    const showEmptyFavorites = () =>
+      rows.replaceWith(
+        getFavorites(runtime.storage).length === 0
+          ? renderEmptyFavorites()
+          : renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }),
+      );
     rows = renderRows(payload, runtime, state, genreMap, {
       featureFirst: true,
       onEmptyFavorites: showEmptyFavorites,
     });
     const hasMorePages = totalPages > 1;
     if (!rows.childElementCount && !hasMorePages) {
-      runtime.content.append(
-        renderNoResults({ onClear: () => runtime.navigate(listUrl(clearOptionalFilters(state))) }),
-      );
+      runtime.content.append(renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }));
       return;
     }
     runtime.content.append(rows);
-    if (localRatingFilter) updateCatalogueCount(runtime, rows.childElementCount);
+    if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);
 
     let page = 1;
     let hasFeaturedResult = rows.childElementCount > 0;
@@ -232,14 +247,12 @@ export async function renderMovieList(runtime) {
           if (count) hasFeaturedResult = true;
           page = nextPage;
           announcement.textContent = `${count} more movie${count === 1 ? '' : 's'} loaded.`;
-          if (localRatingFilter) updateCatalogueCount(runtime, rows.childElementCount);
+          if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);
           window.scrollTo({ top: scrollY });
           if (page >= Number(next.total_pages ?? payload.total_pages)) {
             more.remove();
             if (!rows.childElementCount) {
-              rows.replaceWith(
-                renderNoResults({ onClear: () => runtime.navigate(listUrl(clearOptionalFilters(state))) }),
-              );
+              rows.replaceWith(renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }));
             }
           }
         } catch {

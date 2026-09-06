@@ -55,6 +55,38 @@ describe('catalogue filter bar', () => {
     });
   });
 
+  it('maps genre and language selections to their canonical list states', () => {
+    const onApply = vi.fn();
+    const form = createFilterBar(state, {
+      genres: [{ id: 878, name: 'Science Fiction' }],
+      onApply,
+      onClear: vi.fn(),
+    });
+
+    form.elements.genre.value = '878';
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    expect(onApply).toHaveBeenLastCalledWith({
+      kind: 'genre',
+      genre: 878,
+      name: 'Science Fiction',
+      year: 2026,
+      minRating: 7,
+      sort: 'rating.desc',
+    });
+
+    form.elements.genre.value = '';
+    form.elements.language.value = 'es';
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    expect(onApply).toHaveBeenLastCalledWith({
+      kind: 'language',
+      language: 'es',
+      name: 'Spanish',
+      year: 2026,
+      minRating: 7,
+      sort: 'rating.desc',
+    });
+  });
+
   it('clears through the caller and identifies the saved context', () => {
     const onClear = vi.fn();
     const saved = { kind: 'favorites', year: null, minRating: null, sort: 'popularity.desc' };
@@ -63,5 +95,22 @@ describe('catalogue filter bar', () => {
     expect(form.querySelector('.filter-context').textContent).toBe('Saved');
     form.querySelector('[data-clear-filters]').click();
     expect(onClear).toHaveBeenCalledWith(saved);
+  });
+
+  it('keeps genre and language selections as local filters for saved movies', () => {
+    const onApply = vi.fn();
+    const saved = {
+      kind: 'favorites',
+      genre: 878,
+      language: 'es',
+      year: 2026,
+      minRating: 7,
+      sort: 'rating.desc',
+    };
+    const form = createFilterBar(saved, { genres: [{ id: 878, name: 'Science Fiction' }], onApply, onClear: vi.fn() });
+
+    form.dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+
+    expect(onApply).toHaveBeenCalledWith(saved);
   });
 });

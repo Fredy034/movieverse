@@ -1,22 +1,14 @@
 'use strict';
 
 import { element } from '../dom.js';
+import { isCurrentNavigationRoute } from './nav-route.js';
 
 const ROUTES = [
-  { label: 'Home', href: './index.html', icon: 'home' },
-  { label: 'Movies', href: './movie-list.html?genre=28&name=Action', icon: 'movie' },
-  { label: 'Genres', href: '#movie-filters', icon: 'category', opensFilters: true },
-  { label: 'Saved', href: './movie-list.html?view=favorites', icon: 'bookmark' },
+  { id: 'home', label: 'Home', href: './index.html', icon: 'home' },
+  { id: 'movies', label: 'Movies', href: './movie-list.html?genre=28&name=Action', icon: 'movie' },
+  { id: 'genres', label: 'Genres', href: '#movie-filters', icon: 'category', opensFilters: true },
+  { id: 'saved', label: 'Saved', href: './movie-list.html?view=favorites', icon: 'bookmark' },
 ];
-
-function isCurrentRoute(href) {
-  const route = new URL(href, window.location.href);
-  const current = new URL(window.location.href);
-  const routeIsHome = route.pathname.endsWith('/index.html') && !route.hash;
-  const currentIsHome = current.pathname === '/' || current.pathname.endsWith('/index.html');
-  if (routeIsHome && currentIsHome) return route.search === current.search;
-  return route.pathname === current.pathname && route.search === current.search && !route.hash;
-}
 
 function navLink(route) {
   const anchor = element('a', {
@@ -25,7 +17,7 @@ function navLink(route) {
     attrs: {
       href: route.href,
       'data-icon': route.icon,
-      ...(isCurrentRoute(route.href) ? { 'aria-current': 'page' } : {}),
+      ...(isCurrentNavigationRoute(route) ? { 'aria-current': 'page' } : {}),
     },
   });
   if (route.opensFilters) {

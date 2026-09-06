@@ -155,6 +155,41 @@ describe('shared application shell', () => {
     ).toBe('page');
   });
 
+  it.each([
+    '/movie-list.html?query=Alien&year=2026',
+    '/movie-list.html?genre=28&name=Action',
+    '/movie-list.html?language=es&name=Spanish',
+  ])('marks Movies current across catalogue query variants: %s', (path) => {
+    const shell = mountShell(path);
+
+    expect(
+      shell
+        .querySelector('[data-desktop-nav] a[href="./movie-list.html?genre=28&name=Action"]')
+        .getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      shell.querySelector('mobile-nav a[href="./movie-list.html?genre=28&name=Action"]').getAttribute('aria-current'),
+    ).toBe('page');
+    expect(shell.querySelector('[data-desktop-nav] a[href="#movie-filters"]').hasAttribute('aria-current')).toBe(false);
+    expect(shell.querySelector('mobile-nav a[href="#movie-filters"]').hasAttribute('aria-current')).toBe(false);
+  });
+
+  it('marks Saved current when favorites retains filters', () => {
+    const shell = mountShell('/movie-list.html?view=favorites&year=2026&minRating=7');
+
+    expect(
+      shell.querySelector('[data-desktop-nav] a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      shell.querySelector('mobile-nav a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
+    ).toBe('page');
+    expect(
+      shell
+        .querySelector('[data-desktop-nav] a[href="./movie-list.html?genre=28&name=Action"]')
+        .hasAttribute('aria-current'),
+    ).toBe(false);
+  });
+
   it('marks Home current for the bare root route in desktop and mobile navigation', () => {
     const shell = mountShell('/');
 

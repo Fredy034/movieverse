@@ -51,7 +51,7 @@ describe('movie normalization', () => {
       releaseDateLabel: 'Aug 23, 2026',
       releaseYear: '2026',
       posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',
-      backdropUrl: './assets/poster-bg-icon.png',
+      backdropUrl: 'https://image.tmdb.org/t/p/original/poster.jpg',
       overview: 'Overview unavailable.',
       genreIds: [28],
     });

@@ -3,6 +3,9 @@
 import { element, setImageSource } from '../dom.js';
 import { normalizeActor } from '../normalizers.js';
 import { actorUrl } from '../url-state.js';
+import { mountFloatingPreview } from './floating-preview.js';
+
+const PREVIEW_INTENT_DELAY = 1200;
 
 function biographyExcerpt(value) {
   const biography = String(value ?? '').trim() || 'Biography unavailable.';
@@ -62,35 +65,14 @@ export function createCastCard(person, { loadPerson } = {}) {
   if (!loadPerson) return card;
 
   let preview = null;
+  let floatingPreview = null;
   let intentTimer = null;
   let loading = false;
   let pointerInside = false;
   let suppressRestoredFocusOpen = false;
 
   function hasFocusWithin() {
-    return card.contains(document.activeElement);
-  }
-
-  function setPreviewEdge() {
-    const rect = card.getBoundingClientRect();
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-    const previewWidth = Math.min(420, viewportWidth * 0.88);
-    const center = rect.left + rect.width / 2;
-    card.dataset.edge =
-      center - previewWidth / 2 < 0 ? 'start' : center + previewWidth / 2 > viewportWidth ? 'end' : 'center';
-  }
-
-  function clampPreviewVertically() {
-    const gutter = 16;
-    const rect = preview.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    const shift =
-      rect.top < gutter
-        ? gutter - rect.top
-        : rect.bottom > viewportHeight - gutter
-          ? viewportHeight - gutter - rect.bottom
-          : 0;
-    preview.style.setProperty('--cast-preview-shift-y', `${shift}px`);
+    return card.contains(document.activeElement) || floatingPreview?.contains(document.activeElement);
   }
 
   function closePreview({ restoreFocus = false } = {}) {
@@ -98,7 +80,8 @@ export function createCastCard(person, { loadPerson } = {}) {
       window.clearTimeout(intentTimer);
       intentTimer = null;
     }
-    preview?.remove();
+    floatingPreview?.close();
+    floatingPreview = null;
     preview = null;
     document.removeEventListener('keydown', closeOnEscape);
     if (restoreFocus && document.activeElement !== profileLink) {
@@ -116,14 +99,19 @@ export function createCastCard(person, { loadPerson } = {}) {
   function openPreview() {
     if (preview || loading) return;
     loading = true;
-    setPreviewEdge();
     Promise.resolve(loadPerson(actor.id))
       .then((fullActor) => {
         loading = false;
         if (!pointerInside && !hasFocusWithin()) return;
         preview = createPersonPreview(fullActor, character);
-        card.append(preview);
-        clampPreviewVertically();
+        preview.addEventListener('pointerenter', () => {
+          pointerInside = true;
+        });
+        preview.addEventListener('pointerleave', () => {
+          pointerInside = false;
+          if (!hasFocusWithin()) closePreview();
+        });
+        floatingPreview = mountFloatingPreview({ anchor: card, preview, preferredWidth: 420 });
         document.addEventListener('keydown', closeOnEscape);
       })
       .catch(() => {
@@ -141,7 +129,7 @@ export function createCastCard(person, { loadPerson } = {}) {
     intentTimer = window.setTimeout(() => {
       intentTimer = null;
       if (pointerInside) openPreview();
-    }, 220);
+    }, PREVIEW_INTENT_DELAY);
   });
   card.addEventListener('pointerleave', () => {
     pointerInside = false;
@@ -149,7 +137,9 @@ export function createCastCard(person, { loadPerson } = {}) {
       window.clearTimeout(intentTimer);
       intentTimer = null;
     }
-    if (!hasFocusWithin()) closePreview();
+    window.setTimeout(() => {
+      if (!pointerInside && !hasFocusWithin()) closePreview();
+    }, 0);
   });
   card.addEventListener('focusin', () => {
     if (suppressRestoredFocusOpen) {

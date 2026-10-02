@@ -4,8 +4,21 @@ import { element, setImageSource } from '../dom.js';
 import { normalizeMovie } from '../normalizers.js';
 import { movieUrl } from '../url-state.js';
 
+const PREVIEW_OVERVIEW_LIMIT = 110;
+
 function metadataItem(label, value) {
   return element('div', {}, [element('dt', { text: label }), element('dd', { text: value })]);
+}
+
+function previewOverview(overview) {
+  const text = typeof overview === 'string' ? overview.trim() : '';
+  if (text.length <= PREVIEW_OVERVIEW_LIMIT) return text;
+
+  const excerpt = text
+    .slice(0, PREVIEW_OVERVIEW_LIMIT)
+    .replace(/\s+\S*$/, '')
+    .trimEnd();
+  return `${excerpt}…`;
 }
 
 function runtimeLabel(runtime) {
@@ -59,12 +72,17 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose 
   });
 
   preview.append(
-    image,
-    element('h4', { text: movie.title }),
-    element('p', { text: movie.overview }),
-    metadata,
-    element('a', { text: 'Details', attrs: { href: movieUrl(movie.id) } }),
-    save,
+    element('figure', { className: 'movie-preview__media' }, [image]),
+    element('div', { className: 'movie-preview__content' }, [
+      element('p', { className: 'movie-preview__eyebrow', text: 'Movie preview' }),
+      element('h4', { text: movie.title }),
+      metadata,
+      element('p', { className: 'movie-preview__overview', text: previewOverview(movie.overview) }),
+      element('div', { className: 'movie-preview__actions' }, [
+        element('a', { text: 'Details', attrs: { href: movieUrl(movie.id) } }),
+        save,
+      ]),
+    ]),
   );
   preview.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') onClose();

@@ -6,7 +6,6 @@ import { isCurrentNavigationRoute } from './nav-route.js';
 const ROUTES = [
   { id: 'home', label: 'Home', href: './index.html', icon: 'home' },
   { id: 'movies', label: 'Movies', href: './movie-list.html?genre=28&name=Action', icon: 'movie' },
-  { id: 'genres', label: 'Genres', href: '#movie-filters', icon: 'category', opensFilters: true },
   { id: 'saved', label: 'Saved', href: './movie-list.html?view=favorites', icon: 'bookmark' },
 ];
 
@@ -23,8 +22,7 @@ export class AppHeader extends HTMLElement {
     this.innerHTML = `
       <header class="header" data-header>
         <a href="./index.html" class="logo" aria-label="Movieverse home">
-          <img src="./assets/favicon_remove.svg" alt="">
-          <span>Movie<span>.verse</span></span>
+          <span>MOVIEVERSE</span>
         </a>
         <nav class="desktop-nav" data-desktop-nav aria-label="Primary navigation">${ROUTES.map(routeLink).join('')}</nav>
         <div class="search-box site-search" id="site-search" data-search-box data-open="false">
@@ -58,7 +56,7 @@ export class AppHeader extends HTMLElement {
       else this.openSearch();
     });
     this.querySelector('[data-search-close]').addEventListener('click', () => this.closeSearch());
-    this.querySelector('[data-filter-route]').addEventListener('click', (event) => {
+    this.querySelector('[data-filter-route]')?.addEventListener('click', (event) => {
       if (window.innerWidth >= 768) return;
       event.preventDefault();
       this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));

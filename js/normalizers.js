@@ -44,10 +44,10 @@ function popularity(value) {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
-function imageUrl(path, size = 'w500') {
+function imageUrl(path, size = 'w500', fallback = LOCAL_IMAGE_FALLBACK) {
   return typeof path === 'string' && /^\/[A-Za-z0-9._/-]+$/.test(path)
     ? `${TMDB_IMAGE_ORIGIN}/${size}${path}`
-    : LOCAL_IMAGE_FALLBACK;
+    : fallback;
 }
 
 function httpsUrl(value) {
@@ -66,6 +66,8 @@ function positiveId(value) {
 
 export function normalizeMovieSummary(movie = {}) {
   const release = dateFields(movie.release_date, 'Release date unavailable');
+  const posterUrl = imageUrl(movie.poster_path);
+  const backdropFallbackUrl = imageUrl(movie.poster_path, 'original');
   return {
     id: positiveId(movie.id),
     title: text(movie.title, 'Unknown title'),
@@ -74,8 +76,8 @@ export function normalizeMovieSummary(movie = {}) {
     releaseDate: release.date,
     releaseDateLabel: release.label,
     releaseYear: release.year,
-    posterUrl: imageUrl(movie.poster_path),
-    backdropUrl: imageUrl(movie.backdrop_path, 'original'),
+    posterUrl,
+    backdropUrl: imageUrl(movie.backdrop_path, 'original', backdropFallbackUrl),
     overview: text(movie.overview, 'Overview unavailable.'),
     genreIds: array(movie.genre_ids).map(positiveId).filter(Boolean),
   };

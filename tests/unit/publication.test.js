@@ -54,10 +54,11 @@ describe('publication documents', () => {
     const artwork = hero?.querySelector('.not-found-hero__art');
 
     expect(header).not.toBeNull();
+    expect(header.querySelector('.logo').textContent?.trim()).toBe('MOVIEVERSE');
+    expect(header.querySelector('.logo img')).toBeNull();
     expect(navLinks).toEqual([
       { text: 'Home', href: './index.html', ariaCurrent: null },
       { text: 'Movies', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
-      { text: 'Genres', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
       { text: 'Saved', href: './movie-list.html?view=favorites', ariaCurrent: null },
     ]);
     expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');

@@ -104,10 +104,6 @@ export class AppSidebar extends HTMLElement {
     navigation.append(
       element('footer', { className: 'sidebar-footer' }, [
         element('p', { className: 'copyright', text: `Copyright ${new Date().getFullYear()} | Fredy Quintero` }),
-        element('p', {
-          className: 'copyright',
-          text: 'This product uses the TMDb API but is not endorsed or certified by TMDB.',
-        }),
       ]),
     );
     navigation.classList.toggle('active', this.#menuOpen || (preserveOpen && wasActive));

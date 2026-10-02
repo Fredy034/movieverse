@@ -557,10 +557,35 @@ mobile-nav {
 }
 
 .rating {
+  display: inline-flex;
+  align-items: center;
   gap: 0.6rem;
 }
 
 .rating-star {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  font-size: 2.4rem;
+  line-height: 1;
   color: var(--rating-color);
   font-variation-settings: 'FILL' 0;
+}
+
+.rating-star.material-icon-fallback {
+  font-family: var(--ff-poppins);
+  font-size: 0 !important;
+}
+
+.rating-star.material-icon-fallback::before {
+  content: '★';
+  font-size: 2.4rem;
+  line-height: 1;
+}
+
+.rating-value {
+  line-height: 1;
 }

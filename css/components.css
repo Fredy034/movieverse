@@ -179,24 +179,17 @@
 
 .slider-list {
   margin-inline: -2rem;
-  overflow-x: overlay;
+  overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-inline: contain;
   padding-block-end: 1.6rem;
   margin-block-end: 1.6rem;
   scroll-snap-align: start;
-  scrollbar-width: thin;
+  scrollbar-width: none;
 }
 
-.slider-list::-webkit-scrollbar-thumb {
-  background: transparent;
-}
-
-.slider-list:is(:hover, :focus-within)::-webkit-scrollbar-thumb {
-  background: var(--banner-background);
-}
-
-.slider-list::-webkit-scrollbar-button {
-  width: 2rem;
+.slider-list::-webkit-scrollbar {
+  display: none;
 }
 
 .slider-list .slider-inner {
@@ -224,6 +217,7 @@
 }
 
 .video-card {
+  position: relative;
   background-image: url('../assets/video-bg-icon.png');
   aspect-ratio: 16 / 9;
   flex-shrink: 0;
@@ -232,7 +226,24 @@
 }
 
 .slider-list .video-card {
-  flex-basis: min(50rem, calc(100vw - 4rem));
+  flex-basis: clamp(17rem, 17vw, 22rem);
+}
+
+.video-card__play {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  display: grid;
+  place-items: center;
+  inline-size: 6.4rem;
+  block-size: 4.6rem;
+  padding-inline-start: 0.25rem;
+  border-radius: 1.2rem;
+  background: var(--mv-accent);
+  color: #fff;
+  font-size: 2.2rem;
+  line-height: 1;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .container::after,
@@ -263,6 +274,7 @@
 .movie-card {
   position: relative;
   min-width: 20rem;
+  block-size: 39rem;
   opacity: 0;
   animation: fade-in 500ms var(--transition-timing-function) forwards;
   transform: translateY(3rem);
@@ -289,6 +301,15 @@
   text-overflow: ellipsis;
   overflow: hidden;
   margin-block: 0.8rem 0.4rem;
+  min-block-size: 2.4rem;
+}
+
+.movie-card[data-variant='landscape'] {
+  block-size: 25rem;
+}
+
+.movie-card[data-variant='result'] {
+  block-size: auto;
 }
 
 .movie-card .meta-list {
@@ -332,26 +353,122 @@
 }
 
 .movie-preview {
-  position: absolute;
+  position: fixed;
   z-index: 30;
-  inset: 50% auto auto 50%;
+  inset: auto;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.15fr) minmax(24rem, 0.85fr);
   inline-size: min(42rem, 88vw);
-  max-block-size: calc(100vh - 2rem);
-  overflow-y: auto;
+  block-size: min(38rem, calc(100dvh - 3.2rem));
+  overflow: hidden;
   background: var(--mv-surface-raised);
+  border: 1px solid var(--mv-line);
   border-radius: var(--mv-radius-md);
   box-shadow: 0 2.4rem 6rem rgb(0 0 0 / 55%);
-  transform: translate(-50%, calc(-50% + var(--movie-preview-shift-y, 0px)));
+  pointer-events: auto;
 }
 
-.movie-card[data-edge='start'] .movie-preview {
-  inset-inline-start: 0;
-  transform: translateY(calc(-50% + var(--movie-preview-shift-y, 0px)));
+.movie-preview__media {
+  min-block-size: 0;
+  overflow: hidden;
+  background: var(--mv-surface) url('../assets/poster-bg-icon.png') center / 5rem no-repeat;
 }
 
-.movie-card[data-edge='end'] .movie-preview {
-  inset-inline: auto 0;
-  transform: translateY(calc(-50% + var(--movie-preview-shift-y, 0px)));
+.movie-preview__media img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+.movie-preview__content {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(0, 1fr) auto;
+  align-content: stretch;
+  min-block-size: 0;
+  gap: 1.2rem;
+  padding: 2.4rem;
+  overflow: hidden;
+}
+
+.movie-preview__eyebrow {
+  color: var(--mv-accent);
+  font-size: 1.2rem;
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.movie-preview__content h4 {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  font-size: 2.4rem;
+  line-height: 1.15;
+}
+.movie-preview__overview {
+  display: -webkit-box;
+  min-block-size: 0;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  line-clamp: 4;
+  margin: 0;
+  color: var(--mv-muted);
+  font-size: 1.4rem;
+}
+.movie-preview__meta {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-block-size: 0;
+  gap: 0.6rem 1.2rem;
+  overflow: hidden;
+}
+.movie-preview__meta div {
+  display: flex;
+  min-inline-size: 0;
+  gap: 0.4rem;
+}
+.movie-preview__meta div:last-child {
+  grid-column: 1 / -1;
+}
+.movie-preview__meta dt {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+.movie-preview__meta dd {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  color: var(--mv-muted);
+  font-size: 1.3rem;
+}
+.movie-preview__actions {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.movie-preview__actions a,
+.movie-preview__actions button {
+  min-block-size: 4.4rem;
+  padding: 1rem 1.6rem;
+  border-radius: var(--mv-radius-sm);
+  font-weight: var(--weight-bold);
+}
+.movie-preview__actions a {
+  background: var(--mv-accent);
+  color: #fff;
+}
+.movie-preview__actions button {
+  border: 1px solid var(--mv-line);
 }
 
 .cast-card {
@@ -386,29 +503,26 @@
 }
 
 .cast-preview {
-  position: absolute;
+  position: fixed;
   z-index: 30;
-  inset: 50% auto auto 50%;
+  inset: auto;
   display: grid;
   grid-template-columns: 11rem minmax(0, 1fr);
   inline-size: min(42rem, 88vw);
-  max-block-size: calc(100vh - 2rem);
-  overflow-y: auto;
+  max-block-size: calc(100dvh - 3.2rem);
+  overflow: auto;
   border: 1px solid var(--mv-line);
   border-radius: var(--mv-radius-md);
   background: var(--mv-surface-raised);
   box-shadow: 0 2.4rem 6rem rgb(0 0 0 / 55%);
-  transform: translate(-50%, calc(-50% + var(--cast-preview-shift-y, 0px)));
+  pointer-events: auto;
 }
 
-.cast-card[data-edge='start'] .cast-preview {
-  inset-inline-start: 0;
-  transform: translateY(calc(-50% + var(--cast-preview-shift-y, 0px)));
-}
-
-.cast-card[data-edge='end'] .cast-preview {
-  inset-inline: auto 0;
-  transform: translateY(calc(-50% + var(--cast-preview-shift-y, 0px)));
+.floating-preview-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  pointer-events: none;
 }
 
 .cast-preview > img {
@@ -500,6 +614,8 @@
 }
 
 .filter-control :is(select, input) {
+  inline-size: 16rem;
+  inline-size: 16rem;
   min-block-size: 4.4rem;
   margin: 0;
   padding: 0.8rem 1rem;

@@ -28,6 +28,8 @@ describe('movie card', () => {
     expect(details.textContent).toContain(movie.title);
     expect(favorite.getAttribute('aria-label')).toBe(`Add ${movie.title} to favorites`);
     expect(favorite.getAttribute('aria-pressed')).toBe('false');
+    expect(favorite.querySelector('.bookmark-add').textContent).toBe('bookmark_add');
+    expect(favorite.querySelector('.bookmark').textContent).toBe('bookmark');
   });
 
   it('renders untrusted titles as inert text', () => {
@@ -93,7 +95,7 @@ describe('movie card', () => {
     await Promise.resolve();
     await Promise.resolve();
 
-    const preview = landscape.querySelector('[data-movie-preview]');
+    const preview = document.querySelector('[data-movie-preview]');
     expect(loadPreview).toHaveBeenCalledWith(335977);
     expect(preview.querySelector('button').textContent).toBe('Save');
     expect(preview.querySelector('a').textContent).toBe('View movie');

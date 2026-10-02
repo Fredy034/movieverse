@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 
 import '../../js/components/register.js';
 
@@ -12,10 +12,12 @@ describe('app header', () => {
     const header = document.createElement('app-header');
     document.body.append(header);
 
+    expect(header.querySelector('.logo').textContent.trim()).toBe('MOVIEVERSE');
+    expect(header.querySelector('.logo img')).toBeNull();
+
     expect([...header.querySelectorAll('[data-desktop-nav] a')].map((link) => link.textContent.trim())).toEqual([
       'Home',
       'Movies',
-      'Genres',
       'Saved',
     ]);
     expect(header.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
@@ -40,15 +42,11 @@ describe('app header', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
-  it('keeps the desktop Genres route as a normal filter anchor', () => {
+  it('keeps the desktop header free of a non-functional Genres route', () => {
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1024 });
     const header = document.createElement('app-header');
-    const onMenuToggle = vi.fn();
-    header.addEventListener('movieverse:menu-toggle', onMenuToggle);
     document.body.append(header);
 
-    header.querySelector('[data-filter-route]').click();
-
-    expect(onMenuToggle).not.toHaveBeenCalled();
+    expect(header.querySelector('[data-filter-route]')).toBeNull();
   });
 });

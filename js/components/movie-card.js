@@ -3,7 +3,10 @@
 import { element, setImageSource } from '../dom.js';
 import { createRating } from './rating.js';
 import { createMoviePreview } from './movie-preview.js';
+import { mountFloatingPreview } from './floating-preview.js';
 import { movieUrl } from '../url-state.js';
+
+export const PREVIEW_INTENT_DELAY = 1200;
 
 function favoriteLabel(movie, favorite) {
   return `${favorite ? 'Remove' : 'Add'} ${movie.title} ${favorite ? 'from' : 'to'} favorites`;
@@ -133,36 +136,14 @@ export function createMovieCard(
   if (!loadPreview) return card;
 
   let preview = null;
+  let floatingPreview = null;
   let intentTimer = null;
   let loading = false;
   let pointerInside = false;
   let suppressRestoredFocusOpen = false;
 
-  function setPreviewEdge() {
-    const rect = card.getBoundingClientRect();
-    const viewportWidth = window.innerWidth || document.documentElement.clientWidth;
-    const previewWidth = Math.min(672, viewportWidth * 0.88);
-    const center = rect.left + rect.width / 2;
-    card.dataset.edge =
-      center - previewWidth / 2 < 0 ? 'start' : center + previewWidth / 2 > viewportWidth ? 'end' : 'center';
-  }
-
-  function clampPreviewVertically() {
-    const gutter = 16;
-    const rect = preview.getBoundingClientRect();
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-    const shift =
-      rect.top < gutter
-        ? gutter - rect.top
-        : rect.bottom > viewportHeight - gutter
-          ? viewportHeight - gutter - rect.bottom
-          : 0;
-    card.dataset.edgeBlock = shift > 0 ? 'top' : shift < 0 ? 'bottom' : 'center';
-    preview.style.setProperty('--movie-preview-shift-y', `${shift}px`);
-  }
-
   function hasFocusWithin() {
-    return card.contains(document.activeElement);
+    return card.contains(document.activeElement) || floatingPreview?.contains(document.activeElement);
   }
 
   function closePreview({ restoreFocus = false } = {}) {
@@ -170,7 +151,8 @@ export function createMovieCard(
       window.clearTimeout(intentTimer);
       intentTimer = null;
     }
-    preview?.remove();
+    floatingPreview?.close();
+    floatingPreview = null;
     preview = null;
     document.removeEventListener('keydown', closeOnEscape);
     if (restoreFocus && document.activeElement !== details) {
@@ -188,7 +170,6 @@ export function createMovieCard(
   function openPreview() {
     if (preview || loading) return;
     loading = true;
-    setPreviewEdge();
     Promise.resolve(loadPreview(movie.id))
       .then((fullMovie) => {
         loading = false;
@@ -199,8 +180,14 @@ export function createMovieCard(
           onClose: () => closePreview({ restoreFocus: true }),
         });
         if (landscapeVariant) preview.querySelector('a').textContent = 'View movie';
-        card.append(preview);
-        clampPreviewVertically();
+        preview.addEventListener('pointerenter', () => {
+          pointerInside = true;
+        });
+        preview.addEventListener('pointerleave', () => {
+          pointerInside = false;
+          if (!hasFocusWithin()) closePreview();
+        });
+        floatingPreview = mountFloatingPreview({ anchor: card, preview, preferredWidth: 672 });
         document.addEventListener('keydown', closeOnEscape);
       })
       .catch(() => {
@@ -218,7 +205,7 @@ export function createMovieCard(
     intentTimer = window.setTimeout(() => {
       intentTimer = null;
       if (pointerInside) openPreview();
-    }, 220);
+    }, PREVIEW_INTENT_DELAY);
   });
   card.addEventListener('pointerleave', () => {
     pointerInside = false;
@@ -226,7 +213,9 @@ export function createMovieCard(
       window.clearTimeout(intentTimer);
       intentTimer = null;
     }
-    if (!hasFocusWithin()) closePreview();
+    window.setTimeout(() => {
+      if (!pointerInside && !hasFocusWithin()) closePreview();
+    }, 0);
   });
   card.addEventListener('focusin', () => {
     if (suppressRestoredFocusOpen) {

@@ -119,26 +119,35 @@ export async function renderActorDetail(runtime) {
     ]);
     if (!actor.cast.length) credits.append(renderEmpty('No acting credits available.'));
     else {
-      for (const [year, yearCredits] of groupedCredits(actor.cast)) {
+      const groups = groupedCredits(actor.cast);
+      const columns = [
+        element('div', { className: 'credits-timeline__column' }),
+        element('div', { className: 'credits-timeline__column' }),
+      ];
+      const splitAt = Math.ceil(groups.length / 2);
+      for (const [groupIndex, [year, yearCredits]] of groups.entries()) {
         const entries = element('div', { className: 'credits-timeline__entries' });
         for (const credit of yearCredits) {
-          const entry = element('p', { className: 'credit-entry' }, [
+          const entry = element('div', { className: 'credit-entry' }, [
+            element('span', { className: 'credit-entry__marker', attrs: { 'aria-hidden': 'true' } }),
+            element('time', { className: 'credit-entry__date', text: year, attrs: { datetime: year } }),
             element('a', { className: 'movie-title', text: credit.title, attrs: { href: movieUrl(credit.id) } }),
           ]);
           if (credit.character)
             entry.append(
-              document.createTextNode(' as '),
+              element('span', { className: 'credit-entry__as', text: 'As' }),
               element('span', { className: 'character', text: credit.character }),
             );
           entries.append(entry);
         }
-        credits.append(
+        columns[groupIndex < splitAt ? 0 : 1].append(
           element('section', { className: 'credits-timeline__group', attrs: { 'data-year': year } }, [
             element('h3', { className: 'credits-timeline__year', text: year }),
             entries,
           ]),
         );
       }
+      credits.append(element('div', { className: 'credits-timeline__columns' }, columns));
     }
 
     runtime.content.append(profile);

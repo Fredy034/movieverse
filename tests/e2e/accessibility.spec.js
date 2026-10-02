@@ -10,7 +10,7 @@ test.beforeEach(async ({ page }) => {
 
 test('skip link, menu, search, and theme are keyboard operable', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Genres', 'Saved']);
+  await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Saved']);
   await expect(page.locator('.mobile-nav a[aria-current="page"]')).toHaveCSS('color', 'rgb(229, 9, 50)');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();

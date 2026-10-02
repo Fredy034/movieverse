@@ -77,6 +77,31 @@ describe('movie detail page', () => {
     expect(page.content.querySelector('a[href="./movie-list.html?query=space+opera"]')).not.toBeNull();
   });
 
+  it('keeps keywords below production facts and out of the discovery columns', async () => {
+    const page = runtime('https://movieverse.test/detail.html?id=1', {
+      getMovie: async () => ({
+        id: 1,
+        title: 'Movie',
+        production_companies: [{ id: 9, name: 'Studio' }],
+        keywords: { keywords: [{ name: 'space opera' }] },
+      }),
+      getSimilarMovies: async () => ({ results: [] }),
+      getGenres: async () => ({ genres: [] }),
+    });
+
+    await renderMovieDetail(page);
+
+    const facts = page.content.querySelector('.facts-list');
+    const production = [...facts.querySelectorAll('.facts-list__item')].find((item) =>
+      item.querySelector('dt').textContent.includes('Production'),
+    );
+    const keywords = facts.querySelector('.keywords-section');
+    expect(keywords).not.toBeNull();
+    expect(production.compareDocumentPosition(keywords) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
+    expect(page.content.querySelector('.movie-detail__discovery .keywords-section')).toBeNull();
+    expect(page.content.querySelectorAll('.movie-detail__discovery > section')).toHaveLength(2);
+  });
+
   it('renders social destinations as accessible Font Awesome icons', async () => {
     const page = runtime('https://movieverse.test/detail.html?id=1', {
       getMovie: async () => ({
@@ -94,6 +119,8 @@ describe('movie detail page', () => {
     expect(page.content.querySelector('a[aria-label="Instagram"] i.fa-instagram')).not.toBeNull();
     expect(page.content.querySelector('a[aria-label="Official website"] i.fa-link')).not.toBeNull();
     expect(page.content.querySelector('a[aria-label="IMDb"] i.fa-imdb')).not.toBeNull();
+    expect(page.content.querySelector('.movie-hero__actions .social-links')).toBeNull();
+    expect(page.content.querySelector('.movie-hero__share > span').textContent).toBe('Share');
   });
 
   it('renders the cinematic hero, separated facts, and safe trailer actions', async () => {
@@ -124,6 +151,12 @@ describe('movie detail page', () => {
           results: [
             { site: 'YouTube', type: 'Trailer', key: 'safe-key', name: 'Official trailer' },
             { site: 'Vimeo', type: 'Trailer', key: 'unsafe-key', name: 'Other trailer' },
+            ...Array.from({ length: 8 }, (_, index) => ({
+              site: 'YouTube',
+              type: 'Clip',
+              key: `clip-${index}`,
+              name: `Clip ${index}`,
+            })),
           ],
         },
       }),
@@ -147,9 +180,13 @@ describe('movie detail page', () => {
     expect(page.content.querySelector('.movie-hero a').getAttribute('href')).toBe(
       'https://www.youtube.com/watch?v=safe-key',
     );
-    expect(page.content.querySelectorAll('iframe')).toHaveLength(1);
+    expect(page.content.querySelector('.movie-hero__trailer .fa-play')).not.toBeNull();
+    expect(page.content.querySelectorAll('iframe')).toHaveLength(6);
+    expect(page.content.querySelectorAll('.video-card__play')).toHaveLength(6);
     expect(page.content.querySelector('iframe').getAttribute('src')).toBe(
       'https://www.youtube-nocookie.com/embed/safe-key?rel=0',
     );
+    expect(page.content.querySelector('.movie-hero__actions .bookmark-add').textContent).toBe('bookmark_add');
+    expect(page.content.querySelector('.movie-hero__actions .bookmark').textContent).toBe('bookmark');
   });
 });

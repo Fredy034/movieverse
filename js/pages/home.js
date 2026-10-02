@@ -151,7 +151,10 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
 }
 
 function createGenreLinks(genres) {
-  const links = element('nav', { className: 'genre-links', attrs: { 'aria-label': 'Browse by genre' } });
+  const links = element('nav', {
+    className: 'genre-links',
+    attrs: { id: 'browse-genres', 'aria-label': 'Browse by genre', tabindex: '0' },
+  });
   for (const genre of genres)
     links.append(element('a', { attrs: { href: genreUrl(genre.id, genre.name) }, text: genre.name }));
   return links;
@@ -186,8 +189,8 @@ export async function renderHome(runtime) {
 
     COLLECTIONS.forEach(([, title], index) => {
       runtime.content.append(createCollection(title, collections[index], runtime));
-      if (index === 0) runtime.content.append(createGenreLinks(genres));
     });
+    if (genres.length) runtime.content.append(createGenreLinks(genres));
   } catch {
     clear(runtime.content).append(
       renderError({ message: 'Movies could not be loaded.', onRetry: () => renderHome(runtime) }),

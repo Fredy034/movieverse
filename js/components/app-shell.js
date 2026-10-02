@@ -23,7 +23,13 @@ export class AppShell extends HTMLElement {
     const main = element('main');
     main.append(sidebar, overlay, ...pageContent);
     const mobile = document.createElement('mobile-nav');
-    this.append(skip, header, mobile, main);
+    const footer = element('footer', { className: 'site-footer' }, [
+      element('p', {
+        text: 'This product uses the TMDb API but is not endorsed or certified by TMDb.',
+      }),
+      element('p', { text: `© ${new Date().getFullYear()} MovieVerse` }),
+    ]);
+    this.append(skip, header, mobile, main, footer);
 
     this.openMenu = false;
     this.addEventListener('movieverse:menu-toggle', () => this.setMenu(!this.openMenu));

@@ -42,7 +42,12 @@ export const movie = {
     ],
   },
   releases: { countries: [{ iso_3166_1: 'US', certification: 'PG-13' }] },
-  external_ids: { imdb_id: 'tt0000001', instagram_id: 'testmovie' },
+  external_ids: {
+    facebook_id: 'testmovie',
+    twitter_id: 'testmovie',
+    imdb_id: 'tt0000001',
+    instagram_id: 'testmovie',
+  },
   homepage: 'https://example.com/test-movie',
 };
 
@@ -141,7 +146,10 @@ export async function mockTmdb(page, options = {}) {
   }
 
   await page.route('https://www.youtube-nocookie.com/**', async (route) => {
-    await route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>Mock video</title>' });
+    await route.fulfill({
+      contentType: 'text/html',
+      body: '<!doctype html><style>html,body{margin:0;background:#151518}</style><title>Mock video</title>',
+    });
   });
 
   await page.route('https://image.tmdb.org/**', async (route) => {

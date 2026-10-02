@@ -10,6 +10,10 @@ import { normalizeMovie } from '../normalizers.js';
 import { readMovieId, searchUrl } from '../url-state.js';
 import { beginPage, connectShell, createPageRuntime, endPage, renderMovieGrid } from './page-runtime.js';
 
+const MAX_TRAILER_CARDS = 6;
+const MAX_KEYWORD_CHIPS = 12;
+const MAX_RECOMMENDATION_CARDS = 8;
+
 export async function renderMovieDetail(runtime) {
   const id = readMovieId(runtime.url);
   if (!id) {
@@ -28,7 +32,7 @@ export async function renderMovieDetail(runtime) {
 
     section.append(
       movieHero({
-        backdrop: movie.backdropUrl,
+        backdrop: movie.backdropUrl || movie.posterUrl,
         poster: movie.posterUrl,
         title: movie.title,
         meta: heroMetadata(movie),
@@ -42,6 +46,7 @@ export async function renderMovieDetail(runtime) {
       movieFactsSurface({
         cast: movie.cast.slice(0, 10),
         loadPerson: createPersonPreviewLoader(runtime.client),
+        keywords: movie.keywords,
         details: [
           ['Director', movie.directors.join(', ') || 'Unavailable'],
           ['Writers', movie.writers.join(', ') || 'Unavailable'],
@@ -52,9 +57,10 @@ export async function renderMovieDetail(runtime) {
           ['Production', movie.productionCompanies.join(', ') || 'Unavailable'],
         ],
       }),
-      trailersSection(videos),
-      keywordsSection(movie.keywords),
-      recommendationsSection(similar, runtime),
+      element('div', { className: 'movie-detail__discovery' }, [
+        trailersSection(videos),
+        recommendationsSection(similar, runtime),
+      ]),
     );
 
     clear(runtime.content).append(section);
@@ -86,7 +92,7 @@ function movieHero({
   socialLinks,
 }) {
   const backdropImage = element('div', { className: 'backdrop-image', attrs: { 'aria-hidden': 'true' } });
-  backdropImage.style.backgroundImage = `url("${backdrop}")`;
+  backdropImage.style.backgroundImage = `url("${backdrop}"), url("${poster}")`;
   const posterImage = element('img', { className: 'img-cover', attrs: { alt: `Poster for ${title}` } });
   setImageSource(posterImage, poster, './assets/poster-bg-icon.png');
   const content = element('div', { className: 'movie-hero__content' }, [
@@ -107,8 +113,11 @@ function movieHero({
   const actions = element('div', { className: 'movie-hero__actions' });
   if (trailerAction) actions.append(trailerAction);
   actions.append(saveButton);
-  if (socialLinks.childElementCount) actions.append(socialLinks);
   content.append(actions);
+  if (socialLinks.childElementCount)
+    content.append(
+      element('div', { className: 'movie-hero__share' }, [element('span', { text: 'Share' }), socialLinks]),
+    );
 
   return element('section', { className: 'movie-hero', attrs: { 'aria-labelledby': 'movie-title' } }, [
     backdropImage,
@@ -129,7 +138,7 @@ function heroMetadata(movie) {
   ]);
 }
 
-function movieFactsSurface({ cast, details, loadPerson }) {
+function movieFactsSurface({ cast, details, loadPerson, keywords }) {
   const castSection = element('section', { className: 'cast-section', attrs: { 'aria-labelledby': 'cast-title' } }, [
     element('h2', { className: 'title-large', text: 'Cast', attrs: { id: 'cast-title' } }),
   ]);
@@ -148,6 +157,7 @@ function movieFactsSurface({ cast, details, loadPerson }) {
       ]),
     );
   }
+  facts.append(element('div', { className: 'facts-list__keywords' }, [keywordsSection(keywords)]));
   return element('section', { className: 'movie-facts-surface' }, [castSection, facts]);
 }
 
@@ -172,7 +182,12 @@ function trailersSection(videos) {
         src: `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.key)}?rel=0`,
       },
     });
-    videoSlider.append(element('div', { className: 'video-card' }, [frame]));
+    videoSlider.append(
+      element('div', { className: 'video-card' }, [
+        frame,
+        element('span', { className: 'video-card__play', text: '▶', attrs: { 'aria-hidden': 'true' } }),
+      ]),
+    );
   }
   section.append(element('div', { className: 'slider-list' }, [videoSlider]));
   return section;
@@ -185,11 +200,19 @@ function keywordsSection(keywords) {
     [element('h2', { className: 'title-large', text: 'Keywords', attrs: { id: 'keywords-title' } })],
   );
   const list = element('ul', { className: 'keywords' });
-  for (const keyword of keywords) {
+  const visibleKeywords = keywords.slice(0, MAX_KEYWORD_CHIPS);
+  for (const keyword of visibleKeywords) {
     if (keyword?.name)
       list.append(element('li', {}, [element('a', { text: keyword.name, attrs: { href: searchUrl(keyword.name) } })]));
   }
   section.append(list.childElementCount ? list : renderEmpty('No keywords available.'));
+  if (keywords.length > visibleKeywords.length)
+    section.append(
+      element('p', {
+        className: 'keywords__more',
+        text: `+${keywords.length - visibleKeywords.length} more keywords`,
+      }),
+    );
   return section;
 }
 
@@ -201,7 +224,9 @@ function recommendationsSection(similar, runtime) {
   section.append(
     element('h2', { className: 'title-large', text: 'You may also like', attrs: { id: 'recommendations-title' } }),
   );
-  const grid = renderMovieGrid(similar, runtime, 'slider-inner');
+  const grid = renderMovieGrid(similar, runtime, 'slider-inner', {
+    transformMovies: (movies) => movies.slice(0, MAX_RECOMMENDATION_CARDS),
+  });
   if (!grid.childElementCount) section.append(renderEmpty('No similar movies available.'));
   else {
     grid.setAttribute('aria-label', 'Similar movies');
@@ -211,25 +236,33 @@ function recommendationsSection(similar, runtime) {
 }
 
 function createTrailerAction(video) {
-  return element('a', {
-    className: 'btn btn-primary movie-hero__trailer',
-    text: 'Watch trailer',
-    attrs: {
-      href: `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`,
-      target: '_blank',
-      rel: 'noopener noreferrer',
+  return element(
+    'a',
+    {
+      className: 'btn btn-primary movie-hero__trailer',
+      attrs: {
+        href: `https://www.youtube.com/watch?v=${encodeURIComponent(video.key)}`,
+        target: '_blank',
+        rel: 'noopener noreferrer',
+      },
     },
-  });
+    [
+      element('i', { className: 'fa-solid fa-play', text: '▶', attrs: { 'aria-hidden': 'true' } }),
+      element('span', { text: 'Watch trailer' }),
+    ],
+  );
 }
 
 function safeYouTubeVideos(videos) {
-  return videos.filter(
-    (video) =>
-      video?.site === 'YouTube' &&
-      ['Trailer', 'Teaser'].includes(video.type) &&
-      typeof video.key === 'string' &&
-      video.key.trim(),
-  );
+  return videos
+    .filter(
+      (video) =>
+        video?.site === 'YouTube' &&
+        ['Trailer', 'Teaser', 'Clip'].includes(video.type) &&
+        typeof video.key === 'string' &&
+        video.key.trim(),
+    )
+    .slice(0, MAX_TRAILER_CARDS);
 }
 
 function createSaveButton(movie, runtime) {
@@ -315,7 +348,7 @@ function createSocialLinks(movie) {
     ],
   ];
   for (const [label, url] of values) {
-    const link = createSocialIconLink(label, url, { separated: ['Official website', 'IMDb'].includes(label) });
+    const link = createSocialIconLink(label, url);
     if (link) links.append(link);
   }
   return links;

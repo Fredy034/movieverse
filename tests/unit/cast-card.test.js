@@ -39,7 +39,7 @@ describe('cast card', () => {
     origin.focus();
     await vi.runAllTimersAsync();
 
-    const preview = card.querySelector('[data-person-preview]');
+    const preview = document.querySelector('[data-person-preview]');
     expect(client.getPerson).toHaveBeenCalledTimes(1);
     expect(preview).not.toBeNull();
     expect(preview.textContent).toContain('Test Actor');
@@ -51,7 +51,7 @@ describe('cast card', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     await vi.runAllTimersAsync();
 
-    expect(card.querySelector('[data-person-preview]')).toBeNull();
+    expect(document.querySelector('[data-person-preview]')).toBeNull();
     expect(document.activeElement).toBe(origin);
 
     origin.blur();
@@ -71,7 +71,7 @@ describe('cast card', () => {
     document.body.append(card);
 
     card.dispatchEvent(new Event('pointerenter'));
-    await vi.advanceTimersByTimeAsync(219);
+    await vi.advanceTimersByTimeAsync(1199);
     expect(loadPerson).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(1);
     expect(loadPerson).toHaveBeenCalledTimes(1);

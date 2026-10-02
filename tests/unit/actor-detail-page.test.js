@@ -75,7 +75,9 @@ describe('actor detail page', () => {
     const groups = [...page.content.querySelectorAll('.credits-timeline [data-year]')];
     expect(groups.map((group) => group.dataset.year)).toEqual(['Soon', '2026', '2024']);
     expect(groups[1].querySelector('.movie-title').getAttribute('href')).toBe('./detail.html?id=3');
-    expect(groups[1].querySelector('.credit-entry').textContent).toContain('as New role');
+    expect(groups[1].querySelector('.credit-entry').textContent).toContain('AsNew role');
+    expect(groups[1].querySelector('time').getAttribute('datetime')).toBe('2026');
+    expect(groups[1].querySelector('.credit-entry__marker')).not.toBeNull();
     expect(page.content.querySelector('.credits-timeline h2').textContent).toBe('Acting Credits');
   });
 
@@ -146,5 +148,27 @@ describe('actor detail page', () => {
     expect(disclosure.getAttribute('aria-expanded')).toBe('true');
     expect(biography.dataset.collapsed).toBe('false');
     expect(biography.textContent).toContain('Second paragraph.');
+  });
+
+  it('keeps the profile panes addressable while the biography owns its scroll region', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        biography: 'First paragraph.',
+        movie_credits: { cast: [{ id: 1, title: 'Known Movie', release_date: '2026-01-01' }] },
+      }),
+      getGenres: async () => ({ genres: [] }),
+    });
+
+    await renderActorDetail(page);
+
+    expect(page.content.querySelector('.actor-profile > .actor-portrait')).not.toBeNull();
+    expect(page.content.querySelector('.actor-profile > .personal-details')).not.toBeNull();
+    expect(page.content.querySelector('.actor-profile .biography-copy')).not.toBeNull();
+    expect(page.content.querySelector('.known-for-section')).not.toBeNull();
+    expect(
+      page.content.querySelector('.known-for-section').previousElementSibling.classList.contains('actor-profile'),
+    ).toBe(true);
   });
 });

@@ -27,6 +27,9 @@ describe('shared application shell', () => {
     expect(shell.querySelector('nav[aria-label="Mobile navigation"]')).not.toBeNull();
     expect(shell.querySelector('#main-content').textContent).toBe('Page content');
     expect(shell.textContent).toContain(String(new Date().getFullYear()));
+    expect(shell.querySelector('.site-footer').textContent).toContain(
+      'This product uses the TMDb API but is not endorsed or certified by TMDb.',
+    );
   });
 
   it('submits trimmed search text in a composed event', () => {
@@ -170,8 +173,6 @@ describe('shared application shell', () => {
     expect(
       shell.querySelector('mobile-nav a[href="./movie-list.html?genre=28&name=Action"]').getAttribute('aria-current'),
     ).toBe('page');
-    expect(shell.querySelector('[data-desktop-nav] a[href="#movie-filters"]').hasAttribute('aria-current')).toBe(false);
-    expect(shell.querySelector('mobile-nav a[href="#movie-filters"]').hasAttribute('aria-current')).toBe(false);
   });
 
   it('marks Saved current when favorites retains filters', () => {
@@ -197,10 +198,10 @@ describe('shared application shell', () => {
     expect(shell.querySelector('mobile-nav a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
   });
 
-  it('opens filters from the mobile Genres route', () => {
+  it('keeps filters available from the mobile menu button', () => {
     const shell = mountShell('/');
 
-    shell.querySelector('mobile-nav a[href="#movie-filters"]').click();
+    shell.querySelector('[data-menu-button]').click();
 
     expect(shell.querySelector('[data-menu-button]').getAttribute('aria-expanded')).toBe('true');
     expect(shell.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);

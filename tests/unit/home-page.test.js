@@ -56,6 +56,8 @@ describe('home page', () => {
       'Top rated movies',
     ]);
     expect(page.content.querySelector('.genre-links a').textContent).toBe('Action');
+    expect(page.content.querySelector('.genre-links').id).toBe('browse-genres');
+    expect(page.content.lastElementChild).toBe(page.content.querySelector('.genre-links'));
     expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
     expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4);
   });

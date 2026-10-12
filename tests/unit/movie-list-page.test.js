@@ -120,7 +120,7 @@ describe('movie list page', () => {
     expect(row.dataset.variant).toBe('result');
     expect(row.querySelector('figure').classList.contains('result-card__media')).toBe(true);
     expect(row.textContent).toContain('<Alien>');
-    expect(row.textContent).toContain('Runtime unavailable');
+    expect(row.textContent).toContain('1h 57min');
     expect(row.textContent).toContain('8.1');
     expect(row.textContent).toContain('Science Fiction');
     expect(row.textContent).toContain('A controlled synopsis.');
@@ -378,7 +378,7 @@ describe('movie list page', () => {
     await renderMovieList(page);
 
     const row = page.content.querySelector('[data-result-row]');
-    expect(row.textContent).toContain('1h 57m');
+    expect(row.textContent).toContain('1h 57min');
     expect(row.textContent).toContain('Science Fiction');
   });
 

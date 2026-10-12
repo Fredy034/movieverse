@@ -66,7 +66,7 @@ describe('movie preview', () => {
     expect(preview.querySelector('.movie-preview__content')).not.toBeNull();
     expect(preview.querySelector('.movie-preview__actions')).not.toBeNull();
     expect(preview.textContent).toContain('Release year2026');
-    expect(preview.textContent).toContain('Runtime121 min');
+    expect(preview.textContent).toContain('Runtime2h 1min');
     expect(preview.textContent).toContain('Rating8.4');
     expect(preview.textContent).toContain('GenresScience Fiction, Adventure');
     expect(fallback.textContent).toContain('Release yearUnknown year');

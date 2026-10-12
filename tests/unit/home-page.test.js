@@ -21,7 +21,7 @@ function runtime(client) {
     storage: localStorage,
     navigate: vi.fn(),
     loadGenres: vi.fn(),
-    loadMoviePreview: async () => movie,
+    loadMoviePreview: vi.fn(async (id) => ({ ...movie, id, runtime: 97 })),
   };
 }
 
@@ -48,7 +48,7 @@ describe('home page', () => {
     expect(page.content.querySelector('.featured-carousel')?.getAttribute('aria-roledescription')).toBe('carousel');
     expect(page.content.querySelectorAll('[data-carousel-dot]')).toHaveLength(3);
     expect(page.content.querySelector('[data-carousel-count]').textContent).toBe('1 / 3');
-    expect(page.content.querySelector('.featured-meta').textContent).toContain('Runtime unavailable');
+    await vi.waitFor(() => expect(page.content.querySelector('.featured-meta').textContent).toContain('1h 37min'));
     expect([...page.content.querySelectorAll('.movie-list h2')].map((node) => node.textContent)).toEqual([
       'Trending now',
       'Popular movies',
@@ -60,6 +60,7 @@ describe('home page', () => {
     expect(page.content.lastElementChild).toBe(page.content.querySelector('.genre-links'));
     expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
     expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4);
+    expect(page.loadMoviePreview).toHaveBeenCalledWith(1);
   });
 
   it('keeps slide visibility, controls, count, and save state in sync', async () => {

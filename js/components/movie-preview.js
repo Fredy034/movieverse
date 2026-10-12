@@ -1,6 +1,7 @@
 'use strict';
 
 import { element, setImageSource } from '../dom.js';
+import { formatRuntime } from '../formatters.js';
 import { normalizeMovie } from '../normalizers.js';
 import { movieUrl } from '../url-state.js';
 
@@ -19,10 +20,6 @@ function previewOverview(overview) {
     .replace(/\s+\S*$/, '')
     .trimEnd();
   return `${excerpt}…`;
-}
-
-function runtimeLabel(runtime) {
-  return Number.isFinite(runtime) && runtime > 0 ? `${runtime} min` : 'Runtime unavailable';
 }
 
 function genreLabel(genres) {
@@ -49,7 +46,7 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose 
   setImageSource(image, movie.backdropUrl, movie.posterUrl);
   const metadata = element('dl', { className: 'movie-preview__meta', attrs: { 'aria-label': 'Movie metadata' } }, [
     metadataItem('Release year', movie.releaseYear),
-    metadataItem('Runtime', runtimeLabel(movie.runtime)),
+    metadataItem('Runtime', formatRuntime(movie.runtime)),
     metadataItem('Rating', movie.ratingLabel),
     metadataItem('Genres', genreLabel(movie.genres)),
   ]);

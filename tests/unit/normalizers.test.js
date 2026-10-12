@@ -47,6 +47,7 @@ describe('movie normalization', () => {
       rating: 10,
       ratingLabel: '10.0',
       popularity: 42.5,
+      runtime: null,
       releaseDate: '2026-08-23',
       releaseDateLabel: 'Aug 23, 2026',
       releaseYear: '2026',
@@ -55,6 +56,10 @@ describe('movie normalization', () => {
       overview: 'Overview unavailable.',
       genreIds: [28],
     });
+  });
+
+  it('preserves a valid runtime when a movie summary provides it', () => {
+    expect(normalizeMovieSummary({ id: 9, runtime: 117 })).toMatchObject({ runtime: 117 });
   });
 
   it('normalizes missing or malformed collections to an empty array', () => {

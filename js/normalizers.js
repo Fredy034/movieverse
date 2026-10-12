@@ -44,6 +44,12 @@ function popularity(value) {
   return Number.isFinite(numeric) ? numeric : null;
 }
 
+function runtime(value) {
+  if (value === null || value === undefined || value === '') return null;
+  const numeric = Number(value);
+  return Number.isFinite(numeric) && numeric > 0 ? numeric : null;
+}
+
 function imageUrl(path, size = 'w500', fallback = LOCAL_IMAGE_FALLBACK) {
   return typeof path === 'string' && /^\/[A-Za-z0-9._/-]+$/.test(path)
     ? `${TMDB_IMAGE_ORIGIN}/${size}${path}`
@@ -73,6 +79,7 @@ export function normalizeMovieSummary(movie = {}) {
     title: text(movie.title, 'Unknown title'),
     ...ratingFields(movie.vote_average),
     popularity: popularity(movie.popularity),
+    runtime: runtime(movie.runtime),
     releaseDate: release.date,
     releaseDateLabel: release.label,
     releaseYear: release.year,
@@ -92,7 +99,6 @@ export function normalizeMovie(movie = {}) {
     ...summary,
     tagline: text(movie.tagline, ''),
     genres: genreObjects.map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') })),
-    runtime: Number.isFinite(Number(movie.runtime)) && Number(movie.runtime) > 0 ? Number(movie.runtime) : null,
     cast: array(movie.casts?.cast).filter(Boolean),
     crew,
     directors: uniqueNames(crew.filter((person) => person.job === 'Director').map((person) => person.name)),

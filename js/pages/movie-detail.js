@@ -5,6 +5,7 @@ import { createRating } from '../components/rating.js';
 import { createSocialIconLink } from '../components/social-link.js';
 import { renderEmpty, renderError } from '../components/view-state.js';
 import { clear, element, safeExternalLink, setImageSource } from '../dom.js';
+import { formatRuntime } from '../formatters.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { normalizeMovie } from '../normalizers.js';
 import { readMovieId, searchUrl } from '../url-state.js';
@@ -300,11 +301,6 @@ function createSaveButton(movie, runtime) {
     button.setAttribute('aria-label', `${saved ? 'Remove' : 'Add'} ${movie.title} ${saved ? 'from' : 'to'} favorites`);
   });
   return button;
-}
-
-function formatRuntime(runtime) {
-  if (!runtime) return 'Runtime unavailable';
-  return `${Math.floor(runtime / 60)}h ${runtime % 60}min`;
 }
 
 function formatCurrency(value) {

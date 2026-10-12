@@ -1,6 +1,7 @@
 'use strict';
 
 import { element, setImageSource } from '../dom.js';
+import { formatRuntime } from '../formatters.js';
 import { createRating } from './rating.js';
 import { createMoviePreview } from './movie-preview.js';
 import { mountFloatingPreview } from './floating-preview.js';
@@ -10,14 +11,6 @@ export const PREVIEW_INTENT_DELAY = 1200;
 
 function favoriteLabel(movie, favorite) {
   return `${favorite ? 'Remove' : 'Add'} ${movie.title} ${favorite ? 'from' : 'to'} favorites`;
-}
-
-function runtimeLabel(runtime) {
-  const minutes = Number(runtime);
-  if (!Number.isFinite(minutes) || minutes <= 0) return 'Runtime unavailable';
-  const hours = Math.floor(minutes / 60);
-  const remainder = minutes % 60;
-  return hours ? `${hours}h ${remainder}m` : `${remainder}m`;
 }
 
 export function createMovieCard(
@@ -95,12 +88,15 @@ export function createMovieCard(
   let card;
   if (resultVariant) {
     const genres = Array.isArray(genreNames) && genreNames.length ? genreNames.join(', ') : 'Genres unavailable';
-    const facts = element('div', { className: 'result-card__facts' }, [
+    const factsContent = [
       createRating(movie.ratingLabel),
       element('span', { text: movie.releaseYear }),
-      element('span', { text: runtimeLabel(movie.runtime) }),
       element('span', { text: genres }),
-    ]);
+    ];
+    const minutes = Number(movie.runtime);
+    const runtime = Number.isFinite(minutes) && minutes > 0 ? formatRuntime(minutes) : null;
+    if (runtime) factsContent.splice(2, 0, element('span', { text: runtime }));
+    const facts = element('div', { className: 'result-card__facts' }, factsContent);
     card = element(
       'article',
       {

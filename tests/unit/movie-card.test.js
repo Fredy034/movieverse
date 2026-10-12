@@ -41,6 +41,12 @@ describe('movie card', () => {
     expect(card.querySelectorAll('img')).toHaveLength(1);
   });
 
+  it('does not show a runtime fallback for summary cards that do not include the value', () => {
+    const card = createMovieCard(movie, { variant: 'result' });
+
+    expect(card.querySelector('.result-card__facts').textContent).not.toContain('Runtime unavailable');
+  });
+
   it('uses accessible fallback values', () => {
     const card = createMovieCard(
       {

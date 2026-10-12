@@ -4,6 +4,7 @@ import { createMovieCard } from '../components/movie-card.js';
 import { renderError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
+import { formatRuntime } from '../formatters.js';
 import { normalizeMovieCollection } from '../normalizers.js';
 import { genreUrl, movieUrl } from '../url-state.js';
 import { beginPage, connectShell, createPageRuntime, endPage } from './page-runtime.js';
@@ -15,10 +16,6 @@ const COLLECTIONS = [
   ['/movie/top_rated', 'Top rated movies'],
 ];
 
-function formatRuntime(runtime) {
-  return Number.isFinite(runtime) && runtime > 0 ? `${runtime} min` : 'Runtime unavailable';
-}
-
 function card(movie, runtime) {
   return createMovieCard(movie, {
     favorite: isFavorite(runtime.storage, movie.id),
@@ -27,7 +24,7 @@ function card(movie, runtime) {
   });
 }
 
-function connectCarousel({ slides, dots, count, previous, next }) {
+function connectCarousel({ slides, dots, count, previous, next, onActivate }) {
   let active = 0;
   const setActive = (index) => {
     active = (index + slides.length) % slides.length;
@@ -37,6 +34,7 @@ function connectCarousel({ slides, dots, count, previous, next }) {
     });
     dots.forEach((dot, itemIndex) => dot.setAttribute('aria-pressed', String(itemIndex === active)));
     count.textContent = `${active + 1} / ${slides.length}`;
+    onActivate?.(active);
   };
   previous.addEventListener('click', () => setActive(active - 1));
   next.addEventListener('click', () => setActive(active + 1));
@@ -83,7 +81,11 @@ function createFeaturedSlide(movie, index, genreNames, runtime) {
     element(index === 0 ? 'h1' : 'h2', { className: 'heading', text: movie.title }),
     element('div', { className: 'meta-list featured-meta' }, [
       element('span', { className: 'meta-item', text: movie.releaseYear }),
-      element('span', { className: 'meta-item', text: formatRuntime(movie.runtime) }),
+      element('span', {
+        className: 'meta-item',
+        attrs: { 'data-featured-runtime': '' },
+        text: movie.runtime ? formatRuntime(movie.runtime) : 'Loading runtime…',
+      }),
       element('span', { className: 'meta-item card-badge', text: movie.ratingLabel }),
     ]),
   ]);
@@ -145,8 +147,25 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
     { className: 'featured-dots', attrs: { 'aria-label': 'Choose featured movie' } },
     dots,
   );
+  const runtimeLoads = new Map();
+  const loadFeaturedRuntime = (index) => {
+    const movie = movies[index];
+    const runtimeLabel = slides[index].querySelector('[data-featured-runtime]');
+    if (movie.runtime) return;
+    if (!runtimeLoads.has(movie.id)) {
+      runtimeLoads.set(
+        movie.id,
+        Promise.resolve(runtime.loadMoviePreview(movie.id))
+          .then((details) => (Number.isFinite(details?.runtime) && details.runtime > 0 ? details.runtime : null))
+          .catch(() => null),
+      );
+    }
+    runtimeLoads.get(movie.id).then((minutes) => {
+      runtimeLabel.textContent = formatRuntime(minutes);
+    });
+  };
   carousel.append(...slides, element('div', { className: 'featured-controls' }, [previous, dotsGroup, count, next]));
-  connectCarousel({ slides, dots, count, previous, next });
+  connectCarousel({ slides, dots, count, previous, next, onActivate: loadFeaturedRuntime });
   return carousel;
 }
 

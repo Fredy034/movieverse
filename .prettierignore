@@ -4,5 +4,3 @@ test-results/
 coverage/
 package-lock.json
 pnpm-lock.yaml
-
-docs/

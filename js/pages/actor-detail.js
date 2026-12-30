@@ -1,13 +1,12 @@
 'use strict';
 
-import { createMovieCard } from '../components/movie-card.js';
+import { personSkeleton } from '../components/skeleton.js';
 import { createSocialIconLink } from '../components/social-link.js';
 import { renderEmpty, renderError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
-import { isFavorite, toggleFavorite } from '../favorites.js';
 import { normalizeActor, normalizeMovieSummary } from '../normalizers.js';
 import { movieUrl, readActorId } from '../url-state.js';
-import { beginPage, connectShell, createPageRuntime, endPage } from './page-runtime.js';
+import { beginPage, connectShell, createPageRuntime, endPage, movieCard } from './page-runtime.js';
 
 export function calculateAge(birthday, today = new Date()) {
   if (!birthday) return null;
@@ -22,15 +21,64 @@ export function calculateAge(birthday, today = new Date()) {
   return age;
 }
 
+const PROFESSIONS = {
+  Acting: 'Actor',
+  Directing: 'Director',
+  Writing: 'Writer',
+  Production: 'Producer',
+  Sound: 'Sound',
+  Camera: 'Camera',
+  Editing: 'Editor',
+  Art: 'Art',
+};
+const LONG_BIOGRAPHY = 600;
+
+/** Age today, or at the time of death. */
+export function lifeFacts({ birthday, birthdayLabel, deathday, deathdayLabel }, today = new Date()) {
+  if (!deathday) {
+    return [['Born', birthday ? `${birthdayLabel} (${calculateAge(birthday, today)} years old)` : birthdayLabel]];
+  }
+  const age = calculateAge(birthday, new Date(`${deathday}T00:00:00Z`));
+  return [
+    ['Born', birthdayLabel],
+    ['Died', age === null ? deathdayLabel : `${deathdayLabel} (aged ${age})`],
+  ];
+}
+
+function createBiography(text) {
+  const long = text.length > LONG_BIOGRAPHY;
+  const copy = element(
+    'div',
+    { className: 'biography-copy', attrs: { id: 'biography', 'data-collapsed': String(long) } },
+    text
+      .split(/\n+/)
+      .filter(Boolean)
+      .map((paragraph) => element('p', { text: paragraph })),
+  );
+  if (!long) return [copy];
+  const disclosure = element('button', {
+    className: 'btn btn--text biography-disclosure',
+    text: 'Read full biography',
+    attrs: { type: 'button', 'aria-expanded': 'false', 'aria-controls': 'biography' },
+  });
+  disclosure.addEventListener('click', () => {
+    const expanded = disclosure.getAttribute('aria-expanded') === 'true';
+    disclosure.setAttribute('aria-expanded', String(!expanded));
+    disclosure.textContent = expanded ? 'Read full biography' : 'Show less';
+    copy.dataset.collapsed = String(expanded);
+  });
+  return [copy, disclosure];
+}
+
 export async function renderActorDetail(runtime) {
   const id = readActorId(runtime.url);
   if (!id) {
-    clear(runtime.content).append(renderError({ message: 'Choose a valid actor to view their details.' }));
+    clear(runtime.content).append(renderError({ error: { kind: 'invalid-link' }, subject: 'valid person', level: 1 }));
     endPage(runtime);
     return;
   }
 
-  beginPage(runtime, 'Loading actor details…');
+  beginPage(runtime, 'Loading profile…', personSkeleton());
   try {
     Promise.resolve(runtime.loadGenres()).catch(() => {});
     const actor = normalizeActor(await runtime.client.getPerson(id));
@@ -38,7 +86,10 @@ export async function renderActorDetail(runtime) {
 
     const portrait = element('figure', { className: 'actor-portrait' });
     const image = element('img', { className: 'img-cover', attrs: { alt: `Portrait of ${actor.name}` } });
-    setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png');
+    setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png', {
+      srcset: actor.profileSet,
+      sizes: '(max-width: 767px) 11rem, 34rem',
+    });
     portrait.append(image);
 
     const social = element('div', { className: 'social-links' });
@@ -49,27 +100,11 @@ export async function renderActorDetail(runtime) {
       if (socialLink) social.append(socialLink);
     }
 
-    const biography = element('div', { className: 'biography-copy', attrs: { 'data-collapsed': 'true' } });
-    for (const paragraph of actor.biography.split(/\n+/).filter(Boolean))
-      biography.append(element('p', { text: paragraph }));
-    const disclosure = element('button', {
-      className: 'biography-disclosure',
-      text: 'Read full biography',
-      attrs: { type: 'button', 'aria-expanded': 'false' },
-    });
-    disclosure.addEventListener('click', () => {
-      const expanded = disclosure.getAttribute('aria-expanded') === 'true';
-      disclosure.setAttribute('aria-expanded', String(!expanded));
-      disclosure.textContent = expanded ? 'Read full biography' : 'Show less';
-      biography.dataset.collapsed = String(expanded);
-    });
+    const biography = createBiography(actor.biography);
 
     const facts = [
       ['Department', actor.knownFor],
-      [
-        'Birthday and age',
-        actor.birthday ? `${actor.birthdayLabel} (${calculateAge(actor.birthday)} years old)` : actor.birthdayLabel,
-      ],
+      ...lifeFacts(actor),
       ['Birthplace', actor.placeOfBirth],
       ['Gender', actor.gender],
       ['Known credits', String(actor.cast.length)],
@@ -79,17 +114,18 @@ export async function renderActorDetail(runtime) {
 
     const profile = element('section', { className: 'actor-profile' }, [
       portrait,
-      element('div', { className: 'actor-biography' }, [
-        element('p', { className: 'actor-eyebrow', text: 'Actor' }),
+      element('div', { className: 'actor-intro' }, [
+        element('p', { className: 'eyebrow', text: PROFESSIONS[actor.knownFor] ?? 'Film and TV' }),
         element('h1', { className: 'heading', text: actor.name }),
         social,
-        biography,
-        disclosure,
       ]),
+      element('div', { className: 'actor-biography' }, biography),
       element(
         'dl',
         { className: 'personal-details' },
-        facts.flatMap(([term, value]) => [element('dt', { text: term }), element('dd', { text: value })]),
+        facts.map(([term, value]) =>
+          element('div', {}, [element('dt', { text: term }), element('dd', { text: value })]),
+        ),
       ),
     ]);
 
@@ -98,24 +134,17 @@ export async function renderActorDetail(runtime) {
       .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
       .slice(0, 4)
       .map((credit) => ({ ...normalizeMovieSummary(credit), character: credit.character || '' }));
-    const knownFor = element('div', { className: 'known-for', attrs: { 'aria-label': 'Known For movies' } });
+    const knownFor = element('div', { className: 'known-for' });
     for (const movie of knownForCredits) {
-      knownFor.append(
-        createMovieCard(movie, {
-          favorite: isFavorite(runtime.storage, movie.id),
-          onToggleFavorite: (movieId) => toggleFavorite(runtime.storage, movieId).saved,
-          loadPreview: runtime.loadMoviePreview,
-          variant: 'landscape',
-        }),
-      );
+      knownFor.append(movieCard(movie, runtime, { variant: 'landscape' }));
     }
     const knownForSection = element('section', { className: 'known-for-section' }, [
-      element('h2', { className: 'title-large', text: 'Known For' }),
+      element('h2', { className: 'title-large', text: 'Known for' }),
       knownFor,
     ]);
 
     const credits = element('section', { className: 'credits-timeline' }, [
-      element('h2', { className: 'title-large', text: 'Acting Credits' }),
+      element('h2', { className: 'title-large', text: 'Acting credits' }),
     ]);
     if (!actor.cast.length) credits.append(renderEmpty('No acting credits available.'));
     else {
@@ -130,14 +159,9 @@ export async function renderActorDetail(runtime) {
         for (const credit of yearCredits) {
           const entry = element('div', { className: 'credit-entry' }, [
             element('span', { className: 'credit-entry__marker', attrs: { 'aria-hidden': 'true' } }),
-            element('time', { className: 'credit-entry__date', text: year, attrs: { datetime: year } }),
             element('a', { className: 'movie-title', text: credit.title, attrs: { href: movieUrl(credit.id) } }),
           ]);
-          if (credit.character)
-            entry.append(
-              element('span', { className: 'credit-entry__as', text: 'As' }),
-              element('span', { className: 'character', text: credit.character }),
-            );
+          if (credit.character) entry.append(element('p', { className: 'character', text: `as ${credit.character}` }));
           entries.append(entry);
         }
         columns[groupIndex < splitAt ? 0 : 1].append(
@@ -154,9 +178,9 @@ export async function renderActorDetail(runtime) {
     if (knownForCredits.length) runtime.content.append(knownForSection);
     runtime.content.append(credits);
     runtime.setMetadata({ title: actor.name, description: actor.biography, path: `/actor-detail.html?id=${id}` });
-  } catch {
+  } catch (error) {
     clear(runtime.content).append(
-      renderError({ message: 'Actor details could not be loaded.', onRetry: () => renderActorDetail(runtime) }),
+      renderError({ error, subject: 'person', level: 1, onRetry: () => renderActorDetail(runtime) }),
     );
   } finally {
     endPage(runtime);

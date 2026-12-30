@@ -15,54 +15,32 @@
     <meta name="theme-color" content="#d90032" />
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; object-src 'none'; base-uri 'self'"
+      content="default-src 'self'; connect-src 'self' https://api.themoviedb.org; img-src 'self' https://image.tmdb.org data:; style-src 'self'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
     />
+    <script src="./js/theme-boot.js"></script>
     <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="./manifest.webmanifest" />
-    <link rel="stylesheet" href="./css/style.css" />
+    <link rel="preload" href="./assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/shell.css" />
+    <link rel="stylesheet" href="./css/pages.css" />
+    <script type="module" src="./js/load-config.js"></script>
+    <script type="module" src="./js/pages/not-found.js"></script>
   </head>
-  <body data-theme="dark" class="not-found-page">
-    <header class="header not-found-shell">
-      <a href="./index.html" class="logo" aria-label="MovieVerse home">
-        <span>MOVIEVERSE</span>
-      </a>
-      <nav class="desktop-nav" aria-label="Primary navigation">
-        <a href="./index.html">Home</a>
-        <a href="./movie-list.html?genre=28&amp;name=Action">Movies</a>
-        <a href="./movie-list.html?view=favorites">Saved</a>
-      </nav>
-      <div class="search-box site-search">
-        <form class="search-wrapper" role="search" action="./movie-list.html" method="get">
-          <label class="visually-hidden" for="not-found-search">Search movies</label>
-          <input
-            id="not-found-search"
-            class="search-field"
-            type="search"
-            name="query"
-            placeholder="Search movies, actors, genres…"
-            autocomplete="off"
-          />
-          <button class="search-submit visually-hidden" type="submit">Search</button>
-        </form>
-      </div>
-    </header>
-    <main class="not-found-hero not-found-state view-state" id="main-content">
-      <div class="not-found-hero__content error-page__content">
-        <p class="error-page__code" aria-hidden="true">404</p>
-        <p class="view-state__eyebrow">Scene not found</p>
+  <body data-page="not-found">
+    <app-shell>
+      <article class="container not-found" id="main-content" tabindex="-1">
+        <p class="not-found__code" aria-hidden="true">404</p>
+        <p class="eyebrow">Scene not found</p>
         <h1 class="view-state__heading">This page didn’t make the final cut</h1>
         <p class="view-state__message">The link may be outdated or the page may have moved.</p>
         <div class="view-state__actions">
-          <a class="btn view-state__primary" href="./index.html">Back to home</a>
-          <a class="view-state__secondary" href="./movie-list.html?genre=28&amp;name=Action">Browse movies</a>
+          <a class="btn btn--primary" href="./index.html">Back to home</a>
+          <a class="btn btn--secondary" href="./movie-list.html">Browse movies</a>
         </div>
-      </div>
-      <div class="not-found-hero__art" aria-hidden="true">
-        <div class="not-found-hero__skyline"></div>
-        <div class="not-found-hero__screen"></div>
-        <p class="not-found-hero__marquee">ARCHIVE</p>
-        <img class="not-found-hero__image" src="./assets/MovieVerse_ThumbNail.png" alt="" />
-      </div>
-    </main>
+      </article>
+    </app-shell>
   </body>
 </html>

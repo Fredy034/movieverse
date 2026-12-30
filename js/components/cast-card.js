@@ -3,9 +3,7 @@
 import { element, setImageSource } from '../dom.js';
 import { normalizeActor } from '../normalizers.js';
 import { actorUrl } from '../url-state.js';
-import { mountFloatingPreview } from './floating-preview.js';
-
-const PREVIEW_INTENT_DELAY = 1200;
+import { attachHoverPreview } from './hover-preview.js';
 
 function biographyExcerpt(value) {
   const biography = String(value ?? '').trim() || 'Biography unavailable.';
@@ -24,10 +22,10 @@ function createPersonPreview(actor, character) {
     [
       image,
       element('div', { className: 'cast-preview__content' }, [
-        element('h4', { text: actor.name }),
+        element('p', { className: 'title', text: actor.name }),
         element('p', { className: 'cast-preview__character', text: character }),
         element('p', { className: 'cast-preview__biography', text: biographyExcerpt(actor.biography) }),
-        element('a', { text: 'View profile', attrs: { href: actorUrl(actor.id) } }),
+        element('a', { className: 'text-link', text: 'View profile', attrs: { href: actorUrl(actor.id) } }),
       ]),
     ],
   );
@@ -41,19 +39,23 @@ export function createPersonPreviewLoader(client) {
   };
 }
 
-export function createCastCard(person, { loadPerson } = {}) {
+/** `caption` replaces the character name where the person is not listed as part of a cast. */
+export function createCastCard(person, { loadPerson, caption } = {}) {
   const actor = normalizeActor(person);
-  const character = String(person?.character ?? '').trim() || 'Role unavailable';
+  const character = caption ?? (String(person?.character ?? '').trim() || 'Role unavailable');
   const image = element('img', {
     className: 'img-cover',
-    attrs: { alt: `Portrait of ${actor.name}`, loading: 'lazy' },
+    attrs: { alt: '', loading: 'lazy' },
   });
-  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png');
+  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png', {
+    srcset: actor.profileSet,
+    sizes: '14rem',
+  });
   const profileLink = element(
     'a',
     {
       className: 'cast-card__link',
-      attrs: { href: actorUrl(actor.id), 'aria-label': `View profile for ${actor.name}` },
+      attrs: { href: actorUrl(actor.id) },
     },
     [
       element('figure', { className: 'cast-card__portrait' }, [image]),
@@ -64,95 +66,9 @@ export function createCastCard(person, { loadPerson } = {}) {
   const card = element('article', { className: 'cast-card' }, [profileLink]);
   if (!loadPerson) return card;
 
-  let preview = null;
-  let floatingPreview = null;
-  let intentTimer = null;
-  let loading = false;
-  let pointerInside = false;
-  let suppressRestoredFocusOpen = false;
-
-  function hasFocusWithin() {
-    return card.contains(document.activeElement) || floatingPreview?.contains(document.activeElement);
-  }
-
-  function closePreview({ restoreFocus = false } = {}) {
-    if (intentTimer !== null) {
-      window.clearTimeout(intentTimer);
-      intentTimer = null;
-    }
-    floatingPreview?.close();
-    floatingPreview = null;
-    preview = null;
-    document.removeEventListener('keydown', closeOnEscape);
-    if (restoreFocus && document.activeElement !== profileLink) {
-      suppressRestoredFocusOpen = true;
-      profileLink.focus();
-    }
-  }
-
-  function closeOnEscape(event) {
-    if (event.key !== 'Escape' || !preview) return;
-    event.preventDefault();
-    closePreview({ restoreFocus: true });
-  }
-
-  function openPreview() {
-    if (preview || loading) return;
-    loading = true;
-    Promise.resolve(loadPerson(actor.id))
-      .then((fullActor) => {
-        loading = false;
-        if (!pointerInside && !hasFocusWithin()) return;
-        preview = createPersonPreview(fullActor, character);
-        preview.addEventListener('pointerenter', () => {
-          pointerInside = true;
-        });
-        preview.addEventListener('pointerleave', () => {
-          pointerInside = false;
-          if (!hasFocusWithin()) closePreview();
-        });
-        floatingPreview = mountFloatingPreview({ anchor: card, preview, preferredWidth: 420 });
-        document.addEventListener('keydown', closeOnEscape);
-      })
-      .catch(() => {
-        loading = false;
-      });
-  }
-
-  function canHoverPrecisely() {
-    return typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  }
-
-  card.addEventListener('pointerenter', () => {
-    pointerInside = true;
-    if (!canHoverPrecisely() || preview || loading) return;
-    intentTimer = window.setTimeout(() => {
-      intentTimer = null;
-      if (pointerInside) openPreview();
-    }, PREVIEW_INTENT_DELAY);
+  return attachHoverPreview(card, {
+    preferredWidth: 420,
+    load: () => loadPerson(actor.id),
+    build: (fullActor) => createPersonPreview(fullActor, character),
   });
-  card.addEventListener('pointerleave', () => {
-    pointerInside = false;
-    if (intentTimer !== null) {
-      window.clearTimeout(intentTimer);
-      intentTimer = null;
-    }
-    window.setTimeout(() => {
-      if (!pointerInside && !hasFocusWithin()) closePreview();
-    }, 0);
-  });
-  card.addEventListener('focusin', () => {
-    if (suppressRestoredFocusOpen) {
-      suppressRestoredFocusOpen = false;
-      return;
-    }
-    openPreview();
-  });
-  card.addEventListener('focusout', () => {
-    window.setTimeout(() => {
-      if (!pointerInside && !hasFocusWithin()) closePreview();
-    }, 0);
-  });
-
-  return card;
 }

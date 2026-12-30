@@ -9,17 +9,26 @@ export function preferredTheme(storage = localStorage, media) {
   return preference.matches ? 'dark' : 'light';
 }
 
-export function applyTheme(theme, storage = localStorage) {
+export function applyTheme(theme) {
   const normalized = theme === 'dark' ? 'dark' : 'light';
   document.documentElement.dataset.theme = normalized;
-  storage.setItem(THEME_KEY, normalized);
   return normalized;
 }
 
 export function initializeTheme(storage = localStorage) {
-  return applyTheme(preferredTheme(storage), storage);
+  return applyTheme(preferredTheme(storage));
+}
+
+/** Follows the system while the person has not chosen a theme. */
+export function followSystemTheme(onChange, storage = localStorage) {
+  const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  const update = () => onChange(initializeTheme(storage));
+  media?.addEventListener?.('change', update);
+  return () => media?.removeEventListener?.('change', update);
 }
 
 export function toggleTheme(storage = localStorage) {
-  return applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark', storage);
+  const theme = applyTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark');
+  storage.setItem(THEME_KEY, theme);
+  return theme;
 }

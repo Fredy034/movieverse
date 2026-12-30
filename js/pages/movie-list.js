@@ -1,127 +1,204 @@
 'use strict';
 
-import { createFilterBar } from '../components/filter-bar.js';
-import {
-  renderConnectionError,
-  renderEmptyFavorites,
-  renderError,
-  renderLoadingState,
-  renderNoResults,
-} from '../components/view-state.js';
+import { createCastCard, createPersonPreviewLoader } from '../components/cast-card.js';
+import { createIcon } from '../components/icon.js';
+import { activeFilters, createFilterBar } from '../components/filter-bar.js';
+import { loadingRegion, rowsSkeleton } from '../components/skeleton.js';
+import { renderEmptyFavorites, renderError, renderNoResults, renderSectionError } from '../components/view-state.js';
+import { showToast } from '../components/toast.js';
 import { clear, element } from '../dom.js';
-import { getFavorites } from '../favorites.js';
-import { listUrl, readListState } from '../url-state.js';
-import { connectShell, createPageRuntime, endPage, renderMovieGrid } from './page-runtime.js';
+import { FAVORITES_EVENT, getFavorites, toggleFavorite } from '../favorites.js';
+import { findMovieLanguage } from '../languages.js';
+import { normalizeMovie, normalizeMovieCollection } from '../normalizers.js';
+import { listUrl, readListState, withListFilters } from '../url-state.js';
+import { connectShell, createPageRuntime, endPage, movieCard } from './page-runtime.js';
 
+const DEFAULT_SORT = 'popularity.desc';
 const DISCOVER_SORT = {
   'popularity.desc': 'popularity.desc',
   'rating.desc': 'vote_average.desc',
   'release.desc': 'primary_release_date.desc',
   'title.asc': 'original_title.asc',
 };
+// Below this, an average says little: a movie with one vote can have a 10.
+const MIN_VOTES = 200;
+// The newest titles need fewer votes, but one is not enough to tell a release from a draft entry.
+const MIN_VOTES_NEWEST = 5;
+const MAX_PEOPLE = 6;
+// Below this, TMDb profiles are nearly always empty namesakes of the movie being searched.
+const MIN_PERSON_POPULARITY = 1;
+
+const isLocal = (state) => state.kind === 'search' || state.kind === 'favorites';
 
 function headingFor(state) {
+  const language = findMovieLanguage(state.language)?.[1];
+  const suffix = language ? ` in ${language}` : '';
   if (state.kind === 'search') return `Results for “${state.query}”`;
   if (state.kind === 'favorites') return 'Saved movies';
-  return `All ${state.name} Movies`;
+  if (state.kind === 'keyword') return `Movies about “${state.name}”`;
+  if (state.kind === 'genre') return `${state.name} movies${suffix}`;
+  return language ? `Movies${suffix}` : 'All movies';
 }
 
-function clearFilters(state) {
+function pageTitle(state) {
+  return state.kind === 'search' ? `“${state.query}” – Search` : headingFor(state);
+}
+
+function withoutFilters(state) {
+  return withListFilters(state, { year: null, minRating: null, sort: DEFAULT_SORT });
+}
+
+function filterControls(runtime, state, genres) {
   return {
-    ...state,
-    ...(state.kind === 'favorites' ? { genre: null, language: null } : {}),
-    year: null,
-    minRating: null,
-    sort: 'popularity.desc',
+    genres,
+    onApply: (nextState) => runtime.navigate(listUrl(nextState)),
+    onClear: () => runtime.navigate(listUrl(withoutFilters(state))),
   };
 }
 
-function filterBarFor(runtime, state, genres) {
-  return createFilterBar(state, {
-    genres,
-    onApply: (nextState) => runtime.navigate(listUrl(nextState)),
-    onClear: () => runtime.navigate(listUrl(clearFilters(state))),
-  });
-}
-
-function syncMobileFilterSheet(runtime, state, genres) {
+function catalogueHeader(runtime, state, genres) {
+  const controls = filterControls(runtime, state, genres);
+  const filters = activeFilters(state, genres);
   const sidebar = document.querySelector('app-sidebar');
-  if (!sidebar) return;
-  sidebar.catalogueFilters = {
-    state,
-    genres,
-    onApply: (nextState) => runtime.navigate(listUrl(nextState)),
-    onClear: () => runtime.navigate(listUrl(clearFilters(state))),
-  };
-}
+  if (sidebar) sidebar.catalogueFilters = { state, ...controls };
 
-function catalogueHeader(runtime, state, genres, totalResults) {
+  const openFilters = element(
+    'button',
+    { className: 'btn btn--secondary open-filters', attrs: { type: 'button', 'aria-haspopup': 'dialog' } },
+    [createIcon('tune'), element('span', { text: filters.length ? `Filters · ${filters.length}` : 'Filters' })],
+  );
+  openFilters.addEventListener('click', () => {
+    openFilters.dispatchEvent(new CustomEvent('movieverse:open-sheet', { bubbles: true, detail: { mode: 'filters' } }));
+  });
+
   const header = element('header', { className: 'catalogue-header' }, [
     element('h1', { className: 'heading', text: headingFor(state) }),
+    element('div', { className: 'catalogue-summary' }, [
+      element('p', { className: 'catalogue-count', attrs: { role: 'status' } }),
+      openFilters,
+    ]),
   ]);
-  if (Number.isFinite(Number(totalResults))) {
-    const count = Number(totalResults);
-    header.append(element('p', { className: 'catalogue-count', text: resultCountLabel(count) }));
+  if (filters.length) {
+    header.append(
+      element(
+        'ul',
+        { className: 'chips', attrs: { 'aria-label': 'Active filters' } },
+        filters.map(({ label, next }) =>
+          element('li', {}, [
+            element(
+              'a',
+              { className: 'chip', attrs: { href: listUrl(next), 'aria-label': `Remove filter: ${label}` } },
+              [element('span', { text: label }), createIcon('close')],
+            ),
+          ]),
+        ),
+      ),
+    );
   }
-  runtime.content.append(header, filterBarFor(runtime, state, genres));
+  clear(runtime.content).append(header, createFilterBar(state, controls));
 }
 
-function resultCountLabel(count) {
-  return `${count} ${count === 1 ? 'result' : 'results'} found`;
+function setCount(runtime, text) {
+  runtime.content.querySelector('.catalogue-count').textContent = text;
 }
 
-function updateCatalogueCount(runtime, count) {
-  const countNode = runtime.content.querySelector('.catalogue-count');
-  if (countNode) countNode.textContent = resultCountLabel(count);
+/** Search filters and sorting only reach the results already loaded, and the count says so. */
+function countLabel(state, { shown, loaded, total }) {
+  const number = (value) => value.toLocaleString('en-US');
+  const partial = state.kind === 'search' && loaded < total;
+  if (partial && (state.genre || state.language || state.minRating !== null)) {
+    return `${number(shown)} ${shown === 1 ? 'match' : 'matches'} in the first ${number(loaded)} of ${number(total)} results`;
+  }
+  const count = isLocal(state) && !partial ? shown : total;
+  const label = `${number(count)} ${count === 1 ? 'result' : 'results'} found`;
+  return partial && state.sort !== DEFAULT_SORT ? `${label} · sorted within the first ${number(loaded)}` : label;
 }
 
-function hasLocalFilters(state) {
-  return (
-    (state.kind === 'search' && state.minRating !== null) ||
-    (state.kind === 'favorites' &&
-      (state.genre != null || state.language != null || state.year !== null || state.minRating !== null))
-  );
+/** Without limits, TMDb starts with placeholders dated decades ahead. */
+function newestReleases(state) {
+  return {
+    'primary_release_date.lte': new Date().toISOString().slice(0, 10),
+    ...(state.minRating === null ? { 'vote_count.gte': MIN_VOTES_NEWEST } : {}),
+  };
 }
 
 function discoveryFilters(state) {
   return {
-    ...(state.kind === 'genre' ? { with_genres: state.genre } : {}),
-    ...(state.kind === 'language' ? { with_original_language: state.language } : {}),
+    ...(state.keyword ? { with_keywords: state.keyword } : {}),
+    ...(state.genre ? { with_genres: state.genre } : {}),
+    ...(state.language ? { with_original_language: state.language } : {}),
     ...(state.year ? { primary_release_year: state.year } : {}),
     ...(state.minRating !== null ? { 'vote_average.gte': state.minRating } : {}),
-    sort_by: DISCOVER_SORT[state.sort] ?? 'popularity.desc',
+    ...(state.minRating !== null || state.sort === 'rating.desc' ? { 'vote_count.gte': MIN_VOTES } : {}),
+    ...(state.sort === 'release.desc' && !state.year ? newestReleases(state) : {}),
+    sort_by: DISCOVER_SORT[state.sort] ?? DEFAULT_SORT,
   };
 }
 
+async function loadFavorites(runtime) {
+  const ids = getFavorites(runtime.storage);
+  const settled = await Promise.allSettled(ids.map((id) => runtime.client.getMovie(Number(id))));
+  const movies = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => normalizeMovie(value));
+  const errors = settled.filter(({ status }) => status === 'rejected').map(({ reason }) => reason);
+  const removed = errors.filter((error) => error?.status === 404).length;
+  const failed = errors.length - removed;
+  if (failed && !movies.length) throw errors.find((error) => error?.status !== 404);
+  return { movies, failed, removed, saved: ids.length, totalPages: 1, total: movies.length };
+}
+
 async function loadPage(runtime, state, page = 1) {
-  if (state.kind === 'search') {
-    return runtime.client.searchMovies(state.query, page, state.year ? { year: state.year } : {});
-  }
-  if (state.kind === 'genre' || state.kind === 'language') {
-    return runtime.client.discoverMovies(discoveryFilters(state), page);
-  }
-  const results = await Promise.allSettled(
-    getFavorites(runtime.storage).map((id) => runtime.client.getMovie(Number(id))),
-  );
+  if (state.kind === 'favorites') return loadFavorites(runtime);
+  const payload =
+    state.kind === 'search'
+      ? await runtime.client.searchMovies(state.query, page, state.year ? { year: state.year } : {})
+      : await runtime.client.discoverMovies(discoveryFilters(state), page);
+  const movies = normalizeMovieCollection(payload);
   return {
-    results: results.filter((result) => result.status === 'fulfilled').map((result) => result.value),
-    total_pages: 1,
-    total_results: results.filter((result) => result.status === 'fulfilled').length,
+    movies,
+    // TMDb serves at most 500 pages of any list.
+    totalPages: Math.min(Number(payload.total_pages) || 1, 500),
+    total: Number(payload.total_results ?? movies.length),
   };
+}
+
+/** People are a complement of the search: if they fail, the movies are shown anyway. */
+async function loadPeople(runtime, state) {
+  if (state.kind !== 'search' || activeFilters(state).length) return [];
+  try {
+    const payload = await runtime.client.searchPeople(state.query);
+    return payload.results
+      .filter((person) => Number(person?.id) > 0 && person.name && person.popularity >= MIN_PERSON_POPULARITY)
+      .sort((a, b) => b.popularity - a.popularity)
+      .slice(0, MAX_PEOPLE);
+  } catch {
+    return [];
+  }
+}
+
+function peopleSection(people, runtime) {
+  const loadPerson = createPersonPreviewLoader(runtime.client);
+  return element('section', { className: 'people-section', attrs: { 'aria-labelledby': 'people-title' } }, [
+    element('h2', { className: 'title-large', text: 'People', attrs: { id: 'people-title' } }),
+    element(
+      'div',
+      { className: 'cast-grid cast-grid--row' },
+      people.map((person) =>
+        createCastCard(person, { loadPerson, caption: person.known_for_department ?? 'Movies and TV' }),
+      ),
+    ),
+  ]);
 }
 
 function localCatalogueOrder(movies, state) {
   const filtered = movies.filter((movie) => {
-    if (state.kind === 'favorites') {
-      const movieGenreIds = new Set(
-        movie.genres?.length ? movie.genres.map((genre) => genre.id) : (movie.genreIds ?? []),
-      );
-      if (state.genre != null && !movieGenreIds.has(state.genre)) return false;
-      if (state.language != null && movie.originalLanguage !== state.language) return false;
-      if (state.year !== null && movie.releaseYear !== String(state.year)) return false;
-    }
+    const genreIds = movie.genres?.length ? movie.genres.map((genre) => genre.id) : movie.genreIds;
+    if (state.genre && !genreIds.includes(state.genre)) return false;
+    if (state.language && movie.originalLanguage !== state.language) return false;
+    // TMDb already applies the year to a search, and matches any release date of the movie.
+    if (state.kind === 'favorites' && state.year !== null && movie.releaseYear !== String(state.year)) return false;
     return state.minRating === null || (movie.rating !== null && movie.rating >= state.minRating);
   });
+  if (state.kind === 'search' && state.sort === DEFAULT_SORT) return filtered;
   if (state.sort === 'title.asc') return filtered.sort((left, right) => left.title.localeCompare(right.title));
   if (state.sort === 'rating.desc') {
     return filtered.sort((left, right) => (right.rating ?? -1) - (left.rating ?? -1));
@@ -144,137 +221,207 @@ function localCatalogueOrder(movies, state) {
   });
 }
 
-function renderRows(payload, runtime, state, genreMap, { featureFirst = false, onEmptyFavorites } = {}) {
-  return renderMovieGrid(payload, runtime, 'result-list', {
-    variant: 'result',
-    genreMap,
-    featureFirst,
-    preserveMovieDetails: state.kind === 'favorites',
-    transformMovies: (movies) =>
-      state.kind === 'search' || state.kind === 'favorites' ? localCatalogueOrder(movies, state) : movies,
-    onFavoriteChange:
-      state.kind === 'favorites'
-        ? ({ card, saved }) => {
-            if (saved) return;
-            const container = card.parentElement;
-            card.remove();
-            updateCatalogueCount(runtime, container?.childElementCount ?? 0);
-            if (!container?.childElementCount) onEmptyFavorites?.(container);
-          }
-        : undefined,
+/** Rows of the catalogue. New movies are inserted in place, so existing rows never move or lose the focus. */
+function createRows(runtime, state, genreMap) {
+  const node = element('div', { className: 'result-list' });
+  const movies = new Map();
+  const cards = new Map();
+  const visible = () => {
+    const loaded = [...movies.values()];
+    return isLocal(state) ? localCatalogueOrder(loaded, state) : loaded;
+  };
+
+  function sync() {
+    const order = visible();
+    const added = [];
+    let cursor = node.firstElementChild;
+    for (const movie of order) {
+      let card = cards.get(movie.id);
+      if (!card) {
+        card = movieCard(movie, runtime, {
+          variant: 'result',
+          genreNames:
+            movie.genres?.map((genre) => genre.name) ?? movie.genreIds.map((id) => genreMap.get(id)).filter(Boolean),
+        });
+        cards.set(movie.id, card);
+        added.push(card);
+      }
+      if (card === cursor) cursor = cursor.nextElementSibling;
+      else node.insertBefore(card, cursor);
+    }
+    [...node.children].forEach((card, index) => card.toggleAttribute('data-featured', index === 0));
+    return added;
+  }
+
+  return {
+    node,
+    get shown() {
+      return node.childElementCount;
+    },
+    get loaded() {
+      return movies.size;
+    },
+    has: (id) => movies.has(id),
+    add(list) {
+      for (const movie of list) if (!movies.has(movie.id)) movies.set(movie.id, movie);
+      return sync();
+    },
+    /** Takes a movie out and returns a function that puts it back in the same place. */
+    remove(id) {
+      const movie = movies.get(id);
+      const card = cards.get(id);
+      const neighbour = card.nextElementSibling ?? card.previousElementSibling;
+      movies.delete(id);
+      cards.delete(id);
+      card.remove();
+      sync();
+      return {
+        title: movie.title,
+        neighbour,
+        restore: () => {
+          const [restored] = this.add([movie]);
+          return restored;
+        },
+      };
+    },
+  };
+}
+
+function favoritesNotice({ movies, failed, removed, saved }, onRetry) {
+  if (failed) {
+    return renderSectionError({ message: `${movies.length} of ${saved} saved movies loaded.`, onRetry });
+  }
+  if (removed) {
+    return element('p', {
+      className: 'inline-state',
+      text: `${removed} saved ${removed === 1 ? 'movie is' : 'movies are'} no longer available on TMDb.`,
+    });
+  }
+  return null;
+}
+
+/** Movies that stop being saved, from their row or from their preview, leave the list and can be put back. */
+function connectUndo(runtime, rows, { onChange }) {
+  document.addEventListener(FAVORITES_EVENT, ({ detail }) => {
+    const id = Number(detail.id);
+    if (detail.saved || !rows.node.isConnected || !rows.has(id)) return;
+    const { title, neighbour, restore } = rows.remove(id);
+    onChange();
+    const next = neighbour ?? runtime.content.querySelector('.view-state');
+    next?.querySelector('a, button')?.focus({ preventScroll: true });
+    showToast({
+      message: `${title} removed from Saved.`,
+      actionLabel: 'Undo',
+      onAction: () => {
+        toggleFavorite(runtime.storage, id);
+        const card = restore();
+        onChange();
+        card?.querySelector('.save-btn').focus();
+      },
+    });
   });
 }
 
-function loadingView(runtime, state) {
-  clear(runtime.content);
-  runtime.content.setAttribute('aria-busy', 'true');
-  catalogueHeader(runtime, state, [], null);
-  syncMobileFilterSheet(runtime, state, []);
-  runtime.content.append(renderLoadingState());
+function connectLoadMore(runtime, state, rows, { totalPages, onLoaded }) {
+  let page = 1;
+  const status = element('p', {
+    className: 'load-more-status',
+    attrs: { 'data-results-announcement': '', role: 'status', 'aria-live': 'polite' },
+  });
+  const more = element('button', {
+    className: 'btn btn--secondary',
+    text: 'Load more',
+    attrs: { type: 'button', 'data-load-more': '' },
+  });
+  more.addEventListener('click', async () => {
+    if (more.getAttribute('aria-disabled') === 'true') return;
+    more.setAttribute('aria-disabled', 'true');
+    more.textContent = 'Loading…';
+    status.textContent = '';
+    try {
+      const next = await loadPage(runtime, state, page + 1);
+      page += 1;
+      const added = rows.add(next.movies);
+      onLoaded(page >= totalPages);
+      status.textContent = `${added.length} more movie${added.length === 1 ? '' : 's'} loaded.`;
+      if (page >= totalPages) {
+        more.remove();
+        added[0]?.querySelector('a').focus({ preventScroll: true });
+      }
+    } catch {
+      status.textContent = 'More movies could not be loaded. Try again.';
+    } finally {
+      more.removeAttribute('aria-disabled');
+      more.textContent = 'Load more';
+    }
+  });
+  return element('div', { className: 'load-more' }, [more, status]);
 }
 
 export async function renderMovieList(runtime) {
   const state = readListState(runtime.url);
   if (state.kind === 'invalid') {
-    clear(runtime.content).append(renderError({ message: 'Choose a valid movie list to continue.' }));
+    clear(runtime.content).append(
+      renderError({ error: { kind: 'invalid-link' }, subject: 'valid movie list', level: 1 }),
+    );
     endPage(runtime);
     return;
   }
 
-  loadingView(runtime, state);
+  runtime.setMetadata({
+    title: pageTitle(state),
+    description: 'Search and filter movies, or revisit your saved titles with MovieVerse.',
+    path: listUrl(state).slice(1),
+  });
+  runtime.content.setAttribute('aria-busy', 'true');
+  catalogueHeader(runtime, state, []);
+  runtime.content.append(loadingRegion('Loading movies…', [rowsSkeleton()]));
+
+  const reload = () => renderMovieList(runtime);
   try {
-    const [payload, genrePayload] = await Promise.all([
+    const [first, genrePayload, people] = await Promise.all([
       loadPage(runtime, state),
-      Promise.resolve(runtime.loadGenres()).catch(() => ({ genres: [] })),
+      Promise.resolve(runtime.loadGenres()).catch(() => null),
+      loadPeople(runtime, state),
     ]);
     const genres = Array.isArray(genrePayload?.genres) ? genrePayload.genres : [];
-    const genreMap = new Map(genres.map((genre) => [Number(genre.id), genre.name]));
-    const localFilters = hasLocalFilters(state);
-    const totalPages = Number(payload.total_pages);
-    clear(runtime.content);
-    catalogueHeader(runtime, state, genres, localFilters ? 0 : (payload.total_results ?? payload.results?.length ?? 0));
-    syncMobileFilterSheet(runtime, state, genres);
+    catalogueHeader(runtime, state, genres);
+    if (people.length) runtime.content.append(peopleSection(people, runtime));
 
-    if (!Array.isArray(payload.results) || payload.results.length === 0) {
+    const rows = createRows(runtime, state, new Map(genres.map((genre) => [Number(genre.id), genre.name])));
+    rows.add(first.movies);
+    const placeholder = element('div');
+    const hasFilters = activeFilters(state, genres).length > 0;
+    const refresh = (complete = true) => {
+      const { shown, loaded } = rows;
+      const total = state.kind === 'favorites' ? loaded : first.total;
+      setCount(runtime, countLabel(state, { shown, loaded: complete ? total : loaded, total }));
+      if (shown) placeholder.replaceChildren();
+      else if (!complete) {
+        placeholder.replaceChildren(
+          element('p', { className: 'inline-state', text: 'No matches yet. Load more results to keep looking.' }),
+        );
+      } else if (state.kind === 'favorites' && !getFavorites(runtime.storage).length) {
+        placeholder.replaceChildren(renderEmptyFavorites());
+      } else {
+        const onClear = () => runtime.navigate(listUrl(withoutFilters(state)));
+        placeholder.replaceChildren(renderNoResults({ onClear, hasFilters }));
+      }
+    };
+    const notice = state.kind === 'favorites' ? favoritesNotice(first, reload) : null;
+    if (notice) runtime.content.append(notice);
+    runtime.content.append(rows.node, placeholder);
+    refresh(first.totalPages <= 1);
+
+    if (state.kind === 'favorites') connectUndo(runtime, rows, { onChange: refresh });
+    if (first.totalPages > 1) {
       runtime.content.append(
-        state.kind === 'favorites' && getFavorites(runtime.storage).length === 0
-          ? renderEmptyFavorites()
-          : renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }),
+        connectLoadMore(runtime, state, rows, { totalPages: first.totalPages, onLoaded: refresh }),
       );
-      return;
     }
-
-    let rows;
-    const showEmptyFavorites = () =>
-      rows.replaceWith(
-        getFavorites(runtime.storage).length === 0
-          ? renderEmptyFavorites()
-          : renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }),
-      );
-    rows = renderRows(payload, runtime, state, genreMap, {
-      featureFirst: true,
-      onEmptyFavorites: showEmptyFavorites,
-    });
-    const hasMorePages = totalPages > 1;
-    if (!rows.childElementCount && !hasMorePages) {
-      runtime.content.append(renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }));
-      return;
-    }
-    runtime.content.append(rows);
-    if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);
-
-    let page = 1;
-    let loadedPayload = { ...payload, results: [...payload.results] };
-    const announcement = element('p', {
-      className: 'visually-hidden',
-      attrs: { 'data-results-announcement': '', role: 'status', 'aria-live': 'polite' },
-    });
-    runtime.content.append(announcement);
-    if (hasMorePages) {
-      const more = element('button', {
-        className: 'btn load-more',
-        text: 'Load more',
-        attrs: { type: 'button', 'data-load-more': '' },
-      });
-      more.addEventListener('click', async () => {
-        const scrollY = window.scrollY;
-        const nextPage = page + 1;
-        more.disabled = true;
-        try {
-          const next = await loadPage(runtime, state, nextPage);
-          const previousCount = rows.childElementCount;
-          loadedPayload = {
-            ...next,
-            results: [...loadedPayload.results, ...(Array.isArray(next.results) ? next.results : [])],
-          };
-          const nextRows = renderRows(loadedPayload, runtime, state, genreMap, {
-            featureFirst: true,
-            onEmptyFavorites: showEmptyFavorites,
-          });
-          const count = Math.max(0, nextRows.childElementCount - previousCount);
-          rows.replaceWith(nextRows);
-          rows = nextRows;
-          page = nextPage;
-          announcement.textContent = `${count} more movie${count === 1 ? '' : 's'} loaded.`;
-          if (localFilters) updateCatalogueCount(runtime, rows.childElementCount);
-          window.scrollTo({ top: scrollY });
-          if (page >= Number(next.total_pages ?? payload.total_pages)) {
-            more.remove();
-            if (!rows.childElementCount) {
-              rows.replaceWith(renderNoResults({ onClear: () => runtime.navigate(listUrl(clearFilters(state))) }));
-            }
-          }
-        } catch {
-          more.disabled = false;
-          announcement.textContent = 'More movies could not be loaded. Try again.';
-        } finally {
-          if (more.isConnected) more.disabled = false;
-        }
-      });
-      runtime.content.append(more);
-    }
-  } catch {
-    clear(runtime.content).append(renderConnectionError({ onRetry: () => renderMovieList(runtime) }));
+  } catch (error) {
+    runtime.content.querySelector('[data-loading]')?.remove();
+    runtime.content.append(renderError({ error, onRetry: reload, onSavedPage: state.kind === 'favorites' }));
   } finally {
     endPage(runtime);
   }

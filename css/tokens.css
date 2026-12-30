@@ -1,53 +1,87 @@
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-latin-ext-400-normal.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-latin-ext-700-normal.woff2') format('woff2');
+  unicode-range: U+0100-024F, U+0259, U+1E00-1EFF;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-latin-400-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+@font-face {
+  font-family: 'Poppins';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/poppins-latin-700-normal.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122;
+}
+
+/* Dark is the base theme; the light theme below only redefines what changes. 1rem = 10px. */
 :root {
   color-scheme: dark;
+
+  /* Surfaces and text */
   --mv-bg: #08090b;
   --mv-surface: #151518;
   --mv-surface-raised: #202024;
   --mv-text: #f4f1ed;
   --mv-muted: #aaa9b0;
-  --mv-accent: #e50932;
-  --mv-focus: #ff6b87;
   --mv-line: rgb(255 255 255 / 12%);
-  --mv-header-height: 7.2rem;
-  --mv-mobile-nav-height: 7.2rem;
-  --mv-content-max: 144rem;
+  --mv-line-strong: rgb(255 255 255 / 45%);
+  --mv-backdrop: rgb(0 0 0 / 65%);
+  --mv-shadow: 0 2.4rem 6rem rgb(0 0 0 / 55%);
+
+  /* Crimson is a background for white text. As text, use --mv-accent-text. */
+  --mv-accent: #e50932;
+  --mv-accent-hover: #c4002b;
+  --mv-on-accent: #fff;
+  --mv-accent-text: #ff5c78;
+  --mv-focus: #fab700;
+  --mv-star: #fab700;
+
+  /* Type */
+  --mv-font: 'Poppins', system-ui, sans-serif;
+  --mv-bold: 700;
+  --mv-text-xs: 1.2rem;
+  --mv-text-sm: 1.4rem;
+  --mv-text-md: 1.6rem;
+  --mv-text-lg: 2rem;
+  --mv-text-xl: 2.6rem;
+  --mv-text-heading: clamp(3.2rem, 4.4vw, 6rem);
+
+  /* Space */
+  --mv-space-1: 0.4rem;
+  --mv-space-2: 0.8rem;
+  --mv-space-3: 1.2rem;
+  --mv-space-4: 1.6rem;
+  --mv-space-5: 2.4rem;
+  --mv-space-6: 3.2rem;
+  --mv-space-7: 4.8rem;
+
+  /* Shape, motion and layout */
   --mv-radius-sm: 0.6rem;
   --mv-radius-md: 1rem;
+  --mv-radius-pill: 99rem;
   --mv-motion: 220ms ease-out;
+  --mv-target: 4.4rem;
+  --mv-header-height: 7.2rem;
+  --mv-mobile-nav-height: 6rem;
+  --mv-content-max: 144rem;
+  --mv-gutter: max(2rem, calc((100vw - var(--mv-content-max)) / 2));
   --mv-scroll-offset: calc(var(--mv-header-height) + 2rem);
-  --ff-poppins: 'Poppins', sans-serif;
-  --ff-anton: 'Anton', sans-serif;
-  --fs-heading: clamp(4rem, 5vw, 7.2rem);
-  --fs-title-lg: 2.6rem;
-  --fs-title: 2rem;
-  --fs-body: 1.6rem;
-  --fs-button: 1.5rem;
-  --fs-label: 1.4rem;
-  --weight-bold: 700;
-  --radius-4: 0.4rem;
-  --radius-8: 0.8rem;
-  --radius-16: 1.6rem;
-  --radius-24: 2.4rem;
-  --transition-short: var(--mv-motion);
-  --transition-long: 500ms ease;
-  --transition-timing-function: cubic-bezier(0.2, 0, 0, 1);
-  --section-gap: 3.2rem;
-  --background: var(--mv-bg);
-  --surface: var(--mv-surface);
-  --banner-background: var(--mv-surface-raised);
-  --on-background: var(--mv-text);
-  --on-surface: var(--mv-text);
-  --text-color: var(--mv-muted);
-  --white: #fff;
-  --white-alpha-20: rgb(255 255 255 / 20%);
-  --primary: var(--mv-accent);
-  --primary-variant: var(--mv-focus);
-  --rating-color: #fab700;
-  --bottom-overlay: 180deg, transparent, var(--mv-bg);
-  --backdrop-overlay: linear-gradient(0deg, var(--mv-bg), rgb(8 9 11 / 72%));
 }
 
-/* Light theme: [data-theme="light"] */
 [data-theme='light'] {
   color-scheme: light;
   --mv-bg: #f7f4ef;
@@ -56,5 +90,9 @@
   --mv-text: #17171a;
   --mv-muted: #5e5d64;
   --mv-line: rgb(20 20 24 / 14%);
-  --backdrop-overlay: linear-gradient(0deg, var(--mv-bg), rgb(247 244 239 / 72%));
+  --mv-line-strong: rgb(20 20 24 / 55%);
+  --mv-shadow: 0 2.4rem 6rem rgb(0 0 0 / 25%);
+  --mv-accent-text: #c4002b;
+  --mv-focus: #17171a;
+  --mv-star: #9a6a00;
 }

@@ -1,116 +1,109 @@
 'use strict';
 
 import { element } from '../dom.js';
-import { favoritesUrl } from '../url-state.js';
+import { favoritesUrl, moviesUrl } from '../url-state.js';
 
-function status(message, className) {
-  return element('div', {
-    className: `view-state ${className}`,
-    text: message,
-    attrs: { role: 'status', 'aria-live': 'polite' },
-  });
-}
+const HOME = { label: 'Go to home', href: './index.html' };
+const BROWSE = { label: 'Browse movies', href: moviesUrl() };
 
-export function renderLoading(message = 'Loading…') {
-  return status(message, 'view-state--loading');
-}
-
+/** One quiet line for a section that has nothing to show. */
 export function renderEmpty(message) {
-  return status(message, 'view-state--empty');
+  return element('p', { className: 'inline-state', text: message });
 }
 
-export function renderError({ message = 'Something went wrong.', onRetry }) {
-  const container = element('div', {
-    className: 'view-state view-state--error',
-    attrs: { role: 'alert' },
-  });
-  container.append(element('p', { text: message }));
-  if (typeof onRetry === 'function') {
-    const button = element('button', { className: 'btn', text: 'Retry', attrs: { type: 'button' } });
-    button.addEventListener('click', onRetry);
-    container.append(button);
-  }
-  return container;
+/** A section failed but the rest of the page works. */
+export function renderSectionError({ message, onRetry }) {
+  const retry = element('button', { className: 'btn btn--secondary', text: 'Try again', attrs: { type: 'button' } });
+  retry.addEventListener('click', onRetry);
+  return element('div', { className: 'inline-state', attrs: { role: 'alert' } }, [
+    element('p', { text: message }),
+    retry,
+  ]);
 }
 
 function action(control, className) {
-  if (!control) return null;
   if (control.href) return element('a', { className, text: control.label, attrs: { href: control.href } });
   const button = element('button', { className, text: control.label, attrs: { type: 'button' } });
-  if (typeof control.onClick === 'function') button.addEventListener('click', control.onClick);
+  button.addEventListener('click', () => control.onClick?.());
   return button;
 }
 
-function actionState({ modifier, eyebrow, heading, message, primary, secondary, support, role = 'status' }) {
-  const container = element('section', {
-    className: `view-state view-state--action view-state--${modifier}`,
-    attrs: { role },
-  });
-  if (eyebrow) container.append(element('p', { className: 'view-state__eyebrow', text: eyebrow }));
-  container.append(
-    element('h2', { className: 'view-state__heading', text: heading }),
+function actionState({ modifier, eyebrow, heading, level = 2, message, primary, secondary, support, role }) {
+  const actions = element('div', { className: 'view-state__actions' }, [action(primary, 'btn btn--primary')]);
+  if (secondary) actions.append(action(secondary, 'btn btn--secondary'));
+  return element('section', { className: `view-state view-state--${modifier}`, attrs: { role } }, [
+    eyebrow ? element('p', { className: 'eyebrow', text: eyebrow }) : null,
+    element(`h${level}`, { className: 'view-state__heading', text: heading }),
     element('p', { className: 'view-state__message', text: message }),
-  );
-  const actions = element('div', { className: 'view-state__actions' });
-  const primaryAction = action(primary, 'btn view-state__primary');
-  const secondaryAction = action(secondary, 'view-state__secondary');
-  if (primaryAction) actions.append(primaryAction);
-  if (secondaryAction) actions.append(secondaryAction);
-  if (actions.childElementCount) container.append(actions);
-  if (support) container.append(element('p', { className: 'view-state__support', text: support }));
-  return container;
+    actions,
+    support ? element('p', { className: 'view-state__message', text: support }) : null,
+  ]);
 }
 
-export function renderLoadingState() {
-  const container = element('section', { className: 'catalogue-loading' });
-  container.append(
-    element('p', {
-      className: 'catalogue-loading__status',
-      text: 'Loading movies…',
-      attrs: { role: 'status', 'aria-live': 'polite' },
-    }),
-  );
-  const rows = element('div', { className: 'catalogue-loading__rows', attrs: { 'aria-hidden': 'true' } });
-  for (let index = 0; index < 6; index += 1) {
-    rows.append(
-      element('div', { className: 'skeleton-row', attrs: { 'data-skeleton-row': '' } }, [
-        element('span', { className: 'skeleton-row__media' }),
-        element('span', { className: 'skeleton-row__copy' }),
-      ]),
-    );
+/**
+ * The only full-page error. The cause decides what it says and offers:
+ * retrying helps with a lost connection or a failing service, but not with a page that does not exist.
+ */
+export function renderError({ error, subject = 'movies', onRetry, level = 2, onSavedPage = false } = {}) {
+  if (error?.kind === 'invalid-link') {
+    return actionState({
+      modifier: 'error',
+      eyebrow: 'Broken link',
+      heading: `This link doesn’t point to a ${subject}`,
+      level,
+      message: 'Part of the address is missing or wrong. Search for the title, or start from here.',
+      primary: BROWSE,
+      secondary: HOME,
+      role: 'alert',
+    });
   }
-  container.append(rows);
-  return container;
-}
-
-export function renderConnectionError({ onRetry } = {}) {
+  if (error?.status === 404) {
+    return actionState({
+      modifier: 'error',
+      eyebrow: 'Not found',
+      heading: `We couldn’t find this ${subject}`,
+      level,
+      message: 'It may have been removed from TMDb, or the link may be wrong.',
+      primary: BROWSE,
+      secondary: HOME,
+      role: 'alert',
+    });
+  }
+  const serviceFailed = ['http', 'invalid-response', 'configuration'].includes(error?.kind);
   return actionState({
     modifier: 'error',
-    eyebrow: 'Connection problem',
-    heading: 'We couldn’t load the movies',
-    message: 'Check your connection and try again. Your saved movies are still available on this device.',
+    eyebrow: serviceFailed ? 'Service problem' : 'Connection problem',
+    heading: `We couldn’t load ${subject === 'movies' ? 'the movies' : `this ${subject}`}`,
+    level,
+    message: `${
+      serviceFailed
+        ? 'TMDb, our source of movie data, isn’t responding as expected. Try again in a moment.'
+        : 'Check your connection and try again.'
+    } Your saved movies are still available on this device.`,
     primary: { label: 'Try again', onClick: onRetry },
-    secondary: { label: 'View saved movies', href: favoritesUrl() },
+    secondary: onSavedPage ? HOME : { label: 'View saved movies', href: favoritesUrl() },
     role: 'alert',
   });
 }
 
-export function renderNoResults({ onClear } = {}) {
+export function renderNoResults({ onClear, hasFilters = true } = {}) {
   return actionState({
     modifier: 'empty',
     heading: 'No movies found',
-    message: 'Try another title or remove some filters.',
-    primary: { label: 'Clear filters', onClick: onClear },
-    secondary: { label: 'Browse popular movies', href: './index.html' },
+    message: hasFilters ? 'Try another title or remove some filters.' : 'Check the spelling or try another title.',
+    primary: hasFilters ? { label: 'Clear filters', onClick: onClear } : BROWSE,
+    secondary: hasFilters ? BROWSE : HOME,
+    role: 'status',
   });
 }
 
 export function renderEmptyFavorites() {
   return actionState({
-    modifier: 'saved',
+    modifier: 'empty',
     heading: 'Your list is ready for its first movie',
     message: 'Save movies you want to watch and find them here on any visit.',
-    primary: { label: 'Explore movies', href: './index.html' },
+    primary: { label: 'Explore movies', href: moviesUrl() },
     support: 'Use the bookmark icon on any movie.',
+    role: 'status',
   });
 }

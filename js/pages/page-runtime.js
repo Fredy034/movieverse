@@ -4,17 +4,25 @@ import { createTmdbClient } from '../api.js';
 import '../components/register.js';
 import { createMovieCard } from '../components/movie-card.js';
 import { createPreviewLoader } from '../components/movie-preview.js';
+import { loadingRegion } from '../components/skeleton.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
-import { normalizeMovie, normalizeMovieCollection } from '../normalizers.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
 
+function sessionStorageOrNull() {
+  try {
+    return window.sessionStorage;
+  } catch {
+    return null;
+  }
+}
+
 export function createPageRuntime(overrides = {}) {
   const runtimeUrl = overrides.url ?? new URL(window.location.href);
   const runtime = {
-    client: createTmdbClient({ apiKey: TMDB_API_KEY }),
+    client: createTmdbClient({ apiKey: TMDB_API_KEY, cacheStorage: sessionStorageOrNull() }),
     content: document.querySelector('#main-content'),
     storage: localStorage,
     url: runtimeUrl,
@@ -40,38 +48,36 @@ export function migrateCurrentLocation(runtime) {
   return true;
 }
 
-export function renderMovieGrid(payload, runtime, className = 'grid-list', options = {}) {
-  const grid = element('div', { className });
-  const normalized = options.preserveMovieDetails
-    ? (Array.isArray(payload?.results) ? payload.results : []).map(normalizeMovie).filter((movie) => movie.id)
-    : normalizeMovieCollection(payload);
-  const movies = typeof options.transformMovies === 'function' ? options.transformMovies(normalized) : normalized;
-  for (const [index, movie] of movies.entries()) {
-    let card;
-    card = createMovieCard(movie, {
-      favorite: isFavorite(runtime.storage, movie.id),
-      onToggleFavorite: (id) => {
-        const result = toggleFavorite(runtime.storage, id);
-        options.onFavoriteChange?.({ card, movie, saved: result.saved });
-        return result.saved;
-      },
-      loadPreview: runtime.loadMoviePreview,
-      variant: options.variant,
-      genreNames:
-        movie.genres?.map((genre) => genre.name).filter(Boolean) ??
-        movie.genreIds.map((id) => options.genreMap?.get(id)).filter(Boolean),
-    });
-    if (options.featureFirst && index === 0) card.dataset.featured = 'true';
-    grid.append(card);
-  }
-  return grid;
+/** Options that connect any card or save button to this visitor's saved list. */
+export function favoriteOptions(runtime, id) {
+  return {
+    favorite: isFavorite(runtime.storage, id),
+    onToggleFavorite: (movieId) => toggleFavorite(runtime.storage, movieId).saved,
+  };
 }
 
-export function beginPage(runtime, message) {
+export function movieCard(movie, runtime, options = {}) {
+  return createMovieCard(movie, {
+    ...favoriteOptions(runtime, movie.id),
+    loadPreview: runtime.loadMoviePreview,
+    ...options,
+  });
+}
+
+/** Horizontal list of cards. Keyboard users can jump over it instead of crossing every card. */
+export function createRail(cards, { label, id }) {
+  const endId = `${id}-end`;
+  return element('div', { className: 'rail-wrapper' }, [
+    element('a', { className: 'skip-rail', text: `Skip ${label}`, attrs: { href: `#${endId}` } }),
+    element('div', { className: 'rail', attrs: { role: 'group', 'aria-label': label } }, cards),
+    element('span', { className: 'rail-end', attrs: { id: endId, tabindex: '-1' } }),
+  ]);
+}
+
+export function beginPage(runtime, message, skeleton) {
   runtime.content.scrollTop = 0;
-  clear(runtime.content);
   runtime.content.setAttribute('aria-busy', 'true');
-  runtime.content.append(element('div', { className: 'view-state', text: message, attrs: { role: 'status' } }));
+  clear(runtime.content).append(loadingRegion(message, [skeleton]));
 }
 
 export function endPage(runtime) {

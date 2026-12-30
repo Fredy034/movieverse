@@ -1,6 +1,7 @@
 'use strict';
 
 export const FAVORITES_KEY = 'movieverse:favorites';
+export const FAVORITES_EVENT = 'movieverse:favorites-change';
 const LEGACY_KEY = 'SavedMovies';
 
 function normalizeId(value) {
@@ -44,5 +45,6 @@ export function toggleFavorite(storage, movieId) {
   if (saved) favorites.push(id);
   else favorites.splice(index, 1);
   storage.setItem(FAVORITES_KEY, JSON.stringify(favorites));
+  document.dispatchEvent(new CustomEvent(FAVORITES_EVENT, { detail: { id, saved } }));
   return { favorites, saved };
 }

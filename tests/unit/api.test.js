@@ -96,6 +96,36 @@ describe('TMDb client', () => {
     vi.useRealTimers();
   });
 
+  it('shares simultaneous requests and remembers answers for ten minutes, without the key', async () => {
+    sessionStorage.clear();
+    const fetchImpl = vi.fn(async () => jsonResponse({ results: [] }));
+    const client = createTmdbClient({ apiKey: 'secret-key', fetchImpl, cacheStorage: sessionStorage });
+
+    await Promise.all([client.getPopularMovies(), client.getHomeCollection('/movie/popular')]);
+    await client.getPopularMovies();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('secret-key');
+
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 11 * 60_000);
+    await client.getPopularMovies();
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not remember failures and works when the storage is full', async () => {
+    const fetchImpl = vi.fn(async () => jsonResponse({ results: [] }));
+    fetchImpl.mockResolvedValueOnce(jsonResponse({}, { status: 503 }));
+    const full = {
+      getItem: () => null,
+      setItem: () => {
+        throw new DOMException('Full', 'QuotaExceededError');
+      },
+    };
+    const client = createTmdbClient({ apiKey: 'key', fetchImpl, cacheStorage: full });
+
+    await expect(client.getGenres()).rejects.toMatchObject({ status: 503 });
+    await expect(client.getGenres()).resolves.toEqual({ results: [] });
+  });
+
   it('rejects missing configuration before fetching', async () => {
     const fetchImpl = vi.fn();
     const client = createTmdbClient({ apiKey: '', fetchImpl });

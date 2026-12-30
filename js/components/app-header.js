@@ -1,73 +1,101 @@
 'use strict';
 
-import { initializeTheme, toggleTheme } from '../theme.js';
-import { isCurrentNavigationRoute } from './nav-route.js';
+import { element } from '../dom.js';
+import { followSystemTheme, initializeTheme, toggleTheme } from '../theme.js';
+import { createIcon } from './icon.js';
+import { isCurrentNavigationRoute, ROUTES } from './nav-route.js';
 
-const ROUTES = [
-  { id: 'home', label: 'Home', href: './index.html', icon: 'home' },
-  { id: 'movies', label: 'Movies', href: './movie-list.html?genre=28&name=Action', icon: 'movie' },
-  { id: 'saved', label: 'Saved', href: './movie-list.html?view=favorites', icon: 'bookmark' },
-];
-
-function routeLink(route) {
-  return `<a href="${route.href}" data-icon="${route.icon}"${isCurrentNavigationRoute(route) ? ' aria-current="page"' : ''}${
-    route.opensFilters ? ' data-filter-route' : ''
-  }>${route.label}</a>`;
+function iconButton(icons, className, attrs) {
+  return element(
+    'button',
+    { className: `icon-btn ${className}`, attrs: { type: 'button', ...attrs } },
+    icons.map((icon) => createIcon(icon)),
+  );
 }
 
 export class AppHeader extends HTMLElement {
   connectedCallback() {
     if (this.dataset.ready) return;
     this.dataset.ready = 'true';
-    this.innerHTML = `
-      <header class="header" data-header>
-        <a href="./index.html" class="logo" aria-label="Movieverse home">
-          <span>MOVIEVERSE</span>
-        </a>
-        <nav class="desktop-nav" data-desktop-nav aria-label="Primary navigation">${ROUTES.map(routeLink).join('')}</nav>
-        <div class="search-box site-search" id="site-search" data-search-box data-open="false">
-          <form class="search-wrapper" role="search">
-            <label class="visually-hidden" for="site-search-input">Search movies</label>
-            <input id="site-search-input" type="search" name="query" placeholder="Search movies, actors, genres…"
-              class="search-field" autocomplete="off">
-            <button class="search-submit" type="submit">Search</button>
-            <button class="search-close" type="button" data-search-close aria-label="Close search">Close</button>
-          </form>
-        </div>
-        <button class="icon-btn theme-switch has-state" type="button" data-theme-button aria-pressed="false">
-          <span aria-hidden="true">◐</span>
-        </button>
-        <button class="search-btn" type="button" data-search-open aria-controls="site-search"
-          aria-expanded="false" aria-label="Open search">⌕</button>
-        <button class="menu-btn" type="button" data-menu-button aria-controls="movie-filters"
-          aria-expanded="false" aria-label="Open movie filters">☰</button>
-      </header>`;
 
-    this.searchBox = this.querySelector('[data-search-box]');
-    this.searchInput = this.querySelector('input[type="search"]');
-    this.searchTrigger = this.querySelector('[data-search-open]');
-    this.menuButton = this.querySelector('[data-menu-button]');
-    this.themeButton = this.querySelector('[data-theme-button]');
+    this.searchInput = element('input', {
+      className: 'search-field',
+      attrs: {
+        id: 'site-search-input',
+        type: 'search',
+        name: 'query',
+        placeholder: 'Search movies and people…',
+        autocomplete: 'off',
+        value: new URL(window.location.href).searchParams.get('query')?.trim() || null,
+      },
+    });
+    const form = element('form', { className: 'search-wrapper', attrs: { role: 'search' } }, [
+      element('label', {
+        className: 'visually-hidden',
+        text: 'Search movies and people',
+        attrs: { for: 'site-search-input' },
+      }),
+      this.searchInput,
+      element('button', { className: 'btn btn--primary', text: 'Search', attrs: { type: 'submit' } }),
+    ]);
+    this.searchBox = element(
+      'div',
+      { className: 'site-search', attrs: { id: 'site-search', 'data-search-box': '', 'data-open': 'false' } },
+      [form],
+    );
+    this.themeButton = iconButton(['lightMode', 'darkMode'], 'theme-switch', { 'data-theme-button': '' });
+    this.searchTrigger = iconButton(['search', 'close'], 'search-btn', {
+      'data-search-open': '',
+      'aria-controls': 'site-search',
+      'aria-expanded': 'false',
+      'aria-label': 'Open search',
+    });
+    this.menuButton = iconButton(['menu'], 'menu-btn', {
+      'data-menu-button': '',
+      'aria-haspopup': 'dialog',
+      'aria-expanded': 'false',
+      'aria-label': 'Browse genres and languages',
+    });
+
+    this.replaceChildren(
+      element('header', { className: 'header' }, [
+        element('a', {
+          className: 'logo',
+          text: 'MOVIEVERSE',
+          attrs: { href: './index.html', 'aria-label': 'MovieVerse home' },
+        }),
+        element(
+          'nav',
+          { className: 'desktop-nav', attrs: { 'data-desktop-nav': '', 'aria-label': 'Primary navigation' } },
+          ROUTES.map((route) =>
+            element('a', {
+              text: route.label,
+              attrs: { href: route.href, 'aria-current': isCurrentNavigationRoute(route) ? 'page' : null },
+            }),
+          ),
+        ),
+        this.searchBox,
+        this.themeButton,
+        this.searchTrigger,
+        this.menuButton,
+      ]),
+    );
 
     this.updateTheme(initializeTheme());
+    this.stopFollowingSystem = followSystemTheme((theme) => this.updateTheme(theme));
     this.themeButton.addEventListener('click', () => this.updateTheme(toggleTheme()));
     this.searchTrigger.addEventListener('click', () => {
       if (this.searchBox.dataset.open === 'true') this.closeSearch();
       else this.openSearch();
     });
-    this.querySelector('[data-search-close]').addEventListener('click', () => this.closeSearch());
-    this.querySelector('[data-filter-route]')?.addEventListener('click', (event) => {
-      if (window.innerWidth >= 768) return;
-      event.preventDefault();
-      this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
-    });
-    this.querySelector('form').addEventListener('submit', (event) => {
+    form.addEventListener('submit', (event) => {
       event.preventDefault();
       const query = this.searchInput.value.trim();
       if (query) this.dispatchEvent(new CustomEvent('movieverse:search', { bubbles: true, detail: { query } }));
+      else this.searchInput.focus();
     });
     this.menuButton.addEventListener('click', () => {
-      this.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
+      this.dispatchEvent(new CustomEvent('movieverse:open-sheet', { bubbles: true, detail: { mode: 'browse' } }));
     });
     this.handleEscape = (event) => {
       if (event.key === 'Escape' && this.searchBox.dataset.open === 'true') this.closeSearch();
@@ -77,12 +105,11 @@ export class AppHeader extends HTMLElement {
 
   disconnectedCallback() {
     document.removeEventListener('keydown', this.handleEscape);
+    this.stopFollowingSystem?.();
   }
 
   updateTheme(theme) {
-    const dark = theme === 'dark';
-    this.themeButton.setAttribute('aria-pressed', String(dark));
-    this.themeButton.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+    this.themeButton.setAttribute('aria-label', theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
   }
 
   openSearch() {
@@ -90,6 +117,7 @@ export class AppHeader extends HTMLElement {
     this.searchTrigger.setAttribute('aria-expanded', 'true');
     this.searchTrigger.setAttribute('aria-label', 'Close search');
     this.searchInput.focus();
+    this.searchInput.select();
   }
 
   closeSearch() {
@@ -97,10 +125,5 @@ export class AppHeader extends HTMLElement {
     this.searchTrigger.setAttribute('aria-expanded', 'false');
     this.searchTrigger.setAttribute('aria-label', 'Open search');
     this.searchTrigger.focus();
-  }
-
-  setMenuExpanded(expanded) {
-    this.menuButton.setAttribute('aria-expanded', String(expanded));
-    this.menuButton.setAttribute('aria-label', expanded ? 'Close movie filters' : 'Open movie filters');
   }
 }

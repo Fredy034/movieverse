@@ -52,9 +52,13 @@ describe('movie normalization', () => {
       releaseDateLabel: 'Aug 23, 2026',
       releaseYear: '2026',
       posterUrl: 'https://image.tmdb.org/t/p/w500/poster.jpg',
-      backdropUrl: 'https://image.tmdb.org/t/p/original/poster.jpg',
+      posterSet:
+        'https://image.tmdb.org/t/p/w185/poster.jpg 185w, https://image.tmdb.org/t/p/w342/poster.jpg 342w, https://image.tmdb.org/t/p/w500/poster.jpg 500w',
+      backdropUrl: 'https://image.tmdb.org/t/p/w780/poster.jpg',
+      backdropSet: null,
       overview: 'Overview unavailable.',
       genreIds: [28],
+      originalLanguage: 'Language unavailable',
     });
   });
 

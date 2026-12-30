@@ -14,6 +14,15 @@ function positiveInteger(value) {
   return POSITIVE_INTEGER.test(normalized) ? Number(normalized) : null;
 }
 
+/** Neocities serves `/movie-list` for `movie-list.html`, so pages are identified without the extension. */
+export function pageName(url) {
+  const segment = asUrl(url)
+    .pathname.split('/')
+    .at(-1)
+    .replace(/\.html$/, '');
+  return segment === '' ? 'index' : segment;
+}
+
 function relativeUrl(path, params = {}) {
   const url = new URL(path, 'https://movieverse.invalid/');
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
@@ -96,78 +105,90 @@ export function favoritesUrl() {
   return relativeUrl('/movie-list.html', { view: 'favorites' });
 }
 
+export function moviesUrl() {
+  return relativeUrl('/movie-list.html');
+}
+
+export function keywordUrl(id, name) {
+  const keyword = positiveInteger(id);
+  if (!keyword) throw new TypeError('Keyword ID must be a positive integer');
+  return relativeUrl('/movie-list.html', { keyword, name: String(name ?? '').trim() || 'Keyword' });
+}
+
+/**
+ * List states share the optional filters `genre`, `language`, `year`, `minRating` and `sort`.
+ * `search`, `keyword` and `favorites` keep their subject whatever the filters are. Every other list is a
+ * discovery list, named after its genre, its language or neither (`all`).
+ */
+export function withListFilters(state, { genre, genreName, language, ...rest }) {
+  const genreId = positiveInteger(genre);
+  const languageEntry = findMovieLanguage(language);
+  const filters = {
+    ...(genreId ? { genre: genreId } : {}),
+    ...(languageEntry ? { language: languageEntry[0] } : {}),
+    ...rest,
+  };
+  if (state.kind === 'search') return { kind: 'search', query: state.query, ...filters };
+  if (state.kind === 'keyword') return { kind: 'keyword', keyword: state.keyword, name: state.name, ...filters };
+  if (state.kind === 'favorites') return { kind: 'favorites', ...filters };
+  if (genreId) return { kind: 'genre', name: String(genreName ?? '').trim() || 'Genre', ...filters };
+  if (languageEntry) return { kind: 'language', name: languageEntry[1], ...filters };
+  return { kind: 'all', ...filters };
+}
+
 export function listUrl(state) {
-  const filters = optionalFilterParams(state ?? {});
-  if (state?.kind === 'search' && String(state.query ?? '').trim()) {
-    return relativeUrl('/movie-list.html', { query: String(state.query).trim(), ...filters });
+  const genre = positiveInteger(state?.genre);
+  const language = findMovieLanguage(state?.language);
+  const name = String(state?.name ?? '').trim();
+  const filters = {
+    ...(genre ? { genre } : {}),
+    ...(language ? { language: language[0] } : {}),
+    ...optionalFilterParams(state ?? {}),
+  };
+  const query = String(state?.query ?? '').trim();
+  if (state?.kind === 'search' && query) return relativeUrl('/movie-list.html', { query, ...filters });
+  if (state?.kind === 'keyword' && positiveInteger(state.keyword)) {
+    return relativeUrl('/movie-list.html', { keyword: state.keyword, name: name || 'Keyword', ...filters });
   }
-  if (state?.kind === 'genre' && positiveInteger(state.genre)) {
-    return relativeUrl('/movie-list.html', {
-      genre: positiveInteger(state.genre),
-      name: String(state.name ?? '').trim() || 'Genre',
-      ...filters,
-    });
+  if (state?.kind === 'favorites') return relativeUrl('/movie-list.html', { view: 'favorites', ...filters });
+  if (state?.kind === 'genre' && genre) {
+    return relativeUrl('/movie-list.html', { genre, name: name || 'Genre', ...filters });
   }
-  if (state?.kind === 'language' && findMovieLanguage(state.language)) {
-    const language = findMovieLanguage(state.language);
-    return relativeUrl('/movie-list.html', {
-      language: language[0],
-      name: String(state.name ?? '').trim() || language[1],
-      ...filters,
-    });
+  if (state?.kind === 'language' && language) {
+    return relativeUrl('/movie-list.html', { language: language[0], name: name || language[1], ...filters });
   }
-  if (state?.kind === 'favorites') {
-    const genre = positiveInteger(state.genre);
-    const language = findMovieLanguage(state.language);
-    return relativeUrl('/movie-list.html', {
-      view: 'favorites',
-      ...(genre ? { genre } : {}),
-      ...(language ? { language: language[0] } : {}),
-      ...filters,
-    });
-  }
+  if (state?.kind === 'all') return relativeUrl('/movie-list.html', optionalFilterParams(state));
   throw new TypeError('Movie list state must be valid');
 }
 
 export function readListState(url) {
   const { searchParams } = asUrl(url);
-  const filters = optionalFilters(searchParams);
-  const query = searchParams.get('query')?.trim();
-  if (query) return { kind: 'search', query, ...filters };
-  if (searchParams.get('view') === 'favorites') {
-    const genreValue = searchParams.get('genre');
-    const languageValue = searchParams.get('language');
-    const genre = genreValue === null ? null : positiveInteger(genreValue);
-    const language = languageValue === null ? null : findMovieLanguage(languageValue);
-    if ((genreValue !== null && !genre) || (languageValue !== null && !language)) return { kind: 'invalid' };
-    return {
-      kind: 'favorites',
-      ...(genre ? { genre } : {}),
-      ...(language ? { language: language[0] } : {}),
-      ...filters,
-    };
-  }
   const genreValue = searchParams.get('genre');
-  if (genreValue !== null) {
-    const genre = positiveInteger(genreValue);
-    return genre
-      ? { kind: 'genre', genre, name: searchParams.get('name')?.trim() || 'Genre', ...filters }
-      : { kind: 'invalid' };
-  }
   const languageValue = searchParams.get('language');
-  if (languageValue !== null) {
-    const language = findMovieLanguage(languageValue);
-    return language
-      ? { kind: 'language', language: language[0], name: searchParams.get('name')?.trim() || language[1], ...filters }
+  const genre = positiveInteger(genreValue);
+  const language = findMovieLanguage(languageValue)?.[0];
+  const name = searchParams.get('name')?.trim();
+  const filters = { genre, genreName: name, language, ...optionalFilters(searchParams) };
+
+  const query = searchParams.get('query')?.trim();
+  if (query) return withListFilters({ kind: 'search', query }, filters);
+  if ((genreValue !== null && !genre) || (languageValue !== null && !language)) return { kind: 'invalid' };
+  if (searchParams.get('view') === 'favorites') return withListFilters({ kind: 'favorites' }, filters);
+  const keywordValue = searchParams.get('keyword');
+  if (keywordValue !== null) {
+    const keyword = positiveInteger(keywordValue);
+    return keyword
+      ? withListFilters({ kind: 'keyword', keyword, name: name || 'Keyword' }, filters)
       : { kind: 'invalid' };
   }
-  return { kind: 'invalid' };
+  return withListFilters({ kind: 'all' }, filters);
 }
 
 export function migrateLegacyState({ url, storage }) {
   const current = asUrl(url);
   if ([...current.searchParams].length > 0) return null;
-  if (current.pathname.endsWith('/detail.html')) {
+  const page = pageName(current);
+  if (page === 'detail') {
     const id = positiveInteger(storage.getItem('movieId'));
     if (!id) return null;
     storage.removeItem('movieId');
@@ -175,7 +196,7 @@ export function migrateLegacyState({ url, storage }) {
     current.hash = '';
     return current;
   }
-  if (current.pathname.endsWith('/actor-detail.html')) {
+  if (page === 'actor-detail') {
     const id = positiveInteger(storage.getItem('actorId'));
     if (!id) return null;
     storage.removeItem('actorId');
@@ -183,7 +204,7 @@ export function migrateLegacyState({ url, storage }) {
     current.hash = '';
     return current;
   }
-  if (!current.pathname.endsWith('/movie-list.html')) return null;
+  if (page !== 'movie-list') return null;
   if (current.hash === '#favorites') {
     current.searchParams.set('view', 'favorites');
   } else if (current.hash === '#keyword') {

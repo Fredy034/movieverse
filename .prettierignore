@@ -5,6 +5,4 @@ coverage/
 package-lock.json
 pnpm-lock.yaml
 
-# Legacy source is formatted when each page is migrated.
 docs/
-css/style.css

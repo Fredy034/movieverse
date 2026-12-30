@@ -3,6 +3,36 @@
 import { TMDB_API_ORIGIN } from './config.js';
 
 const DEFAULT_TIMEOUT = 10_000;
+const CACHE_PREFIX = 'movieverse:tmdb:';
+const CACHE_TTL = 10 * 60_000;
+
+function forgetCached(storage) {
+  for (const key of Object.keys(storage)) if (key.startsWith(CACHE_PREFIX)) storage.removeItem(key);
+}
+
+function readCached(storage, key) {
+  try {
+    const entry = JSON.parse(storage.getItem(key));
+    return entry && Date.now() - entry.savedAt < CACHE_TTL ? entry.data : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeCached(storage, key, data) {
+  const value = JSON.stringify({ savedAt: Date.now(), data });
+  try {
+    storage.setItem(key, value);
+  } catch {
+    // Storage is full or blocked. Start over once; the app works the same without a cache.
+    try {
+      forgetCached(storage);
+      storage.setItem(key, value);
+    } catch {
+      /* no cache */
+    }
+  }
+}
 
 export class TmdbError extends Error {
   constructor(kind, message, options = {}) {
@@ -13,8 +43,31 @@ export class TmdbError extends Error {
   }
 }
 
-export function createTmdbClient({ apiKey, fetchImpl = globalThis.fetch, timeoutMs = DEFAULT_TIMEOUT } = {}) {
-  async function request(path, params = {}) {
+export function createTmdbClient({
+  apiKey,
+  fetchImpl = globalThis.fetch,
+  timeoutMs = DEFAULT_TIMEOUT,
+  cacheStorage = null,
+} = {}) {
+  const pending = new Map();
+
+  /** Repeated requests share one response: while it is in flight and, with a storage, for ten minutes. */
+  function request(path, params = {}) {
+    const key = `${CACHE_PREFIX}${path}?${new URLSearchParams(Object.entries(params))}`;
+    if (pending.has(key)) return pending.get(key);
+    const cached = cacheStorage && readCached(cacheStorage, key);
+    if (cached) return Promise.resolve(cached);
+    const response = send(path, params)
+      .then((data) => {
+        if (cacheStorage) writeCached(cacheStorage, key, data);
+        return data;
+      })
+      .finally(() => pending.delete(key));
+    pending.set(key, response);
+    return response;
+  }
+
+  async function send(path, params) {
     if (!apiKey) throw new TmdbError('configuration', 'TMDb is not configured.');
     if (typeof fetchImpl !== 'function') throw new TmdbError('configuration', 'A fetch implementation is required.');
 
@@ -66,6 +119,7 @@ export function createTmdbClient({ apiKey, fetchImpl = globalThis.fetch, timeout
     getHomeCollection: (path, page = 1) => request(path, { page }),
     searchMovies: (query, page = 1, filters = {}) =>
       request('/search/movie', { query, page, include_adult: false, ...filters }),
+    searchPeople: (query) => request('/search/person', { query, page: 1, include_adult: false }),
     discoverMovies: (filters = {}, page = 1) =>
       request('/discover/movie', {
         sort_by: 'popularity.desc',
@@ -73,8 +127,7 @@ export function createTmdbClient({ apiKey, fetchImpl = globalThis.fetch, timeout
         page,
         ...filters,
       }),
-    getMovie: (id) =>
-      request(`/movie/${id}`, { append_to_response: 'casts,videos,images,releases,external_ids,keywords' }),
+    getMovie: (id) => request(`/movie/${id}`, { append_to_response: 'casts,videos,releases,external_ids,keywords' }),
     getSimilarMovies: (id, page = 1) => request(`/movie/${id}/similar`, { page }),
     getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,movie_credits' }),
   };

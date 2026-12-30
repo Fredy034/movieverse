@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import actorNullable from '../fixtures/actor-nullable.json';
-import { calculateAge, renderActorDetail } from '../../js/pages/actor-detail.js';
+import { calculateAge, lifeFacts, renderActorDetail } from '../../js/pages/actor-detail.js';
 
 function runtime(url, client) {
   return {
@@ -22,11 +22,35 @@ describe('actor detail page', () => {
     expect(calculateAge(null, new Date())).toBeNull();
   });
 
+  it('gives the age at death, not the age today', () => {
+    const life = {
+      birthday: '1967-07-23',
+      birthdayLabel: 'Jul 23, 1967',
+      deathday: '2014-02-02',
+      deathdayLabel: 'Feb 2, 2014',
+    };
+    expect(lifeFacts(life)).toEqual([
+      ['Born', 'Jul 23, 1967'],
+      ['Died', 'Feb 2, 2014 (aged 46)'],
+    ]);
+    expect(lifeFacts({ ...life, deathday: null }, new Date('2026-01-01T00:00:00Z'))).toEqual([
+      ['Born', 'Jul 23, 1967 (58 years old)'],
+    ]);
+  });
+
+  it('names the profession of people who are not actors', async () => {
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({ id: 3, name: 'Director', known_for_department: 'Directing' }),
+    });
+    await renderActorDetail(page);
+    expect(page.content.querySelector('.eyebrow').textContent).toBe('Director');
+  });
+
   it('rejects an invalid actor id before fetching', async () => {
     const client = { getPerson: vi.fn() };
     const page = runtime('https://movieverse.test/actor-detail.html', client);
     await renderActorDetail(page);
-    expect(page.content.querySelector('[role="alert"]').textContent).toContain('valid actor');
+    expect(page.content.querySelector('[role="alert"]').textContent).toContain('valid person');
     expect(client.getPerson).not.toHaveBeenCalled();
   });
 
@@ -75,10 +99,9 @@ describe('actor detail page', () => {
     const groups = [...page.content.querySelectorAll('.credits-timeline [data-year]')];
     expect(groups.map((group) => group.dataset.year)).toEqual(['Soon', '2026', '2024']);
     expect(groups[1].querySelector('.movie-title').getAttribute('href')).toBe('./detail.html?id=3');
-    expect(groups[1].querySelector('.credit-entry').textContent).toContain('AsNew role');
-    expect(groups[1].querySelector('time').getAttribute('datetime')).toBe('2026');
+    expect(groups[1].querySelector('.credit-entry').textContent).toContain('as New role');
     expect(groups[1].querySelector('.credit-entry__marker')).not.toBeNull();
-    expect(page.content.querySelector('.credits-timeline h2').textContent).toBe('Acting Credits');
+    expect(page.content.querySelector('.credits-timeline h2').textContent).toBe('Acting credits');
   });
 
   it('renders the approved editorial profile hierarchy', async () => {
@@ -109,9 +132,9 @@ describe('actor detail page', () => {
     expect(page.content.querySelector('.actor-profile > .actor-portrait')).not.toBeNull();
     expect(page.content.querySelector('.actor-profile > .actor-biography')).not.toBeNull();
     expect(page.content.querySelector('.actor-profile > .personal-details')).not.toBeNull();
-    expect(page.content.querySelector('.actor-biography h1').textContent).toBe('Actor');
+    expect(page.content.querySelector('.actor-intro h1').textContent).toBe('Actor');
     expect(page.content.querySelectorAll('.biography-copy p')).toHaveLength(2);
-    expect(page.content.querySelector('.social-links i.fa-instagram')).not.toBeNull();
+    expect(page.content.querySelector('.social-links svg[data-icon="instagram"]')).not.toBeNull();
     expect(page.content.querySelector('.personal-details').textContent).toContain('TMDb popularity');
     expect(page.content.querySelectorAll('.known-for .movie-card[data-variant="landscape"]')).toHaveLength(4);
     expect(page.content.querySelector('.credits-timeline [data-year="2026"]')).not.toBeNull();
@@ -122,7 +145,7 @@ describe('actor detail page', () => {
       getPerson: async () => ({
         id: 3,
         name: 'Actor',
-        biography: 'First paragraph.\nSecond paragraph.',
+        biography: `${'First paragraph. '.repeat(60)}\nSecond paragraph.`,
         movie_credits: {
           cast: [
             { id: 1, title: 'Known Movie', release_date: '2026-01-01', popularity: 10 },
@@ -136,7 +159,7 @@ describe('actor detail page', () => {
     await renderActorDetail(page);
 
     const knownFor = page.content.querySelector('.known-for-section');
-    expect(knownFor.querySelector(':scope > h2').textContent).toBe('Known For');
+    expect(knownFor.querySelector(':scope > h2').textContent).toBe('Known for');
     expect(page.content.querySelector('.known-for > .title-large')).toBeNull();
     expect(knownFor.querySelector(':scope > .known-for .movie-card')).not.toBeNull();
 

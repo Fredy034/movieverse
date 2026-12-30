@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import { clear, element, safeExternalLink, setImageSource } from '../../js/dom.js';
-import { renderEmpty, renderError, renderLoading } from '../../js/components/view-state.js';
+import { renderError, renderSectionError } from '../../js/components/view-state.js';
 
 describe('safe DOM helpers', () => {
   it('renders untrusted content as inert text', () => {
@@ -37,24 +37,24 @@ describe('safe DOM helpers', () => {
   });
 });
 
-describe('view states', () => {
-  it('announces loading and empty states', () => {
-    const loading = renderLoading('Loading movies…');
-    expect(loading.getAttribute('role')).toBe('status');
-    expect(loading.getAttribute('aria-live')).toBe('polite');
-    expect(loading.textContent).toContain('Loading movies…');
-
-    const empty = renderEmpty('No movies found.');
-    expect(empty.getAttribute('role')).toBe('status');
-    expect(empty.textContent).toBe('No movies found.');
+describe('error states', () => {
+  it.each([
+    [{ kind: 'network' }, 'Connection problem', 'We couldn’t load this movie', 'Try again'],
+    [{ kind: 'http', status: 503 }, 'Service problem', 'We couldn’t load this movie', 'Try again'],
+    [{ kind: 'http', status: 404 }, 'Not found', 'We couldn’t find this movie', 'Browse movies'],
+    [{ kind: 'invalid-link' }, 'Broken link', 'This link doesn’t point to a movie', 'Browse movies'],
+  ])('explains the cause and offers a way out: %o', (error, eyebrow, heading, action) => {
+    const state = renderError({ error, subject: 'movie', level: 1 });
+    expect(state.getAttribute('role')).toBe('alert');
+    expect(state.querySelector('.eyebrow').textContent).toBe(eyebrow);
+    expect(state.querySelector('h1').textContent).toBe(heading);
+    expect(state.querySelector('.btn').textContent).toBe(action);
+    expect(state.querySelectorAll('.btn')).toHaveLength(2);
   });
 
-  it('renders a recoverable error action', () => {
-    const retry = vi.fn();
-    const error = renderError({ message: 'Movies could not be loaded.', onRetry: retry });
-    error.querySelector('button').click();
-    expect(error.getAttribute('role')).toBe('alert');
-    expect(error.textContent).toContain('Movies could not be loaded.');
-    expect(retry).toHaveBeenCalledOnce();
+  it('retries a section on its own', () => {
+    const onRetry = vi.fn();
+    renderSectionError({ message: 'This list couldn’t be loaded.', onRetry }).querySelector('button').click();
+    expect(onRetry).toHaveBeenCalledOnce();
   });
 });

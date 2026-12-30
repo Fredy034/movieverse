@@ -1,115 +1,85 @@
 'use strict';
 
 import { element } from '../dom.js';
-import { createFilterBar } from './filter-bar.js';
-import { genreUrl, languageUrl } from '../url-state.js';
 import { MOVIE_LANGUAGES } from '../languages.js';
+import { genreUrl, languageUrl } from '../url-state.js';
+import { closeOnBackdrop, createDialogHeader } from './dialog.js';
+import { createFilterBar } from './filter-bar.js';
 
-function link(href, label) {
-  return element('a', { className: 'sidebar-link', text: label, attrs: { href } });
+function linkList(title, id, links) {
+  return element('nav', { className: 'sheet-list', attrs: { 'aria-labelledby': id } }, [
+    element('h3', { className: 'title', text: title, attrs: { id } }),
+    element(
+      'ul',
+      {},
+      links.map(([href, label]) => element('li', {}, [element('a', { text: label, attrs: { href } })])),
+    ),
+  ]);
 }
 
+/** Bottom sheet for small screens. It opens to browse by genre and language, or to filter the catalogue. */
 export class AppSidebar extends HTMLElement {
   #genres = [];
 
-  #menuOpen = false;
-
   #catalogueFilters = null;
 
+  #mode = 'browse';
+
   connectedCallback() {
-    this.render();
+    if (this.dialog) return;
+    this.dialog = element('dialog', {
+      className: 'sheet',
+      attrs: { id: 'movie-filters', 'data-sidebar': '', 'aria-labelledby': 'filter-sheet-title' },
+    });
+    this.header = element('div');
+    this.body = element('div', { className: 'sheet-body' });
+    this.dialog.append(this.header, this.body);
+    closeOnBackdrop(this.dialog);
+    // Desktop shows the same controls in the page, so an open sheet has no place there.
+    this.desktop = window.matchMedia?.('(min-width: 768px)');
+    this.closeOnDesktop = (event) => event.matches && this.dialog.close();
+    this.desktop?.addEventListener?.('change', this.closeOnDesktop);
+    this.append(this.dialog);
+  }
+
+  disconnectedCallback() {
+    this.desktop?.removeEventListener?.('change', this.closeOnDesktop);
   }
 
   set genres(value) {
     this.#genres = Array.isArray(value) ? value : [];
-    if (this.isConnected) this.render();
+    if (this.dialog?.open && this.#mode === 'browse') this.#renderBody();
   }
 
   set catalogueFilters(value) {
     this.#catalogueFilters = value && typeof value === 'object' ? value : null;
-    if (this.isConnected) this.render();
   }
 
-  setMenu(expanded) {
-    this.#menuOpen = Boolean(expanded);
-    this.render({ preserveOpen: false });
-  }
-
-  render({ preserveOpen = true } = {}) {
-    const previousNavigation = this.querySelector('[data-sidebar]');
-    const wasActive = previousNavigation?.classList.contains('active') ?? false;
-    const shouldRestoreFocus = wasActive && this.contains(document.activeElement);
-    const mobile = window.innerWidth < 768;
-    const navigation = element('nav', {
-      className: `sidebar${mobile ? ' sidebar--dialog' : ''}`,
-      attrs: mobile
-        ? {
-            id: 'movie-filters',
-            'data-sidebar': '',
-            role: 'dialog',
-            'aria-modal': 'true',
-            'aria-labelledby': 'filter-sheet-title',
-          }
-        : { id: 'movie-filters', 'data-sidebar': '', 'aria-label': 'Movie filters' },
-    });
-
-    if (mobile) {
-      const close = element('button', {
-        className: 'filter-sheet-close',
-        text: 'Close',
-        attrs: { type: 'button', 'data-filter-close': '', 'aria-label': 'Close filters' },
-      });
-      close.addEventListener('click', () => {
-        close.dispatchEvent(new CustomEvent('movieverse:menu-toggle', { bubbles: true }));
-      });
-      navigation.append(
-        element('div', { className: 'filter-sheet-heading' }, [
-          element('h2', { className: 'title', text: 'Filters', attrs: { id: 'filter-sheet-title' } }),
-          close,
-        ]),
-      );
-    }
-
-    const genres = element('div', { className: 'sidebar-list' }, [
-      element('h2', { className: 'title', text: 'Genres' }),
-    ]);
-    for (const genre of this.#genres) genres.append(link(genreUrl(genre.id, genre.name), genre.name));
-    const languages = element('div', { className: 'sidebar-list' }, [
-      element('h2', { className: 'title', text: 'Languages' }),
-    ]);
-    for (const [code, name] of MOVIE_LANGUAGES) languages.append(link(languageUrl(code, name), name));
-    if (mobile && this.#catalogueFilters) {
-      navigation.append(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
-    } else {
-      navigation.append(genres, languages);
-    }
-
-    if (mobile && !this.#catalogueFilters) {
-      navigation.append(
-        element('div', { className: 'filter-sheet-actions' }, [
-          element('button', {
-            className: 'filter-clear',
-            text: 'Clear filters',
-            attrs: { type: 'button', 'data-filter-clear': '' },
-          }),
-          element('button', {
-            className: 'filter-apply',
-            text: 'Apply filters',
-            attrs: { type: 'button', 'data-filter-apply': '' },
-          }),
-        ]),
-      );
-    }
-
-    navigation.append(
-      element('footer', { className: 'sidebar-footer' }, [
-        element('p', { className: 'copyright', text: `Copyright ${new Date().getFullYear()} | Fredy Quintero` }),
-      ]),
+  open(mode = 'browse') {
+    this.#mode = mode === 'filters' && this.#catalogueFilters ? 'filters' : 'browse';
+    const filtering = this.#mode === 'filters';
+    this.header.replaceChildren(
+      createDialogHeader({
+        title: filtering ? 'Filters' : 'Browse',
+        titleId: 'filter-sheet-title',
+        closeLabel: filtering ? 'Close filters' : 'Close browse menu',
+        dialog: this.dialog,
+      }),
     );
-    navigation.classList.toggle('active', this.#menuOpen || (preserveOpen && wasActive));
-    this.replaceChildren(navigation);
-    if (mobile && preserveOpen && (shouldRestoreFocus || (this.#menuOpen && wasActive))) {
-      setTimeout(() => navigation.querySelector('[data-filter-close]')?.focus(), 0);
+    this.#renderBody();
+    this.dialog.showModal();
+  }
+
+  #renderBody() {
+    if (this.#mode === 'filters') {
+      this.body.replaceChildren(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
+      return;
     }
+    const genres = this.#genres.map((genre) => [genreUrl(genre.id, genre.name), genre.name]);
+    const languages = MOVIE_LANGUAGES.map(([code, name]) => [languageUrl(code, name), name]);
+    this.body.replaceChildren(
+      ...(genres.length ? [linkList('Genres', 'sheet-genres', genres)] : []),
+      linkList('Languages', 'sheet-languages', languages),
+    );
   }
 }

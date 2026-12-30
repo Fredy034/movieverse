@@ -23,12 +23,25 @@ export function safeExternalLink(value) {
   }
 }
 
-export function setImageSource(image, source, fallback) {
+export function setImageSource(image, source, fallback, { srcset, sizes } = {}) {
   const useFallback = () => {
     image.removeEventListener('error', useFallback);
+    image.removeAttribute('srcset');
+    image.removeAttribute('sizes');
+    image
+      .closest('picture')
+      ?.querySelectorAll('source')
+      .forEach((candidate) => candidate.remove());
+    image.addEventListener('error', () => {
+      image.hidden = true;
+    });
     image.setAttribute('src', fallback);
   };
   image.addEventListener('error', useFallback);
+  if (source && srcset) {
+    if (sizes) image.setAttribute('sizes', sizes);
+    image.setAttribute('srcset', srcset);
+  }
   image.setAttribute('src', source || fallback);
   return image;
 }

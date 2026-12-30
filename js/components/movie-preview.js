@@ -4,6 +4,7 @@ import { element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
 import { normalizeMovie } from '../normalizers.js';
 import { movieUrl } from '../url-state.js';
+import { createSaveButton } from './save-button.js';
 
 const PREVIEW_OVERVIEW_LIMIT = 110;
 
@@ -37,13 +38,13 @@ export function createPreviewLoader(client) {
   };
 }
 
-export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose }) {
+export function createMoviePreview(movie, { favorite, onToggleFavorite } = {}) {
   const preview = element('aside', {
     className: 'movie-preview',
     attrs: { 'data-movie-preview': '', 'aria-label': `${movie.title} preview` },
   });
   const image = element('img', { attrs: { alt: '', loading: 'lazy' } });
-  setImageSource(image, movie.backdropUrl, movie.posterUrl);
+  setImageSource(image, movie.backdropUrl, movie.posterUrl, { srcset: movie.backdropSet, sizes: '39rem' });
   const metadata = element('dl', { className: 'movie-preview__meta', attrs: { 'aria-label': 'Movie metadata' } }, [
     metadataItem('Release year', movie.releaseYear),
     metadataItem('Runtime', formatRuntime(movie.runtime)),
@@ -51,38 +52,22 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite, onClose 
     metadataItem('Genres', genreLabel(movie.genres)),
   ]);
 
-  let saved = Boolean(favorite);
-  const save = element('button', {
-    text: saved ? 'Saved' : 'Save',
-    attrs: {
-      type: 'button',
-      'aria-pressed': String(saved),
-      'aria-label': `${saved ? 'Remove' : 'Add'} ${movie.title} ${saved ? 'from' : 'to'} favorites`,
-    },
-  });
-  save.addEventListener('click', () => {
-    const result = onToggleFavorite(movie.id);
-    saved = typeof result === 'boolean' ? result : !saved;
-    save.textContent = saved ? 'Saved' : 'Save';
-    save.setAttribute('aria-pressed', String(saved));
-    save.setAttribute('aria-label', `${saved ? 'Remove' : 'Add'} ${movie.title} ${saved ? 'from' : 'to'} favorites`);
-  });
-
   preview.append(
     element('figure', { className: 'movie-preview__media' }, [image]),
     element('div', { className: 'movie-preview__content' }, [
-      element('p', { className: 'movie-preview__eyebrow', text: 'Movie preview' }),
-      element('h4', { text: movie.title }),
+      element('p', { className: 'eyebrow', text: 'Movie preview' }),
+      element('p', { className: 'title-large movie-preview__title', text: movie.title }),
       metadata,
       element('p', { className: 'movie-preview__overview', text: previewOverview(movie.overview) }),
       element('div', { className: 'movie-preview__actions' }, [
-        element('a', { text: 'Details', attrs: { href: movieUrl(movie.id) } }),
-        save,
+        element('a', {
+          className: 'btn btn--primary',
+          text: 'View details',
+          attrs: { href: movieUrl(movie.id), 'aria-label': `View details for ${movie.title}` },
+        }),
+        createSaveButton(movie, { favorite, onToggleFavorite }),
       ]),
     ]),
   );
-  preview.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') onClose();
-  });
   return preview;
 }

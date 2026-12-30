@@ -21,7 +21,7 @@ describe('app header', () => {
       'Saved',
     ]);
     expect(header.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
-    expect(header.querySelector('input').placeholder).toBe('Search movies, actors, genres…');
+    expect(header.querySelector('input').placeholder).toBe('Search movies and people…');
     expect(header.querySelector('[data-theme-button]').getAttribute('aria-label')).toMatch(
       /^Switch to (light|dark) theme$/,
     );
@@ -40,6 +40,14 @@ describe('app header', () => {
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
     expect(trigger.getAttribute('aria-label')).toBe('Open search');
     expect(document.activeElement).toBe(trigger);
+  });
+
+  it('keeps the current search in the field', () => {
+    window.history.replaceState({}, '', '/movie-list.html?query=dune+two');
+    const header = document.createElement('app-header');
+    document.body.append(header);
+    expect(header.querySelector('input').value).toBe('dune two');
+    window.history.replaceState({}, '', '/');
   });
 
   it('keeps the desktop header free of a non-functional Genres route', () => {

@@ -18,7 +18,7 @@ describe('publication documents', () => {
     const page = await readDocument('detail.html');
     const csp = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';
     expect(csp).toContain('frame-src https://www.youtube.com https://www.youtube-nocookie.com');
-    expect(csp).toContain('https://cdn.jsdelivr.net');
+    expect(csp).toContain('https://i.ytimg.com');
   });
   it.each(pages)('%s has consistent English identity and social metadata', async (filename) => {
     const page = await readDocument(filename);
@@ -38,35 +38,27 @@ describe('publication documents', () => {
     expect(html).toContain('This page didn’t make the final cut');
     expect(html).toContain('The link may be outdated or the page may have moved.');
     expect(html).toContain('href="./index.html">Back to home');
-    expect(html).toContain('href="./movie-list.html?genre=28&amp;name=Action">Browse movies');
+    expect(html).toContain('href="./movie-list.html">Browse movies');
   });
 
-  it('keeps the standalone 404 inside the approved desktop shell with working Genres catalogue navigation', async () => {
+  it('gives the 404 the same shell as every other page', async () => {
     const page = await readDocument('404.html');
-    const header = page.querySelector('.header');
-    const navLinks = [...page.querySelectorAll('.desktop-nav a')].map((link) => ({
-      text: link.textContent?.trim(),
-      href: link.getAttribute('href'),
-      ariaCurrent: link.getAttribute('aria-current'),
-    }));
-    const searchInput = page.querySelector('.site-search input[type="search"]');
-    const hero = page.querySelector('.not-found-hero');
-    const artwork = hero?.querySelector('.not-found-hero__art');
+    expect(page.querySelector('app-shell > #main-content h1')).not.toBeNull();
+    expect(page.querySelector('img')).toBeNull();
+  });
 
-    expect(header).not.toBeNull();
-    expect(header.querySelector('.logo').textContent?.trim()).toBe('MOVIEVERSE');
-    expect(header.querySelector('.logo img')).toBeNull();
-    expect(navLinks).toEqual([
-      { text: 'Home', href: './index.html', ariaCurrent: null },
-      { text: 'Movies', href: './movie-list.html?genre=28&name=Action', ariaCurrent: null },
-      { text: 'Saved', href: './movie-list.html?view=favorites', ariaCurrent: null },
-    ]);
-    expect(searchInput?.getAttribute('placeholder')).toBe('Search movies, actors, genres…');
-    expect(hero).not.toBeNull();
-    expect(hero?.classList.contains('not-found-state')).toBe(true);
-    expect(hero?.classList.contains('view-state--action')).toBe(false);
-    expect(artwork).not.toBeNull();
-    expect(artwork?.getAttribute('aria-hidden')).toBe('true');
+  it.each(pages)('%s loads its styles and fonts from the site itself', async (filename) => {
+    const page = await readDocument(filename);
+    const hrefs = [...page.querySelectorAll('link[rel="stylesheet"], link[rel="preload"]')].map((link) =>
+      link.getAttribute('href'),
+    );
+    expect(hrefs.every((href) => href.startsWith('./'))).toBe(true);
+    expect(hrefs.filter((href) => href.endsWith('.css'))).toEqual(
+      ['tokens', 'base', 'components', 'shell', 'pages'].map((name) => `./css/${name}.css`),
+    );
+    const csp = page.querySelector('meta[http-equiv="Content-Security-Policy"]').getAttribute('content');
+    expect(csp).toContain("style-src 'self';");
+    expect(csp).toContain("font-src 'self';");
   });
 
   it('updates dynamic metadata as text and omits canonical URLs without a public origin', () => {

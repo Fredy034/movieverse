@@ -56,6 +56,26 @@ function imageUrl(path, size = 'w500', fallback = LOCAL_IMAGE_FALLBACK) {
     : fallback;
 }
 
+const POSTER_SIZES = [
+  ['w185', 185],
+  ['w342', 342],
+  ['w500', 500],
+];
+const PROFILE_SIZES = [
+  ['w185', 185],
+  ['h632', 421],
+];
+const BACKDROP_SIZES = [
+  ['w300', 300],
+  ['w780', 780],
+  ['w1280', 1280],
+];
+
+function imageSet(path, sizes) {
+  if (!imageUrl(path, 'w500', null)) return null;
+  return sizes.map(([size, width]) => `${imageUrl(path, size)} ${width}w`).join(', ');
+}
+
 function httpsUrl(value) {
   try {
     const url = new URL(value);
@@ -73,7 +93,7 @@ function positiveId(value) {
 export function normalizeMovieSummary(movie = {}) {
   const release = dateFields(movie.release_date, 'Release date unavailable');
   const posterUrl = imageUrl(movie.poster_path);
-  const backdropFallbackUrl = imageUrl(movie.poster_path, 'original');
+  const backdropFallbackUrl = imageUrl(movie.poster_path, 'w780');
   return {
     id: positiveId(movie.id),
     title: text(movie.title, 'Unknown title'),
@@ -84,9 +104,12 @@ export function normalizeMovieSummary(movie = {}) {
     releaseDateLabel: release.label,
     releaseYear: release.year,
     posterUrl,
-    backdropUrl: imageUrl(movie.backdrop_path, 'original', backdropFallbackUrl),
+    posterSet: imageSet(movie.poster_path, POSTER_SIZES),
+    backdropUrl: imageUrl(movie.backdrop_path, 'w1280', backdropFallbackUrl),
+    backdropSet: imageSet(movie.backdrop_path, BACKDROP_SIZES),
     overview: text(movie.overview, 'Overview unavailable.'),
     genreIds: array(movie.genre_ids).map(positiveId).filter(Boolean),
+    originalLanguage: text(movie.original_language, 'Language unavailable'),
   };
 }
 
@@ -122,7 +145,6 @@ export function normalizeMovie(movie = {}) {
       'Not rated',
     ),
     status: text(movie.status, 'Status unavailable'),
-    originalLanguage: text(movie.original_language, 'Language unavailable'),
     budget: Number.isFinite(Number(movie.budget)) ? Number(movie.budget) : 0,
     revenue: Number.isFinite(Number(movie.revenue)) ? Number(movie.revenue) : 0,
   };
@@ -136,6 +158,7 @@ export function normalizeMovieCollection(payload) {
 
 export function normalizeActor(actor = {}) {
   const birthday = dateFields(actor.birthday, 'Birthday unavailable');
+  const deathday = dateFields(actor.deathday, '');
   const socialLinks = [];
   const external = actor.external_ids && typeof actor.external_ids === 'object' ? actor.external_ids : {};
   if (external.instagram_id)
@@ -157,7 +180,8 @@ export function normalizeActor(actor = {}) {
     biography: text(actor.biography, 'Biography unavailable.'),
     birthday: birthday.date,
     birthdayLabel: birthday.label,
-    deathday: validDate(actor.deathday) ? actor.deathday : null,
+    deathday: deathday.date,
+    deathdayLabel: deathday.label,
     gender: { 1: 'Female', 2: 'Male', 3: 'Non-binary' }[actor.gender] ?? 'Unknown',
     placeOfBirth: text(actor.place_of_birth, 'Place of birth unavailable'),
     profileUrl: imageUrl(actor.profile_path),
@@ -165,6 +189,7 @@ export function normalizeActor(actor = {}) {
     popularityLabel: Number.isFinite(Number(actor.popularity)) ? Number(actor.popularity).toFixed(1) : 'Unavailable',
     aliases: array(actor.also_known_as).filter((alias) => typeof alias === 'string' && alias.trim()),
     knownFor: text(actor.known_for_department, 'Department unavailable'),
+    profileSet: imageSet(actor.profile_path, PROFILE_SIZES),
     cast: array(actor.movie_credits?.cast).filter(Boolean),
     crew: array(actor.movie_credits?.crew).filter(Boolean),
     homepage: httpsUrl(actor.homepage),

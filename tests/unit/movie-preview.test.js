@@ -3,8 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 import { createMoviePreview, createPreviewLoader } from '../../js/components/movie-preview.js';
 import { createMovieCard } from '../../js/components/movie-card.js';
 
+function hover(card) {
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: true })) });
+  card.dispatchEvent(new Event('pointerenter'));
+}
+
 describe('movie preview', () => {
-  it('loads once after keyboard focus, remains open inside the preview, and closes to its origin on Escape', async () => {
+  it('ignores keyboard focus, opens on hover, and returns the focus to the card on Escape', async () => {
     vi.useFakeTimers();
     const loadPreview = vi.fn(async () => ({
       id: 1,
@@ -22,6 +27,10 @@ describe('movie preview', () => {
     );
     document.body.append(card);
     card.querySelector('.movie-card__link').focus();
+    await vi.runAllTimersAsync();
+    expect(loadPreview).not.toHaveBeenCalled();
+
+    hover(card);
     await vi.runAllTimersAsync();
     expect(loadPreview).toHaveBeenCalledTimes(1);
     expect(document.querySelector('[data-movie-preview]')).not.toBeNull();
@@ -46,7 +55,7 @@ describe('movie preview', () => {
           { id: 12, name: 'Adventure' },
         ],
       },
-      { favorite: false, onToggleFavorite: vi.fn(), onClose: vi.fn() },
+      { favorite: false, onToggleFavorite: vi.fn() },
     );
     const fallback = createMoviePreview(
       {
@@ -58,7 +67,7 @@ describe('movie preview', () => {
         ratingLabel: 'Not rated',
         genres: [],
       },
-      { favorite: false, onToggleFavorite: vi.fn(), onClose: vi.fn() },
+      { favorite: false, onToggleFavorite: vi.fn() },
     );
 
     expect(preview.querySelector('dl[aria-label="Movie metadata"]')).not.toBeNull();
@@ -75,7 +84,7 @@ describe('movie preview', () => {
     expect(fallback.textContent).toContain('GenresGenres unavailable');
   });
 
-  it('closes when focus leaves the card without trapping focus', async () => {
+  it('closes when focus leaves the preview without trapping focus', async () => {
     vi.useFakeTimers();
     const loadPreview = vi.fn(async () => ({
       id: 2,
@@ -89,8 +98,10 @@ describe('movie preview', () => {
     );
     const outside = document.createElement('button');
     document.body.append(card, outside);
-    card.querySelector('.movie-card__link').focus();
+    hover(card);
     await vi.runAllTimersAsync();
+    document.querySelector('[data-movie-preview] a').focus();
+    card.dispatchEvent(new Event('pointerleave'));
 
     outside.focus();
     await vi.runAllTimersAsync();

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { mockTmdb, movie } from './helpers.js';
+import { mockTmdb, movie, openPage } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await mockTmdb(page);
@@ -9,9 +9,8 @@ test.beforeEach(async ({ page }) => {
 test('search produces a reload-safe canonical URL', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/index.html');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
   await page.getByRole('button', { name: 'Open search' }).click();
-  await page.getByRole('searchbox', { name: 'Search movies' }).fill('<Alien & Predator>');
+  await page.getByRole('searchbox', { name: 'Search movies and people' }).fill('<Alien & Predator>');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
   await expect(page).toHaveURL(/movie-list\.html\?query=%3CAlien\+%26\+Predator%3E$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “<Alien & Predator>”');
@@ -25,20 +24,20 @@ test('catalogue filters produce a reload-safe canonical URL', async ({ page }) =
   const filters = page.getByRole('form', { name: 'Movie filters' });
   await filters.getByRole('spinbutton', { name: 'Release year' }).fill('2026');
   await filters.getByRole('combobox', { name: 'Rating' }).selectOption('7');
-  await filters.getByRole('combobox', { name: 'Sort' }).selectOption('rating.desc');
+  await filters.getByRole('combobox', { name: 'Sort by' }).selectOption('rating.desc');
   await filters.getByRole('button', { name: 'Apply filters' }).click();
 
   await expect(page).toHaveURL(/movie-list\.html\?query=Alien&year=2026&rating=7&sort=rating\.desc$/);
   await page.reload();
   await expect(page.getByRole('spinbutton', { name: 'Release year' })).toHaveValue('2026');
   await expect(page.getByRole('combobox', { name: 'Rating' })).toHaveValue('7');
-  await expect(page.getByRole('combobox', { name: 'Sort' })).toHaveValue('rating.desc');
+  await expect(page.getByRole('combobox', { name: 'Sort by' })).toHaveValue('rating.desc');
 });
 
-test('mobile catalogue controls use the existing filter sheet', async ({ page }) => {
+test('mobile catalogue controls open in a filter sheet', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/movie-list.html?query=Alien&year=2026');
-  await page.locator('[data-menu-button]').click();
+  await page.getByRole('button', { name: 'Filters · 1' }).click();
 
   const sheet = page.getByRole('dialog', { name: 'Filters' });
   await expect(sheet.getByRole('form', { name: 'Movie filters' })).toBeVisible();
@@ -48,14 +47,14 @@ test('mobile catalogue controls use the existing filter sheet', async ({ page })
 
 test('favorites persist and use the canonical saved view', async ({ page }) => {
   await page.goto('/index.html');
-  await page.getByRole('button', { name: 'Add Test Movie to favorites' }).first().click();
+  await page.getByRole('button', { name: 'Save Test Movie' }).first().click();
   await page
     .locator('a[href="./movie-list.html?view=favorites"]:visible')
     .filter({ hasText: /^Saved$/ })
     .click();
   await expect(page).toHaveURL(/movie-list\.html\?view=favorites$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved movies');
-  await expect(page.getByRole('link', { name: 'View details for Test Movie' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Test Movie', exact: true })).toBeVisible();
 });
 
 test('featured carousel uses manual controls and canonical movie links', async ({ page }) => {
@@ -77,33 +76,67 @@ test('featured carousel uses manual controls and canonical movie links', async (
   await carousel.getByRole('button', { name: 'Next featured movie' }).click();
   await expect(carousel.getByRole('heading', { name: 'Second' })).toBeVisible();
   await expect(carousel.locator('[data-carousel-dot]').nth(1)).toHaveAttribute('aria-pressed', 'true');
-  const save = carousel.locator('.featured-slide:not([hidden]) [data-carousel-save]');
+  const save = carousel.locator('.featured-slide:not([hidden]) .save-btn');
   await save.click();
   await expect(save).toHaveText('Saved');
   await expect(save).toHaveAttribute('aria-pressed', 'true');
 
   await carousel.getByRole('button', { name: 'Previous featured movie' }).click();
   await expect(carousel.getByRole('heading', { name: 'First' })).toBeVisible();
-  await carousel.locator('[data-carousel-dot]').nth(2).click();
+  // Phones use the arrows only: ten dots would not fit at a touchable size.
+  const third = carousel.getByRole('button', { name: 'Show Third' });
+  if (await third.isVisible()) await third.click();
+  else await carousel.getByRole('button', { name: 'Previous featured movie' }).click();
   await expect(carousel.getByRole('heading', { name: 'Third' })).toBeVisible();
-  await carousel.getByRole('link', { name: 'More info' }).click();
+  await carousel.getByRole('link', { name: 'More info about Third' }).click();
   await expect(page).toHaveURL(/detail\.html\?id=3$/);
 });
 
-test('movie and actor links preserve their identifiers', async ({ page }, testInfo) => {
-  await page.goto('/detail.html?id=1');
+test('movie and actor links preserve their identifiers', async ({ page }) => {
+  await openPage(page, '/detail.html?id=1');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
-  const actorLink = page.getByRole('link', { name: 'View profile for Test Actor' });
-  if (testInfo.project.name === 'desktop-chromium') {
-    await actorLink.focus();
-    await expect(page.getByLabel('Test Actor preview')).toBeVisible();
-    await page.keyboard.press('Escape');
-    await expect(page.getByLabel('Test Actor preview')).toHaveCount(0);
-    await expect(actorLink).toBeFocused();
-  } else {
-    await expect(page.getByLabel('Test Actor preview')).toHaveCount(0);
-  }
-  await actorLink.click();
+  await page.getByRole('link', { name: /^Test Actor/ }).click();
   await expect(page).toHaveURL(/actor-detail\.html\?id=3$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Actor');
+});
+
+test('Movies opens the whole catalogue', async ({ page }) => {
+  const discover = page.waitForRequest(/\/discover\/movie/);
+  await page.goto('/index.html');
+  await page
+    .locator('a[href="./movie-list.html"]:visible')
+    .filter({ hasText: /^Movies$/ })
+    .click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('All movies');
+  expect(new URL((await discover).url()).searchParams.has('with_genres')).toBe(false);
+  await expect(page.locator('a[aria-current="page"]:visible')).toHaveText('Movies');
+});
+
+test('a search finds people as well as movies', async ({ page }) => {
+  await openPage(page, '/movie-list.html?query=test+actor');
+  const people = page.getByRole('region', { name: 'People' });
+  await people.getByRole('link', { name: /^Test Actor/ }).click();
+  await expect(page).toHaveURL(/actor-detail\.html\?id=3$/);
+});
+
+test('active filters can be removed one by one', async ({ page }) => {
+  await openPage(page, '/movie-list.html?genre=28&name=Action&language=es&rating=7');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Action movies in Spanish');
+  await page.locator('.chips a').filter({ hasText: 'Rated 7+' }).click();
+  await expect(page).toHaveURL(/movie-list\.html\?genre=28&name=Action&language=es$/);
+});
+
+test('a keyword lists the movies about it', async ({ page }) => {
+  await openPage(page, '/detail.html?id=1');
+  await page.getByRole('link', { name: 'found family' }).click();
+  await expect(page).toHaveURL(/movie-list\.html\?keyword=41&name=found\+family$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Movies about “found family”');
+});
+
+test('the menu browses genres and languages', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await openPage(page, '/index.html');
+  await page.getByRole('button', { name: 'Browse genres and languages' }).click();
+  await page.getByRole('dialog', { name: 'Browse' }).getByRole('link', { name: 'Drama' }).click();
+  await expect(page).toHaveURL(/movie-list\.html\?genre=18&name=Drama$/);
 });

@@ -1,28 +1,23 @@
 'use strict';
 
-import { createMovieCard } from '../components/movie-card.js';
-import { renderError } from '../components/view-state.js';
+import { createIcon } from '../components/icon.js';
+import { createRating } from '../components/rating.js';
+import { createSaveButton } from '../components/save-button.js';
+import { heroSkeleton, loadingRegion, railSkeleton } from '../components/skeleton.js';
+import { renderError, renderSectionError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
-import { isFavorite, toggleFavorite } from '../favorites.js';
 import { formatRuntime } from '../formatters.js';
 import { normalizeMovieCollection } from '../normalizers.js';
 import { genreUrl, movieUrl } from '../url-state.js';
-import { beginPage, connectShell, createPageRuntime, endPage } from './page-runtime.js';
+import { connectShell, createPageRuntime, createRail, endPage, favoriteOptions, movieCard } from './page-runtime.js';
 
 const COLLECTIONS = [
-  ['/trending/movie/week', 'Trending now'],
-  ['/movie/popular', 'Popular movies'],
-  ['/movie/upcoming', 'Upcoming movies'],
-  ['/movie/top_rated', 'Top rated movies'],
+  ['trending', '/trending/movie/week', 'Trending now'],
+  ['popular', '/movie/popular', 'Popular movies'],
+  ['upcoming', '/movie/upcoming', 'Upcoming movies'],
+  ['top-rated', '/movie/top_rated', 'Top rated movies'],
 ];
-
-function card(movie, runtime) {
-  return createMovieCard(movie, {
-    favorite: isFavorite(runtime.storage, movie.id),
-    onToggleFavorite: (id) => toggleFavorite(runtime.storage, id).saved,
-    loadPreview: runtime.loadMoviePreview,
-  });
-}
+const HERO_MOVIES = 10;
 
 function connectCarousel({ slides, dots, count, previous, next, onActivate }) {
   let active = 0;
@@ -30,193 +25,196 @@ function connectCarousel({ slides, dots, count, previous, next, onActivate }) {
     active = (index + slides.length) % slides.length;
     slides.forEach((slide, itemIndex) => {
       slide.hidden = itemIndex !== active;
-      slide.setAttribute('aria-hidden', String(itemIndex !== active));
     });
     dots.forEach((dot, itemIndex) => dot.setAttribute('aria-pressed', String(itemIndex === active)));
     count.textContent = `${active + 1} / ${slides.length}`;
-    onActivate?.(active);
+    onActivate(active);
   };
   previous.addEventListener('click', () => setActive(active - 1));
   next.addEventListener('click', () => setActive(active + 1));
   dots.forEach((dot, index) => dot.addEventListener('click', () => setActive(index)));
   setActive(0);
-  return setActive;
 }
 
-function createHeroSave(movie, runtime) {
-  let saved = isFavorite(runtime.storage, movie.id);
-  const save = element('button', {
-    className: `btn btn-secondary has-state ${saved ? 'saved' : 'removed'}`,
-    attrs: {
-      type: 'button',
-      'aria-pressed': String(saved),
-      'aria-label': `${saved ? 'Remove' : 'Save'} ${movie.title} ${saved ? 'from' : 'to'} favorites`,
-      'data-carousel-save': '',
-    },
-    text: saved ? 'Saved' : 'Save',
-  });
-  save.addEventListener('click', () => {
-    saved = toggleFavorite(runtime.storage, movie.id).saved;
-    save.classList.toggle('saved', saved);
-    save.classList.toggle('removed', !saved);
-    save.setAttribute('aria-pressed', String(saved));
-    save.setAttribute('aria-label', `${saved ? 'Remove' : 'Save'} ${movie.title} ${saved ? 'from' : 'to'} favorites`);
-    save.textContent = saved ? 'Saved' : 'Save';
-  });
-  return save;
-}
-
-function createFeaturedSlide(movie, index, genreNames, runtime) {
-  const image = element('img', {
-    className: 'featured-backdrop img-cover',
-    attrs: { alt: '', loading: index === 0 ? 'eager' : 'lazy' },
-  });
-  setImageSource(image, movie.backdropUrl, movie.posterUrl);
+function createFeaturedSlide(movie, index, total, genreNames, runtime) {
   const genres = movie.genreIds
     .map((genreId) => genreNames.get(genreId))
     .filter(Boolean)
     .join(', ');
-  const content = element('div', { className: 'featured-content' }, [
-    element('p', { className: 'featured-eyebrow', text: 'Featured movie' }),
-    element(index === 0 ? 'h1' : 'h2', { className: 'heading', text: movie.title }),
-    element('div', { className: 'meta-list featured-meta' }, [
-      element('span', { className: 'meta-item', text: movie.releaseYear }),
-      element('span', {
-        className: 'meta-item',
-        attrs: { 'data-featured-runtime': '' },
-        text: movie.runtime ? formatRuntime(movie.runtime) : 'Loading runtime…',
-      }),
-      element('span', { className: 'meta-item card-badge', text: movie.ratingLabel }),
-    ]),
-  ]);
-  if (genres) content.append(element('p', { className: 'genre featured-genres', text: genres }));
-  content.append(
-    element('p', { className: 'featured-overview', text: movie.overview }),
-    element('div', { className: 'featured-actions' }, [
-      element('a', { className: 'btn', attrs: { href: movieUrl(movie.id) }, text: 'More info' }),
-      createHeroSave(movie, runtime),
-    ]),
-  );
   return element(
-    'article',
+    'div',
     {
       className: 'featured-slide',
-      attrs: {
-        role: 'group',
-        'aria-roledescription': 'slide',
-        'aria-label': `${index + 1} of featured movies`,
-      },
+      attrs: { role: 'group', 'aria-roledescription': 'slide', 'aria-label': `${index + 1} of ${total}` },
     },
-    [image, content],
+    [
+      element('img', { className: 'featured-backdrop img-cover', attrs: { alt: '' } }),
+      element('div', { className: 'featured-content' }, [
+        element('p', { className: 'eyebrow', text: 'Featured movie' }),
+        element('h2', { className: 'heading', text: movie.title }),
+        element('div', { className: 'meta-list featured-meta' }, [
+          createRating(movie.ratingLabel),
+          element('span', { className: 'meta-item', text: movie.releaseYear }),
+          element('span', { className: 'meta-item', attrs: { 'data-featured-runtime': '', hidden: '' } }),
+        ]),
+        genres ? element('p', { className: 'featured-genres', text: genres }) : null,
+        element('p', { className: 'featured-overview', text: movie.overview }),
+        element('div', { className: 'featured-actions' }, [
+          element('a', {
+            className: 'btn btn--primary',
+            text: 'More info',
+            attrs: { href: movieUrl(movie.id), 'aria-label': `More info about ${movie.title}` },
+          }),
+          createSaveButton(movie, favoriteOptions(runtime, movie.id)),
+        ]),
+      ]),
+    ],
   );
 }
 
+function carouselButton(icon, label, attribute) {
+  return element('button', { className: 'icon-btn', attrs: { type: 'button', 'aria-label': label, [attribute]: '' } }, [
+    createIcon(icon),
+  ]);
+}
+
 function createFeaturedCarousel(movies, genreNames, runtime) {
-  const carousel = element('section', {
-    className: 'featured-carousel',
-    attrs: { 'aria-label': 'Featured movies', 'aria-roledescription': 'carousel' },
-  });
-  const slides = movies.map((movie, index) => createFeaturedSlide(movie, index, genreNames, runtime));
-  const previous = element('button', {
-    className: 'icon-btn',
-    attrs: { type: 'button', 'aria-label': 'Previous featured movie', 'data-carousel-previous': '' },
-    text: '‹',
-  });
-  const next = element('button', {
-    className: 'icon-btn',
-    attrs: { type: 'button', 'aria-label': 'Next featured movie', 'data-carousel-next': '' },
-    text: '›',
-  });
+  const slides = movies.map((movie, index) => createFeaturedSlide(movie, index, movies.length, genreNames, runtime));
+  const previous = carouselButton('chevronLeft', 'Previous featured movie', 'data-carousel-previous');
+  const next = carouselButton('chevronRight', 'Next featured movie', 'data-carousel-next');
   const dots = movies.map((movie) =>
     element('button', {
       className: 'featured-dot',
-      attrs: {
-        type: 'button',
-        'aria-label': `Show ${movie.title}`,
-        'aria-pressed': 'false',
-        'data-carousel-dot': '',
-      },
+      attrs: { type: 'button', 'aria-label': `Show ${movie.title}`, 'data-carousel-dot': '' },
     }),
   );
   const count = element('p', {
     className: 'featured-count',
     attrs: { 'aria-live': 'polite', 'data-carousel-count': '' },
   });
-  const dotsGroup = element(
-    'div',
-    { className: 'featured-dots', attrs: { 'aria-label': 'Choose featured movie' } },
-    dots,
-  );
-  const runtimeLoads = new Map();
-  const loadFeaturedRuntime = (index) => {
+
+  // Images and running times load when their slide is first shown.
+  const shown = new Set();
+  const loadSlide = (index) => {
+    if (shown.has(index)) return;
+    shown.add(index);
     const movie = movies[index];
-    const runtimeLabel = slides[index].querySelector('[data-featured-runtime]');
-    if (movie.runtime) return;
-    if (!runtimeLoads.has(movie.id)) {
-      runtimeLoads.set(
-        movie.id,
-        Promise.resolve(runtime.loadMoviePreview(movie.id))
-          .then((details) => (Number.isFinite(details?.runtime) && details.runtime > 0 ? details.runtime : null))
-          .catch(() => null),
-      );
-    }
-    runtimeLoads.get(movie.id).then((minutes) => {
-      runtimeLabel.textContent = formatRuntime(minutes);
+    setImageSource(slides[index].querySelector('.featured-backdrop'), movie.backdropUrl, movie.posterUrl, {
+      srcset: movie.backdropSet,
+      sizes: '100vw',
     });
+    const label = slides[index].querySelector('[data-featured-runtime]');
+    Promise.resolve(movie.runtime ? movie : runtime.loadMoviePreview(movie.id))
+      .then((details) => {
+        if (!details?.runtime) return;
+        label.textContent = formatRuntime(details.runtime);
+        label.hidden = false;
+      })
+      .catch(() => {});
   };
-  carousel.append(...slides, element('div', { className: 'featured-controls' }, [previous, dotsGroup, count, next]));
-  connectCarousel({ slides, dots, count, previous, next, onActivate: loadFeaturedRuntime });
+
+  const carousel = element(
+    'section',
+    {
+      className: 'featured-carousel',
+      attrs: { 'aria-label': 'Featured movies', 'aria-roledescription': 'carousel' },
+    },
+    [
+      ...slides,
+      element('div', { className: 'featured-controls' }, [
+        previous,
+        element(
+          'div',
+          { className: 'featured-dots', attrs: { role: 'group', 'aria-label': 'Choose featured movie' } },
+          dots,
+        ),
+        count,
+        next,
+      ]),
+    ],
+  );
+  connectCarousel({ slides, dots, count, previous, next, onActivate: loadSlide });
   return carousel;
 }
 
 function createGenreLinks(genres) {
-  const links = element('nav', {
-    className: 'genre-links',
-    attrs: { id: 'browse-genres', 'aria-label': 'Browse by genre', tabindex: '0' },
-  });
-  for (const genre of genres)
-    links.append(element('a', { attrs: { href: genreUrl(genre.id, genre.name) }, text: genre.name }));
-  return links;
+  return element('nav', { className: 'genre-links', attrs: { id: 'browse-genres', 'aria-label': 'Browse by genre' } }, [
+    ...genres.map((genre) => element('a', { text: genre.name, attrs: { href: genreUrl(genre.id, genre.name) } })),
+  ]);
 }
 
-function createCollection(title, collection, runtime) {
-  const section = element('section', { className: 'movie-list' });
-  section.append(
-    element('div', { className: 'title-wrapper' }, [element('h2', { className: 'title-large', text: title })]),
-  );
-  const slider = element('div', { className: 'slider-inner' });
-  for (const movie of normalizeMovieCollection(collection)) slider.append(card(movie, runtime));
-  section.append(element('div', { className: 'slider-list', attrs: { tabindex: '0', 'aria-label': title } }, [slider]));
-  return section;
+async function loadGenreList(runtime) {
+  const payload = await Promise.resolve(runtime.loadGenres()).catch(() => null);
+  return (Array.isArray(payload?.genres) ? payload.genres : [])
+    .filter((genre) => Number(genre?.id) > 0 && typeof genre.name === 'string' && genre.name.trim())
+    .map((genre) => ({ id: Number(genre.id), name: genre.name.trim() }));
+}
+
+/** Fills one slot of the page. It fails and retries on its own, and resolves to its error, if any. */
+async function fillSlot(slot, { skeleton, load, render, message }) {
+  slot.replaceChildren(loadingRegion('Loading…', [skeleton()]));
+  try {
+    slot.replaceChildren(...render(await load()));
+    return null;
+  } catch (error) {
+    slot.replaceChildren(
+      renderSectionError({ message, onRetry: () => fillSlot(slot, { skeleton, load, render, message }) }),
+    );
+    return error;
+  }
 }
 
 export async function renderHome(runtime) {
-  beginPage(runtime, 'Loading movies…');
-  try {
-    const [genrePayload, popular, ...collections] = await Promise.all([
-      Promise.resolve(runtime.loadGenres()).catch(() => ({ genres: [] })),
-      runtime.client.getPopularMovies(),
-      ...COLLECTIONS.map(([path]) => runtime.client.getHomeCollection(path)),
+  runtime.content.scrollTop = 0;
+  runtime.content.setAttribute('aria-busy', 'true');
+  const hero = element('div', { className: 'featured-slot' });
+  const genreSlot = element('div');
+  const sections = COLLECTIONS.map(([id, path, title]) => {
+    const slot = element('div');
+    const node = element('section', { className: 'movie-list', attrs: { 'aria-labelledby': `${id}-title` } }, [
+      element('h2', { className: 'title-large', text: title, attrs: { id: `${id}-title` } }),
+      slot,
     ]);
-    const genres = (Array.isArray(genrePayload?.genres) ? genrePayload.genres : [])
-      .filter((genre) => Number(genre?.id) > 0 && typeof genre.name === 'string' && genre.name.trim())
-      .map((genre) => ({ id: Number(genre.id), name: genre.name.trim() }));
-    const genreNames = new Map(genres.map((genre) => [genre.id, genre.name]));
-    clear(runtime.content);
-    const heroMovies = normalizeMovieCollection(popular).slice(0, 10);
-    if (heroMovies.length) runtime.content.append(createFeaturedCarousel(heroMovies, genreNames, runtime));
+    return { id, path, title, slot, node };
+  });
+  clear(runtime.content).append(
+    element('h1', { className: 'visually-hidden', text: 'Discover movies' }),
+    hero,
+    ...sections.map(({ node }) => node),
+    genreSlot,
+  );
 
-    COLLECTIONS.forEach(([, title], index) => {
-      runtime.content.append(createCollection(title, collections[index], runtime));
-    });
-    if (genres.length) runtime.content.append(createGenreLinks(genres));
-  } catch {
-    clear(runtime.content).append(
-      renderError({ message: 'Movies could not be loaded.', onRetry: () => renderHome(runtime) }),
-    );
-  } finally {
-    endPage(runtime);
+  const genresReady = loadGenreList(runtime).then((genres) => {
+    if (genres.length) genreSlot.replaceChildren(createGenreLinks(genres));
+    return genres;
+  });
+  const errors = await Promise.all([
+    fillSlot(hero, {
+      skeleton: heroSkeleton,
+      load: () => Promise.all([runtime.client.getPopularMovies(), genresReady]),
+      render: ([popular, genres]) => {
+        const movies = normalizeMovieCollection(popular).slice(0, HERO_MOVIES);
+        const genreNames = new Map(genres.map((genre) => [genre.id, genre.name]));
+        return movies.length ? [createFeaturedCarousel(movies, genreNames, runtime)] : [];
+      },
+      message: 'The featured movies couldn’t be loaded.',
+    }),
+    ...sections.map(({ id, path, title, slot }) =>
+      fillSlot(slot, {
+        skeleton: railSkeleton,
+        load: () => runtime.client.getHomeCollection(path),
+        render: (collection) => {
+          const cards = normalizeMovieCollection(collection).map((movie) => movieCard(movie, runtime));
+          return [createRail(cards, { label: title, id })];
+        },
+        message: 'This list couldn’t be loaded.',
+      }),
+    ),
+  ]);
+  if (errors.every(Boolean)) {
+    clear(runtime.content).append(renderError({ error: errors[0], level: 1, onRetry: () => renderHome(runtime) }));
   }
+  endPage(runtime);
 }
 
 if (document.querySelector('[data-page="home"]')) {

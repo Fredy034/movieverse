@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { toggleFavorite } from '../../js/favorites.js';
 import { createMovieCard } from '../../js/components/movie-card.js';
 
 const movie = {
@@ -17,19 +18,13 @@ describe('movie card', () => {
     const favorite = card.querySelector('button');
 
     expect(card.tagName).toBe('ARTICLE');
-    expect(card.querySelector('.poster-box.card-banner')).not.toBeNull();
-    expect(card.querySelector('.meta-list > .meta-wrapper')).not.toBeNull();
-    expect(card.querySelector('.card-btn')).toBe(details);
-    expect(details.querySelector('.visually-hidden').textContent).toBe(movie.title);
-    expect(details.querySelector('.sr-only')).toBeNull();
+    expect(details.textContent).toBe(movie.title);
+    expect(details.closest('h3')).not.toBeNull();
     expect(details.getAttribute('href')).toBe('./detail.html?id=335977');
-    expect(card.querySelector('.rating-star').textContent).toBe('star');
     expect(card.querySelector('.rating-value').textContent).toBe('6.6');
-    expect(details.textContent).toContain(movie.title);
-    expect(favorite.getAttribute('aria-label')).toBe(`Add ${movie.title} to favorites`);
+    expect(favorite.getAttribute('aria-label')).toBe(`Save ${movie.title}`);
     expect(favorite.getAttribute('aria-pressed')).toBe('false');
-    expect(favorite.querySelector('.bookmark-add').textContent).toBe('bookmark_add');
-    expect(favorite.querySelector('.bookmark').textContent).toBe('bookmark');
+    expect(favorite.textContent).toBe('');
   });
 
   it('renders untrusted titles as inert text', () => {
@@ -61,7 +56,7 @@ describe('movie card', () => {
     expect(card.querySelector('img').alt).toBe('Poster for Unknown title');
     expect(card.textContent).toContain('Not rated');
     expect(card.textContent).toContain('Unknown year');
-    expect(card.querySelector('button').getAttribute('aria-label')).toBe('Remove Unknown title from favorites');
+    expect(card.querySelector('button').getAttribute('aria-label')).toBe('Saved Unknown title');
   });
 
   it('notifies the caller and updates its pressed state', () => {
@@ -72,7 +67,7 @@ describe('movie card', () => {
 
     expect(onToggleFavorite).toHaveBeenCalledWith(335977);
     expect(button.getAttribute('aria-pressed')).toBe('true');
-    expect(button.getAttribute('aria-label')).toBe(`Remove ${movie.title} from favorites`);
+    expect(button.getAttribute('aria-label')).toBe(`Saved ${movie.title}`);
   });
 
   it('uses backdrop imagery, credit metadata, and the canonical movie URL for landscape cards', async () => {
@@ -95,16 +90,19 @@ describe('movie card', () => {
     expect(landscape.querySelector('img').src).toBe('https://image.tmdb.org/t/p/original/backdrop.jpg');
     expect(landscape.textContent).toContain('Indiana Jones');
     expect(landscape.querySelector('.movie-card__link').getAttribute('href')).toBe('./detail.html?id=335977');
+    expect(loadPreview).not.toHaveBeenCalled();
+  });
 
-    document.body.append(landscape);
-    landscape.querySelector('.movie-card__link').focus();
-    await Promise.resolve();
-    await Promise.resolve();
+  it('keeps every copy of a movie in the same saved state', () => {
+    localStorage.clear();
+    const options = { onToggleFavorite: (id) => toggleFavorite(localStorage, id).saved };
+    const copies = [createMovieCard(movie, options), createMovieCard(movie, { ...options, variant: 'result' })];
+    document.body.replaceChildren(...copies);
 
-    const preview = document.querySelector('[data-movie-preview]');
-    expect(loadPreview).toHaveBeenCalledWith(335977);
-    expect(preview.querySelector('button').textContent).toBe('Save');
-    expect(preview.querySelector('a').textContent).toBe('View movie');
-    expect(preview.querySelector('a').getAttribute('href')).toBe('./detail.html?id=335977');
+    copies[0].querySelector('button').click();
+
+    expect(copies.map((copy) => copy.querySelector('button').getAttribute('aria-pressed'))).toEqual(['true', 'true']);
+    expect(copies[1].querySelector('button').textContent).toBe('Saved');
+    document.body.replaceChildren();
   });
 });

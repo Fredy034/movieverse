@@ -1,6 +1,53 @@
 # Auditoría de UI/UX y diseño de sistema: MovieVerse
 
-Fecha: 2026-12-30 · Commit auditado: `75b5c00` · Alcance: solo diagnóstico, no se modificó código de la aplicación.
+Fecha: 2026-12-30 · Commit auditado: `75b5c00`
+
+## 0. Estado de la implementación
+
+Fredy aprobó todos los cambios el 2026-12-30. **Los 48 hallazgos están implementados**, junto con tres que aparecieron al probar. Las secciones 1 a 7 conservan el diagnóstico original: sus referencias `archivo:línea` corresponden al commit auditado, no al código actual.
+
+![Después, a 375 px](auditoria-ui-ux/20-despues-375.jpg)
+![Después, a 1440 px](auditoria-ui-ux/21-despues-1440.jpg)
+![Hero a 1920 px](auditoria-ui-ux/22-despues-hero-1920.jpg)
+
+Las imágenes de películas son degradados de prueba.
+
+### Dónde quedó cada cambio
+
+| Hallazgos | Cambio | Código |
+| --- | --- | --- |
+| H01, H02, H03 | Hero que crece con su contenido, título y sinopsis de 3 líneas como máximo, y solo flechas en móvil | `css/pages.css`, `js/pages/home.js` |
+| H04, H05, H06, H27, H28, H35 | Un solo juego de tokens `--mv-*` por tema, botones con variantes y CSS sin clases huérfanas | `css/tokens.css`, `css/components.css` |
+| H29, H36, H37 | Iconos SVG y Poppins dentro del proyecto. Se retiraron Font Awesome, Google Fonts y Anton | `js/components/icon.js`, `assets/fonts/` |
+| H07, H10, H15, H21, H22, H42 | Catálogo completo, género e idioma combinables, palabras clave, filtros activos que se pueden quitar y mínimo de 200 votos al usar la nota | `js/url-state.js`, `js/pages/movie-list.js`, `js/components/filter-bar.js` |
+| H08, H39 | La búsqueda encuentra personas, conserva el texto y da título a la pestaña | `js/pages/movie-list.js`, `js/components/app-header.js` |
+| H09, H16, H47 | Un `<dialog>` nativo que sirve para explorar o para filtrar | `js/components/app-sidebar.js` |
+| H11, H25 | Secciones que cargan, fallan y se reintentan por separado, con esqueletos | `js/pages/home.js`, `js/components/skeleton.js` |
+| H12, H13, H34 | Un sistema de errores: conexión, servicio, no encontrado y enlace inválido | `js/components/view-state.js` |
+| H23, H24, H33 | «Load more» sin rehacer filas, «Undo» y un único botón de guardar sincronizado | `js/components/save-button.js`, `js/components/toast.js` |
+| H26, H30 | Vista previa solo con el cursor, «saltar lista» y tráilers en un diálogo bajo demanda | `js/components/hover-preview.js`, `js/components/video-dialog.js` |
+| H14, H17–H20, H31, H32, H40, H41, H43–H46, H48 | Correcciones de cada pantalla | `css/pages.css`, `js/pages/`, `js/theme.js`, `404.html` |
+| H38 | axe en ambos temas, títulos largos y anchos de 320 a 1920 px | `tests/e2e/`, `tests/unit/redesign-contract.test.js` |
+
+### Hallazgos nuevos, también corregidos
+
+| ID | Problema | Solución |
+| --- | --- | --- |
+| H49 | En producción las URL no llevan `.html`, así que ningún elemento del menú se marcaba como activo en el catálogo. | Las rutas se comparan sin extensión. |
+| H50 | Con tema claro, la página se dibujaba oscura un instante en cada navegación. | `js/theme-boot.js` fija el tema antes del primer dibujo. |
+| H51 | Al ordenar por fecha, TMDb empieza por títulos sin estrenar, como uno fechado en 2115. | Si no se elige año, se piden estrenos hasta hoy con 5 votos o más. |
+
+### Decisiones que difieren de lo propuesto
+
+- **Personas:** se usa `/search/person` en paralelo, no `/search/multi`, para conservar la paginación de películas. Solo aparecen personas con popularidad 1 o mayor en TMDb: sin ese límite, «dune» mostraba primero perfiles casi vacíos.
+- **Repeticiones:** las respuestas de TMDb se guardan 10 minutos en `sessionStorage`, sin la clave de la API.
+- **Archivos retirados:** seis imágenes que ya nada usaba.
+
+### Qué se comprobó y qué no
+
+- **Con datos reales de TMDb:** el sitio publicado confirmó las suposiciones de H08 y H22. La versión nueva se probó en inicio, catálogo, búsqueda, película y persona sin desbordes ni errores.
+- **Con datos simulados:** 201 pruebas unitarias y 89 de navegador, sin fallos. Las 11 omitidas no aplican a ese tipo de dispositivo. axe no detecta problemas en ninguno de los dos temas.
+- **Sin comprobar:** imágenes reales, miniaturas y reproductor de YouTube, porque este entorno no llega a esos servidores. Tampoco Safari, Firefox, un teléfono físico ni un lector de pantalla.
 
 ## 1. Resumen
 

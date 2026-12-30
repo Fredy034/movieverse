@@ -2,6 +2,8 @@
 
 import { element } from '../dom.js';
 
+const PORTFOLIO_URL = 'https://fredyquintero.netlify.app/';
+
 export class AppShell extends HTMLElement {
   connectedCallback() {
     if (this.dataset.ready) return;
@@ -17,7 +19,10 @@ export class AppShell extends HTMLElement {
       element('main', {}, pageContent),
       element('footer', { className: 'site-footer' }, [
         element('p', { text: 'This product uses the TMDb API but is not endorsed or certified by TMDb.' }),
-        element('p', { text: `© ${new Date().getFullYear()} MovieVerse · Fredy Quintero` }),
+        element('p', {}, [
+          `© ${new Date().getFullYear()} MovieVerse · Designed and built by Fredy Quintero · `,
+          element('a', { className: 'text-link', text: 'View portfolio', attrs: { href: PORTFOLIO_URL } }),
+        ]),
       ]),
       sheet,
     );

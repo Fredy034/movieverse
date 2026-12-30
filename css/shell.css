@@ -136,12 +136,20 @@ main {
 .site-footer {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: var(--mv-space-3);
   padding: var(--mv-space-5) var(--mv-gutter);
   border-block-start: 1px solid var(--mv-line);
   color: var(--mv-muted);
   font-size: var(--mv-text-sm);
+}
+
+.site-footer .text-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--mv-target);
+  margin-block: -1.1rem;
 }
 
 /* Bottom sheet */

@@ -2,11 +2,12 @@
 
 const THEME_KEY = 'theme';
 
+/** The person's choice, then the system's, then dark. */
 export function preferredTheme(storage = localStorage, media) {
   const stored = storage.getItem(THEME_KEY);
   if (stored === 'dark' || stored === 'light') return stored;
-  const preference = media ?? globalThis.matchMedia?.('(prefers-color-scheme: dark)') ?? { matches: false };
-  return preference.matches ? 'dark' : 'light';
+  const preference = media ?? globalThis.matchMedia?.('(prefers-color-scheme: light)') ?? { matches: false };
+  return preference.matches ? 'light' : 'dark';
 }
 
 export function applyTheme(theme) {
@@ -21,7 +22,7 @@ export function initializeTheme(storage = localStorage) {
 
 /** Follows the system while the person has not chosen a theme. */
 export function followSystemTheme(onChange, storage = localStorage) {
-  const media = globalThis.matchMedia?.('(prefers-color-scheme: dark)');
+  const media = globalThis.matchMedia?.('(prefers-color-scheme: light)');
   const update = () => onChange(initializeTheme(storage));
   media?.addEventListener?.('change', update);
   return () => media?.removeEventListener?.('change', update);

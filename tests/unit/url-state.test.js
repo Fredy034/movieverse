@@ -7,11 +7,14 @@ import {
   languageUrl,
   listUrl,
   migrateLegacyState,
+  moviesUrl,
   movieUrl,
+  pageName,
   readActorId,
   readListState,
   readMovieId,
   searchUrl,
+  withListFilters,
 } from '../../js/url-state.js';
 
 describe('URL state', () => {
@@ -126,10 +129,39 @@ describe('URL state', () => {
     expect(readListState('https://movieverse.test/movie-list.html?query=Alien&genre=28&view=favorites')).toEqual({
       kind: 'search',
       query: 'Alien',
+      genre: 28,
       year: null,
       minRating: null,
       sort: 'popularity.desc',
     });
+  });
+
+  it('reads the parameterless list as the whole catalogue', () => {
+    const state = readListState('https://movieverse.test/movie-list');
+    expect(state).toEqual({ kind: 'all', year: null, minRating: null, sort: 'popularity.desc' });
+    expect(listUrl(state)).toBe('./movie-list.html');
+    expect(moviesUrl()).toBe('./movie-list.html');
+  });
+
+  it.each([
+    './movie-list.html?genre=28&name=Action&language=es&rating=7',
+    './movie-list.html?query=Alien&genre=878&language=en&sort=title.asc',
+    './movie-list.html?keyword=9882&name=space&genre=878&year=2024',
+  ])('round-trips combined filters: %s', (url) => {
+    expect(listUrl(readListState(url))).toBe(url);
+  });
+
+  it('names a discovery list after the filters that remain', () => {
+    const state = readListState('./movie-list.html?genre=28&name=Action&language=es');
+    const rest = { year: null, minRating: null, sort: 'popularity.desc' };
+    expect(withListFilters(state, { language: 'es', ...rest })).toMatchObject({ kind: 'language', name: 'Spanish' });
+    expect(withListFilters(state, rest)).toMatchObject({ kind: 'all' });
+  });
+
+  it('identifies pages with and without extension', () => {
+    expect(pageName('https://fredy034.neocities.org/MovieVerse/')).toBe('index');
+    expect(pageName('https://fredy034.neocities.org/MovieVerse/movie-list?view=favorites')).toBe('movie-list');
+    expect(pageName('https://movieverse.test/detail.html?id=1')).toBe('detail');
   });
 });
 

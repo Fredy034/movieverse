@@ -1,6 +1,10 @@
+import { readFileSync } from 'node:fs';
+
 import { expect, test } from '@playwright/test';
 
-import { mockTmdb, movie } from './helpers.js';
+import { mockTmdb, movie, openPage } from './helpers.js';
+
+const axeSource = readFileSync('node_modules/axe-core/axe.min.js', 'utf8');
 
 test.use({ viewport: { width: 390, height: 844 } });
 
@@ -11,7 +15,7 @@ test.beforeEach(async ({ page }) => {
 test('skip link, menu, search, and theme are keyboard operable', async ({ page }) => {
   await page.goto('/index.html');
   await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Saved']);
-  await expect(page.locator('.mobile-nav a[aria-current="page"]')).toHaveCSS('color', 'rgb(229, 9, 50)');
+  await expect(page.locator('.mobile-nav a[aria-current="page"]')).toHaveText('Home');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -21,8 +25,7 @@ test('skip link, menu, search, and theme are keyboard operable', async ({ page }
   await menu.focus();
   await page.keyboard.press('Enter');
   await expect(menu).toHaveAttribute('aria-expanded', 'true');
-  const dialog = page.getByRole('dialog', { name: 'Filters' });
-  await expect(dialog).toHaveAttribute('aria-modal', 'true');
+  const dialog = page.getByRole('dialog', { name: 'Browse' });
   await expect
     .poll(() =>
       dialog.evaluate((sheet) => {
@@ -36,7 +39,7 @@ test('skip link, menu, search, and theme are keyboard operable', async ({ page }
       }),
     )
     .toBe(true);
-  await expect(page.getByRole('button', { name: 'Close filters' })).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Close browse menu' })).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(menu).toBeFocused();
 
@@ -44,17 +47,32 @@ test('skip link, menu, search, and theme are keyboard operable', async ({ page }
   await theme.focus();
   await page.keyboard.press('Enter');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-  await expect(theme).toHaveAttribute('aria-pressed', 'true');
+  await expect(theme).toHaveAccessibleName('Switch to light theme');
 });
 
-test('API errors are announced and retryable', async ({ page }) => {
+test('a failed list is announced and retried without losing the rest of the page', async ({ page }) => {
   await page.unroute('https://api.themoviedb.org/**');
-  const failOnce = { used: false };
-  await mockTmdb(page, { failOnce });
-  await page.goto('/index.html');
-  await expect(page.getByRole('alert')).toContainText('Movies could not be loaded.');
-  await page.getByRole('button', { name: 'Retry' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Test Movie');
+  let failing = true;
+  await mockTmdb(page, { fail: (path) => failing && path.endsWith('/movie/upcoming') });
+  await openPage(page, '/index.html');
+  await expect(page.locator('.featured-carousel')).toBeVisible();
+  const section = page.getByRole('region', { name: 'Upcoming movies' });
+  await expect(section.getByRole('alert')).toContainText('This list couldn’t be loaded.');
+  failing = false;
+  await section.getByRole('button', { name: 'Try again' }).click();
+  await expect(section.locator('.movie-card')).toHaveCount(3);
+});
+
+test('a service failure explains itself and recovers', async ({ page }) => {
+  await page.unroute('https://api.themoviedb.org/**');
+  let failing = true;
+  await mockTmdb(page, { fail: () => failing });
+  await openPage(page, '/index.html');
+  await expect(page.getByRole('alert')).toHaveCount(1);
+  await expect(page.getByRole('alert')).toContainText('Service problem');
+  failing = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.featured-carousel')).toBeVisible();
 });
 
 test('catalogue pagination announces appended results without replacing earlier rows', async ({ page }) => {
@@ -76,6 +94,7 @@ test('catalogue pagination announces appended results without replacing earlier 
 
   await expect(page.locator('[data-results-announcement]')).toHaveText('1 more movie loaded.');
   await expect(page.locator('[data-result-row]')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: 'Second Movie' })).toBeFocused();
 });
 
 test('critical pages produce no unexpected console errors', async ({ page }) => {
@@ -84,8 +103,41 @@ test('critical pages produce no unexpected console errors', async ({ page }) => 
     if (message.type() === 'error') errors.push(message.text());
   });
   for (const path of ['/index.html', '/movie-list.html?query=Alien', '/detail.html?id=1', '/actor-detail.html?id=3']) {
-    await page.goto(path);
-    await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+    await openPage(page, path);
   }
   expect(errors).toEqual([]);
 });
+
+for (const theme of ['light', 'dark']) {
+  test(`has no detectable accessibility problems: ${theme}`, async ({ page }, testInfo) => {
+    // Each project scans at its own device size.
+    if (testInfo.project.name === 'desktop-chromium') await page.setViewportSize({ width: 1440, height: 900 });
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.addInitScript((value) => {
+      localStorage.setItem('theme', value);
+      localStorage.setItem('movieverse:favorites', '["1"]');
+    }, theme);
+    for (const path of [
+      '/index.html',
+      '/movie-list.html?query=test&genre=28&rating=7',
+      '/movie-list.html?view=favorites',
+      '/detail.html?id=1',
+      '/actor-detail.html?id=3',
+      '/detail.html',
+      '/404.html',
+    ]) {
+      if (path === '/404.html') await page.goto(path);
+      else await openPage(page, path);
+      await page.evaluate(axeSource);
+      const violations = await page.evaluate(async () => {
+        const result = await globalThis.axe.run(document, {
+          runOnly: ['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa', 'best-practice'],
+        });
+        return result.violations.map(
+          ({ id, nodes }) => `${id}: ${nodes.map(({ target }) => target.join(' ')).join(', ')}`,
+        );
+      });
+      expect(violations, path).toEqual([]);
+    }
+  });
+}

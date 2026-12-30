@@ -2,6 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createCastCard, createPersonPreviewLoader } from '../../js/components/cast-card.js';
 
+function hover(card) {
+  Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: true })) });
+  card.dispatchEvent(new Event('pointerenter'));
+}
+
 describe('cast card', () => {
   it('renders actor and character labels as a direct profile link', () => {
     const card = createCastCard({
@@ -12,12 +17,11 @@ describe('cast card', () => {
     });
 
     expect(card.querySelector('a').getAttribute('href')).toBe('./actor-detail.html?id=3');
-    expect(card.querySelector('a').getAttribute('aria-label')).toBe('View profile for Test Actor');
     expect(card.textContent).toContain('Test Actor');
     expect(card.textContent).toContain('The Hero');
   });
 
-  it('loads one normalized person preview on focus and restores focus after Escape', async () => {
+  it('loads one normalized person preview on hover and restores focus after Escape', async () => {
     vi.useFakeTimers();
     const biography = 'A'.repeat(220);
     const client = {
@@ -36,7 +40,7 @@ describe('cast card', () => {
     document.body.append(card);
     const origin = card.querySelector('a');
 
-    origin.focus();
+    hover(card);
     await vi.runAllTimersAsync();
 
     const preview = document.querySelector('[data-person-preview]');
@@ -54,8 +58,7 @@ describe('cast card', () => {
     expect(document.querySelector('[data-person-preview]')).toBeNull();
     expect(document.activeElement).toBe(origin);
 
-    origin.blur();
-    origin.focus();
+    hover(card);
     await vi.runAllTimersAsync();
     expect(client.getPerson).toHaveBeenCalledTimes(1);
   });

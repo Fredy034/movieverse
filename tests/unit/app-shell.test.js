@@ -8,13 +8,14 @@ function mountShell(path = '/') {
   return document.querySelector('app-shell');
 }
 
-function setViewport(width) {
-  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+function currentRoutes(shell) {
+  return ['[data-desktop-nav]', 'mobile-nav'].map((nav) =>
+    [...shell.querySelectorAll(`${nav} a[aria-current="page"]`)].map((link) => link.textContent),
+  );
 }
 
 describe('shared application shell', () => {
   beforeEach(() => {
-    setViewport(390);
     document.documentElement.removeAttribute('data-theme');
     localStorage.clear();
   });
@@ -23,7 +24,6 @@ describe('shared application shell', () => {
     const shell = mountShell('/');
     expect(shell.querySelector('.skip-link').getAttribute('href')).toBe('#main-content');
     expect(shell.querySelector('header')).not.toBeNull();
-    expect(shell.querySelector('[data-sidebar]')).not.toBeNull();
     expect(shell.querySelector('nav[aria-label="Mobile navigation"]')).not.toBeNull();
     expect(shell.querySelector('#main-content').textContent).toBe('Page content');
     expect(shell.textContent).toContain(String(new Date().getFullYear()));
@@ -58,152 +58,96 @@ describe('shared application shell', () => {
     expect(document.activeElement).toBe(open);
   });
 
-  it('opens and closes the menu with focus restoration', async () => {
+  it('opens a browse dialog from the menu and restores the focus when it closes', () => {
     const shell = mountShell('/');
     const menu = shell.querySelector('[data-menu-button]');
+    const dialog = shell.querySelector('dialog[data-sidebar]');
     menu.focus();
     menu.click();
-    await new Promise((resolve) => setTimeout(resolve, 60));
 
+    expect(dialog.open).toBe(true);
     expect(menu.getAttribute('aria-expanded')).toBe('true');
-    expect(shell.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);
-    expect(document.activeElement).toBe(shell.querySelector('[data-filter-close]'));
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(dialog.getAttribute('aria-labelledby')).toBe('filter-sheet-title');
+    expect(dialog.querySelector('#filter-sheet-title').textContent).toBe('Browse');
+    expect(document.activeElement).toBe(dialog.querySelector('[data-dialog-close]'));
+
+    dialog.querySelector('[data-dialog-close]').click();
+    expect(dialog.open).toBe(false);
     expect(menu.getAttribute('aria-expanded')).toBe('false');
     expect(document.activeElement).toBe(menu);
   });
 
-  it('renders the mobile filters as a modal dialog with explicit controls', () => {
+  it('only offers controls that do something when browsing', () => {
     const shell = mountShell('/');
-    const dialog = shell.querySelector('[data-sidebar]');
+    shell.querySelector('app-sidebar').genres = [{ id: 28, name: 'Action' }];
+    shell.querySelector('[data-menu-button]').click();
+    const dialog = shell.querySelector('dialog');
 
-    expect(dialog.getAttribute('role')).toBe('dialog');
-    expect(dialog.getAttribute('aria-modal')).toBe('true');
-    expect(dialog.getAttribute('aria-labelledby')).toBe('filter-sheet-title');
-    expect(shell.querySelector('#filter-sheet-title').textContent).toBe('Filters');
-    expect(dialog.querySelector('[data-filter-close]').getAttribute('aria-label')).toBe('Close filters');
-    expect(dialog.querySelector('button[data-filter-apply]').textContent).toBe('Apply filters');
-    expect(dialog.querySelector('button[data-filter-clear]').textContent).toBe('Clear filters');
+    expect([...dialog.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual([
+      'Close browse menu',
+    ]);
   });
 
-  it('cycles focus from the last filter control to the first', () => {
+  it('adds genres that arrive while the menu is open without moving the focus', () => {
     const shell = mountShell('/');
     shell.querySelector('[data-menu-button]').click();
-    const dialog = shell.querySelector('[data-sidebar]');
-    const focusable = [
-      ...dialog.querySelectorAll('a[href], button:not([disabled]), select:not([disabled]), input:not([disabled])'),
-    ];
-    const first = focusable[0];
-    const last = focusable.at(-1);
-    last.focus();
-
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true }));
-
-    expect(document.activeElement).toBe(first);
-  });
-
-  it('keeps the desktop filters as labeled navigation', () => {
-    setViewport(1024);
-    const shell = mountShell('/');
-    const navigation = shell.querySelector('[data-sidebar]');
-
-    expect(navigation.tagName).toBe('NAV');
-    expect(navigation.getAttribute('aria-label')).toBe('Movie filters');
-    expect(navigation.hasAttribute('aria-modal')).toBe(false);
-  });
-
-  it('does not trap Tab focus for desktop filter navigation', () => {
-    setViewport(1024);
-    const shell = mountShell('/');
-    shell.setMenu(true);
-    const navigation = shell.querySelector('[data-sidebar]');
-    const focusable = [...navigation.querySelectorAll('a[href], button:not([disabled])')];
-    focusable.at(-1).focus();
-    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-
-    document.dispatchEvent(event);
-
-    expect(event.defaultPrevented).toBe(false);
-  });
-
-  it('preserves an open menu and its focus when genres arrive', async () => {
-    const shell = mountShell('/');
-    shell.querySelector('[data-menu-button]').click();
-    const sidebar = shell.querySelector('app-sidebar');
-    sidebar.genres = [{ id: 28, name: 'Action' }];
-    await new Promise((resolve) => setTimeout(resolve, 0));
-    expect(sidebar.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);
-    expect(document.activeElement).toBe(sidebar.querySelector('[data-filter-close]'));
-  });
-
-  it('initializes and persists the theme with accurate state', () => {
-    localStorage.setItem('theme', 'dark');
-    const shell = mountShell('/');
-    const button = shell.querySelector('[data-theme-button]');
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(button.getAttribute('aria-pressed')).toBe('true');
-    button.click();
-    expect(document.documentElement.dataset.theme).toBe('light');
-    expect(localStorage.getItem('theme')).toBe('light');
-  });
-
-  it('renders encoded genre and language links and current navigation', () => {
-    const shell = mountShell('/movie-list.html?view=favorites');
+    const close = shell.querySelector('[data-dialog-close]');
     shell.querySelector('app-sidebar').genres = [{ id: 28, name: 'Action & Adventure' }];
 
-    expect(shell.querySelector('a[href="./movie-list.html?genre=28&name=Action+%26+Adventure"]')).not.toBeNull();
-    expect(shell.querySelector('a[href="./movie-list.html?language=es&name=Spanish"]')).not.toBeNull();
-    expect(
-      shell.querySelector('mobile-nav a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
-    ).toBe('page');
+    expect(shell.querySelector('dialog a[href="./movie-list.html?genre=28&name=Action+%26+Adventure"]')).not.toBeNull();
+    expect(shell.querySelector('dialog a[href="./movie-list.html?language=es&name=Spanish"]')).not.toBeNull();
+    expect(document.activeElement).toBe(close);
+  });
+
+  it('keeps unapplied filter values when the window is resized', () => {
+    const shell = mountShell('/movie-list.html');
+    shell.querySelector('app-sidebar').catalogueFilters = {
+      state: { kind: 'all', year: null, minRating: null, sort: 'popularity.desc' },
+      genres: [],
+    };
+    shell.dispatchEvent(new CustomEvent('movieverse:open-sheet', { detail: { mode: 'filters' } }));
+    expect(shell.querySelector('#filter-sheet-title').textContent).toBe('Filters');
+    shell.querySelector('dialog input[name="year"]').value = '1999';
+    window.dispatchEvent(new Event('resize'));
+
+    expect(shell.querySelector('dialog input[name="year"]').value).toBe('1999');
+  });
+
+  it('stores the theme only when the person chooses it', () => {
+    const shell = mountShell('/');
+    const button = shell.querySelector('[data-theme-button]');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(localStorage.getItem('theme')).toBeNull();
+    button.click();
+    expect(document.documentElement.dataset.theme).toBe('dark');
+    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
+    expect(localStorage.getItem('theme')).toBe('dark');
   });
 
   it.each([
-    '/movie-list.html?query=Alien&year=2026',
-    '/movie-list.html?genre=28&name=Action',
-    '/movie-list.html?language=es&name=Spanish',
-  ])('marks Movies current across catalogue query variants: %s', (path) => {
-    const shell = mountShell(path);
-
-    expect(
-      shell
-        .querySelector('[data-desktop-nav] a[href="./movie-list.html?genre=28&name=Action"]')
-        .getAttribute('aria-current'),
-    ).toBe('page');
-    expect(
-      shell.querySelector('mobile-nav a[href="./movie-list.html?genre=28&name=Action"]').getAttribute('aria-current'),
-    ).toBe('page');
+    ['/', 'Home'],
+    ['/index.html', 'Home'],
+    ['/MovieVerse/', 'Home'],
+    ['/movie-list.html', 'Movies'],
+    ['/MovieVerse/movie-list', 'Movies'],
+    ['/movie-list.html?query=Alien&year=2026', 'Movies'],
+    ['/movie-list.html?genre=28&name=Action', 'Movies'],
+    ['/movie-list.html?language=es&name=Spanish', 'Movies'],
+    ['/movie-list.html?view=favorites&year=2026', 'Saved'],
+    ['/MovieVerse/movie-list?view=favorites', 'Saved'],
+  ])('marks the current section, with or without extension: %s', (path, label) => {
+    expect(currentRoutes(mountShell(path))).toEqual([[label], [label]]);
   });
 
-  it('marks Saved current when favorites retains filters', () => {
-    const shell = mountShell('/movie-list.html?view=favorites&year=2026&minRating=7');
-
-    expect(
-      shell.querySelector('[data-desktop-nav] a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
-    ).toBe('page');
-    expect(
-      shell.querySelector('mobile-nav a[href="./movie-list.html?view=favorites"]').getAttribute('aria-current'),
-    ).toBe('page');
-    expect(
-      shell
-        .querySelector('[data-desktop-nav] a[href="./movie-list.html?genre=28&name=Action"]')
-        .hasAttribute('aria-current'),
-    ).toBe(false);
-  });
-
-  it('marks Home current for the bare root route in desktop and mobile navigation', () => {
-    const shell = mountShell('/');
-
-    expect(shell.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
-    expect(shell.querySelector('mobile-nav a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
-  });
-
-  it('keeps filters available from the mobile menu button', () => {
-    const shell = mountShell('/');
-
-    shell.querySelector('[data-menu-button]').click();
-
-    expect(shell.querySelector('[data-menu-button]').getAttribute('aria-expanded')).toBe('true');
-    expect(shell.querySelector('[data-sidebar]').classList.contains('active')).toBe(true);
+  it('marks no section on a movie page and links Movies to the whole catalogue', () => {
+    const shell = mountShell('/detail.html?id=1');
+    expect(currentRoutes(shell)).toEqual([[], []]);
+    for (const nav of ['[data-desktop-nav]', 'mobile-nav']) {
+      expect([...shell.querySelectorAll(`${nav} a`)].map((link) => link.getAttribute('href'))).toEqual([
+        './index.html',
+        './movie-list.html',
+        './movie-list.html?view=favorites',
+      ]);
+    }
   });
 });

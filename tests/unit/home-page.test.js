@@ -48,7 +48,7 @@ describe('home page', () => {
     expect(page.content.querySelector('.featured-carousel')?.getAttribute('aria-roledescription')).toBe('carousel');
     expect(page.content.querySelectorAll('[data-carousel-dot]')).toHaveLength(3);
     expect(page.content.querySelector('[data-carousel-count]').textContent).toBe('1 / 3');
-    await vi.waitFor(() => expect(page.content.querySelector('.featured-meta').textContent).toContain('1h 37min'));
+    await vi.waitFor(() => expect(page.content.querySelector('[data-featured-runtime]').textContent).toBe('1h 37min'));
     expect([...page.content.querySelectorAll('.movie-list h2')].map((node) => node.textContent)).toEqual([
       'Trending now',
       'Popular movies',
@@ -57,7 +57,8 @@ describe('home page', () => {
     ]);
     expect(page.content.querySelector('.genre-links a').textContent).toBe('Action');
     expect(page.content.querySelector('.genre-links').id).toBe('browse-genres');
-    expect(page.content.lastElementChild).toBe(page.content.querySelector('.genre-links'));
+    expect(page.content.lastElementChild.contains(page.content.querySelector('.genre-links'))).toBe(true);
+    expect(page.content.querySelectorAll('h1')).toHaveLength(1);
     expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
     expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4);
     expect(page.loadMoviePreview).toHaveBeenCalledWith(1);
@@ -85,7 +86,7 @@ describe('home page', () => {
     expect(slides[1].hidden).toBe(false);
     expect(dots[1].getAttribute('aria-pressed')).toBe('true');
     expect(count.textContent).toBe('2 / 3');
-    const secondSave = slides[1].querySelector('[data-carousel-save]');
+    const secondSave = slides[1].querySelector('.save-btn');
     secondSave.click();
     expect(secondSave.getAttribute('aria-pressed')).toBe('true');
     expect(secondSave.textContent).toBe('Saved');
@@ -98,22 +99,59 @@ describe('home page', () => {
     expect(slides[2].hidden).toBe(false);
     expect(dots[2].getAttribute('aria-pressed')).toBe('true');
     expect(count.textContent).toBe('3 / 3');
-    expect(slides[2].querySelector('[data-carousel-save]').getAttribute('aria-pressed')).toBe('false');
+    expect(slides[2].querySelector('.save-btn').getAttribute('aria-pressed')).toBe('false');
 
     dots[1].click();
     expect(secondSave.getAttribute('aria-pressed')).toBe('true');
   });
 
-  it('renders a recoverable error', async () => {
+  it('keeps the rest of the page when one list fails, and retries only that list', async () => {
+    let fail = true;
+    const getHomeCollection = vi.fn(async (path) => {
+      if (path === '/movie/upcoming' && fail) throw new Error('offline');
+      return { results: [movie] };
+    });
+    const page = runtime({ getPopularMovies: async () => ({ results: [movie] }), getHomeCollection });
+    page.loadGenres.mockResolvedValue({ genres: [] });
+    await renderHome(page);
+
+    expect(page.content.querySelector('.featured-carousel')).not.toBeNull();
+    expect(page.content.querySelectorAll('.movie-card')).toHaveLength(3);
+    const alert = page.content.querySelector('[role="alert"]');
+    expect(alert.closest('section').querySelector('h2').textContent).toBe('Upcoming movies');
+
+    fail = false;
+    alert.querySelector('button').click();
+    await vi.waitFor(() => expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4));
+    expect(getHomeCollection).toHaveBeenCalledTimes(5);
+  });
+
+  it('shows one recoverable error when nothing loads', async () => {
+    const offline = async () => {
+      throw Object.assign(new Error('offline'), { kind: 'network' });
+    };
+    const page = runtime({ getPopularMovies: offline, getHomeCollection: offline });
+    page.loadGenres.mockRejectedValue(new Error('offline'));
+    await renderHome(page);
+
+    expect(page.content.getAttribute('aria-busy')).toBe('false');
+    expect(page.content.querySelectorAll('[role="alert"]')).toHaveLength(1);
+    expect(page.content.querySelector('h1').textContent).toBe('We couldn’t load the movies');
+    expect(page.content.querySelector('[role="alert"] button').textContent).toBe('Try again');
+  });
+
+  it('downloads the image of a slide when it is first shown', async () => {
     const page = runtime({
-      getGenres: async () => ({ genres: [] }),
-      getPopularMovies: async () => {
-        throw new Error('offline');
-      },
+      getPopularMovies: async () => ({ results: [movie, { ...movie, id: 2 }] }),
       getHomeCollection: async () => ({ results: [] }),
     });
+    page.loadGenres.mockResolvedValue({ genres: [] });
     await renderHome(page);
-    expect(page.content.getAttribute('aria-busy')).toBe('false');
-    expect(page.content.querySelector('[role="alert"] button').textContent).toBe('Retry');
+    const images = page.content.querySelectorAll('.featured-backdrop');
+
+    expect(images[0].getAttribute('src')).toContain('/w1280/');
+    expect(images[1].hasAttribute('src')).toBe(false);
+    page.content.querySelector('[data-carousel-next]').click();
+    expect(images[1].hasAttribute('src')).toBe(true);
   });
 });

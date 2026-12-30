@@ -1,3 +1,5 @@
+import { expect } from '@playwright/test';
+
 const cast = [
   { id: 3, name: 'Test Actor', character: 'Captain Nova', profile_path: '/test-actor.jpg' },
   { id: 5, name: 'Second Actor', character: 'Dr. Orbit', profile_path: '/second-actor.jpg' },
@@ -139,12 +141,6 @@ function movieFixture(id) {
 }
 
 export async function mockTmdb(page, options = {}) {
-  for (const stylesheet of ['https://fonts.googleapis.com/**', 'https://cdn.jsdelivr.net/**']) {
-    await page.route(stylesheet, async (route) => {
-      await route.fulfill({ contentType: 'text/css', body: '' });
-    });
-  }
-
   await page.route('https://www.youtube-nocookie.com/**', async (route) => {
     await route.fulfill({
       contentType: 'text/html',
@@ -152,7 +148,7 @@ export async function mockTmdb(page, options = {}) {
     });
   });
 
-  await page.route('https://image.tmdb.org/**', async (route) => {
+  await page.route(/^https:\/\/(image\.tmdb\.org|i\.ytimg\.com)\//, async (route) => {
     await route.fulfill({
       contentType: 'image/svg+xml',
       body: '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="9" viewBox="0 0 16 9"/>',
@@ -161,8 +157,7 @@ export async function mockTmdb(page, options = {}) {
 
   await page.route('https://api.themoviedb.org/**', async (route) => {
     const url = new URL(route.request().url());
-    if (options.failOnce && !options.failOnce.used && url.pathname.endsWith('/movie/popular')) {
-      options.failOnce.used = true;
+    if (options.fail?.(url.pathname)) {
       await route.fulfill({ status: 503, json: { status_message: 'Unavailable' } });
       return;
     }
@@ -176,6 +171,16 @@ export async function mockTmdb(page, options = {}) {
             { id: 18, name: 'Drama' },
           ],
         },
+      });
+      return;
+    }
+
+    if (url.pathname.endsWith('/search/person')) {
+      const matches = cast.filter(({ name }) =>
+        name.toLowerCase().includes(url.searchParams.get('query').toLowerCase()),
+      );
+      await route.fulfill({
+        json: { results: matches.map((actor) => ({ ...actor, known_for_department: 'Acting', popularity: 12 })) },
       });
       return;
     }
@@ -203,4 +208,13 @@ export async function mockTmdb(page, options = {}) {
 
     await route.fulfill({ json: { results: heroMovies, total_pages: 1, total_results: heroMovies.length } });
   });
+}
+
+export async function openPage(page, path) {
+  await page.goto(path);
+  await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
+}
+
+export function hasFinePointer(page) {
+  return page.evaluate(() => matchMedia('(hover: hover) and (pointer: fine)').matches);
 }

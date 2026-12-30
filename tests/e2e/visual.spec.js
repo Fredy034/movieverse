@@ -20,7 +20,7 @@ for (const [name, path, theme = 'dark'] of desktopCases) {
     await page.goto(path);
     if (path === '/404.html') await expect(page.locator('.header')).toBeVisible();
     else await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
-    await page.screenshot({ path: `artifacts/design-qa/redesign/${name}.png`, animations: 'disabled' });
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled' });
   });
 }
 
@@ -32,7 +32,7 @@ test('capture home-mobile-search-active', async ({ page }, testInfo) => {
   await page.goto('/index.html');
   await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
   await page.getByRole('button', { name: 'Open search' }).click();
-  await page.screenshot({ path: 'artifacts/design-qa/redesign/home-mobile-search-active.png', animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('home-mobile-search-active.png'), animations: 'disabled' });
 });
 
 test('capture home-desktop-movie-hover', async ({ page }, testInfo) => {
@@ -44,7 +44,7 @@ test('capture home-desktop-movie-hover', async ({ page }, testInfo) => {
   await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
   await page.locator('.rail .movie-card').first().hover();
   await expect(page.locator('[data-movie-preview]')).toBeVisible();
-  await page.screenshot({ path: 'artifacts/design-qa/redesign/home-desktop-movie-hover.png', animations: 'disabled' });
+  await page.screenshot({ path: testInfo.outputPath('home-desktop-movie-hover.png'), animations: 'disabled' });
 });
 
 for (const [name, path, selector] of [
@@ -59,6 +59,6 @@ for (const [name, path, selector] of [
     await page.goto(path);
     await expect(page.locator('#main-content')).toHaveAttribute('aria-busy', 'false');
     await page.locator(selector).scrollIntoViewIfNeeded();
-    await page.screenshot({ path: `artifacts/design-qa/redesign/${name}.png`, animations: 'disabled' });
+    await page.screenshot({ path: testInfo.outputPath(`${name}.png`), animations: 'disabled' });
   });
 }

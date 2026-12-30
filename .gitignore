@@ -14,5 +14,7 @@ coverage/
 playwright-report/
 test-results/
 dist/
+.pnpm-store/
+.superpowers/
 .env
 .env.*

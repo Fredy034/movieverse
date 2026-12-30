@@ -32,6 +32,12 @@ describe('shared application shell', () => {
     );
   });
 
+  it('links to the portfolio from every page', () => {
+    const link = mountShell('/').querySelector('.site-footer a');
+    expect(link.textContent).toBe('View portfolio');
+    expect(link.getAttribute('href')).toBe('https://fredyquintero.netlify.app/');
+  });
+
   it('submits trimmed search text in a composed event', () => {
     const shell = mountShell('/');
     const listener = vi.fn();
@@ -116,12 +122,12 @@ describe('shared application shell', () => {
   it('stores the theme only when the person chooses it', () => {
     const shell = mountShell('/');
     const button = shell.querySelector('[data-theme-button]');
-    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(document.documentElement.dataset.theme).toBe('dark');
     expect(localStorage.getItem('theme')).toBeNull();
     button.click();
-    expect(document.documentElement.dataset.theme).toBe('dark');
-    expect(button.getAttribute('aria-label')).toBe('Switch to light theme');
-    expect(localStorage.getItem('theme')).toBe('dark');
+    expect(document.documentElement.dataset.theme).toBe('light');
+    expect(button.getAttribute('aria-label')).toBe('Switch to dark theme');
+    expect(localStorage.getItem('theme')).toBe('light');
   });
 
   it.each([

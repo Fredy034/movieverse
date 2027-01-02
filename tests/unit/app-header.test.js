@@ -18,6 +18,7 @@ describe('app header', () => {
     expect([...header.querySelectorAll('[data-desktop-nav] a')].map((link) => link.textContent.trim())).toEqual([
       'Home',
       'Movies',
+      'Series',
       'Saved',
     ]);
     expect(header.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');

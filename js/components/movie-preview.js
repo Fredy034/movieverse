@@ -2,8 +2,9 @@
 
 import { element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
-import { normalizeMovie } from '../normalizers.js';
-import { movieUrl } from '../url-state.js';
+import { mediaFor } from '../media.js';
+import { normalizeMovie, normalizeTv } from '../normalizers.js';
+import { titleUrl } from '../url-state.js';
 import { createSaveButton } from './save-button.js';
 
 const PREVIEW_OVERVIEW_LIMIT = 110;
@@ -30,24 +31,29 @@ function genreLabel(genres) {
   return names.join(', ') || 'Genres unavailable';
 }
 
-export function createPreviewLoader(client) {
+export function createPreviewLoader(client, mediaType) {
+  const load =
+    mediaType === 'tv' ? (id) => client.getTv(id).then(normalizeTv) : (id) => client.getMovie(id).then(normalizeMovie);
   const cache = new Map();
   return (id) => {
-    if (!cache.has(id)) cache.set(id, client.getMovie(id).then(normalizeMovie));
+    if (!cache.has(id)) cache.set(id, load(id));
     return cache.get(id);
   };
 }
 
 export function createMoviePreview(movie, { favorite, onToggleFavorite } = {}) {
+  const { One } = mediaFor(movie.mediaType);
   const preview = element('aside', {
     className: 'movie-preview',
     attrs: { 'data-movie-preview': '', 'aria-label': `${movie.title} preview` },
   });
   const image = element('img', { attrs: { alt: '', loading: 'lazy' } });
   setImageSource(image, movie.backdropUrl, movie.posterUrl, { srcset: movie.backdropSet, sizes: '39rem' });
-  const metadata = element('dl', { className: 'movie-preview__meta', attrs: { 'aria-label': 'Movie metadata' } }, [
+  const metadata = element('dl', { className: 'movie-preview__meta', attrs: { 'aria-label': `${One} metadata` } }, [
     metadataItem('Release year', movie.releaseYear),
-    metadataItem('Runtime', formatRuntime(movie.runtime)),
+    movie.mediaType === 'tv'
+      ? metadataItem('Seasons', movie.seasons.length || 'Unavailable')
+      : metadataItem('Runtime', formatRuntime(movie.runtime)),
     metadataItem('Rating', movie.ratingLabel),
     metadataItem('Genres', genreLabel(movie.genres)),
   ]);
@@ -55,7 +61,7 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite } = {}) {
   preview.append(
     element('figure', { className: 'movie-preview__media' }, [image]),
     element('div', { className: 'movie-preview__content' }, [
-      element('p', { className: 'eyebrow', text: 'Movie preview' }),
+      element('p', { className: 'eyebrow', text: `${One} preview` }),
       element('p', { className: 'title-large movie-preview__title', text: movie.title }),
       metadata,
       element('p', { className: 'movie-preview__overview', text: previewOverview(movie.overview) }),
@@ -63,7 +69,7 @@ export function createMoviePreview(movie, { favorite, onToggleFavorite } = {}) {
         element('a', {
           className: 'btn btn--primary',
           text: 'View details',
-          attrs: { href: movieUrl(movie.id), 'aria-label': `View details for ${movie.title}` },
+          attrs: { href: titleUrl(movie), 'aria-label': `View details for ${movie.title}` },
         }),
         createSaveButton(movie, { favorite, onToggleFavorite }),
       ]),

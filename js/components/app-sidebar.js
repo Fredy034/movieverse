@@ -2,7 +2,7 @@
 
 import { element } from '../dom.js';
 import { MOVIE_LANGUAGES } from '../languages.js';
-import { genreUrl, languageUrl } from '../url-state.js';
+import { genreUrl, languageUrl, mediaTypeOf } from '../url-state.js';
 import { closeOnBackdrop, createDialogHeader } from './dialog.js';
 import { createFilterBar } from './filter-bar.js';
 
@@ -75,8 +75,9 @@ export class AppSidebar extends HTMLElement {
       this.body.replaceChildren(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
       return;
     }
-    const genres = this.#genres.map((genre) => [genreUrl(genre.id, genre.name), genre.name]);
-    const languages = MOVIE_LANGUAGES.map(([code, name]) => [languageUrl(code, name), name]);
+    const mediaType = mediaTypeOf(window.location.href);
+    const genres = this.#genres.map((genre) => [genreUrl(genre.id, genre.name, mediaType), genre.name]);
+    const languages = MOVIE_LANGUAGES.map(([code, name]) => [languageUrl(code, name, mediaType), name]);
     this.body.replaceChildren(
       ...(genres.length ? [linkList('Genres', 'sheet-genres', genres)] : []),
       linkList('Languages', 'sheet-languages', languages),

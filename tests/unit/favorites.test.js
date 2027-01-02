@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 
-import { FAVORITES_KEY, getFavorites, isFavorite, toggleFavorite } from '../../js/favorites.js';
+import { FAVORITES_KEY, TV_FAVORITES_KEY, getFavorites, isFavorite, toggleFavorite } from '../../js/favorites.js';
 
 describe('favorite persistence', () => {
   beforeEach(() => localStorage.clear());
@@ -22,6 +22,15 @@ describe('favorite persistence', () => {
     expect(toggleFavorite(localStorage, 335977)).toEqual({ favorites: ['335977'], saved: true });
     expect(isFavorite(localStorage, '335977')).toBe(true);
     expect(toggleFavorite(localStorage, '335977')).toEqual({ favorites: [], saved: false });
+  });
+
+  it('keeps a movie and a series with the same id apart', () => {
+    toggleFavorite(localStorage, 1396, 'tv');
+    expect(isFavorite(localStorage, 1396, 'tv')).toBe(true);
+    expect(isFavorite(localStorage, 1396)).toBe(false);
+    expect(JSON.parse(localStorage.getItem(TV_FAVORITES_KEY))).toEqual(['1396']);
+    expect(localStorage.getItem(FAVORITES_KEY)).toBeNull();
+    expect(() => toggleFavorite(localStorage, 0, 'tv')).toThrow('Series ID must be a positive integer');
   });
 
   it('rejects an invalid movie id', () => {

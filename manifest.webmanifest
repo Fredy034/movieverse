@@ -1,7 +1,7 @@
 {
   "name": "MovieVerse",
   "short_name": "MovieVerse",
-  "description": "Discover movies, actors, and saved favorites with MovieVerse.",
+  "description": "Discover movies, TV series, actors, and saved favorites with MovieVerse.",
   "lang": "en",
   "start_url": "./index.html",
   "display": "standalone",

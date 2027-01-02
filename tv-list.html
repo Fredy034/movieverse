@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Browse Series | MovieVerse</title>
+    <meta property="og:title" content="Browse Series | MovieVerse" />
+    <meta
+      property="og:description"
+      content="Search and filter TV series, or revisit your saved ones with MovieVerse."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./assets/MovieVerse_ThumbNail.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Browse Series | MovieVerse" />
+    <meta
+      name="twitter:description"
+      content="Search and filter TV series, or revisit your saved ones with MovieVerse."
+    />
+    <meta name="theme-color" content="#d90032" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.themoviedb.org; img-src 'self' https://image.tmdb.org data:; style-src 'self'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta name="description" content="Search and filter TV series, or revisit your saved ones with MovieVerse." />
+    <script src="./js/theme-boot.js"></script>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preload" href="./assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/shell.css" />
+    <link rel="stylesheet" href="./css/pages.css" />
+    <script type="module" src="./js/load-config.js"></script>
+    <script type="module" src="./js/pages/tv-list.js"></script>
+  </head>
+  <body data-page="tv-list">
+    <app-shell>
+      <article class="container genre-list" id="main-content" tabindex="-1"></article>
+    </app-shell>
+  </body>
+</html>

@@ -258,6 +258,7 @@ img[src$='-icon.svg'] {
 .actor-portrait,
 .cast-card__portrait,
 .result-card__media,
+.season-card__poster,
 .movie-preview__media {
   overflow: hidden;
   border-radius: var(--mv-radius-md);

@@ -2,7 +2,7 @@
 
 ![MovieVerse preview](./assets/MovieVerse_ThumbNail.png)
 
-MovieVerse is a static movie discovery site powered by [The Movie Database (TMDb)](https://www.themoviedb.org/). It provides popular and curated movie collections, search, genre and language filters, movie and actor details, and browser-local favorites.
+MovieVerse is a static movie and TV series discovery site powered by [The Movie Database (TMDb)](https://www.themoviedb.org/). It provides popular and curated movie collections, movie and series search, genre and language filters, movie, series and actor details, and browser-local favorites.
 
 The published application is HTML, CSS, and Vanilla JavaScript. It uses native ES modules and Web Components and has no production framework, package dependency, or build step. Node.js tooling is development-only.
 
@@ -47,9 +47,13 @@ movie-list.html?query=indiana
 movie-list.html?genre=28&name=Action
 movie-list.html?language=es&name=Spanish
 movie-list.html?view=favorites
+tv-detail.html?id=1396
+tv-list.html?query=breaking+bad
+tv-list.html?genre=18&name=Drama
+tv-list.html?view=favorites
 ```
 
-Theme preference and favorite movie IDs are persisted in `localStorage`; when the browser blocks it, they last as long as the page. TMDB responses are cached for ten minutes in `sessionStorage`, under keys that include the search text, and disappear when the tab closes.
+Theme preference and the IDs of favorite movies and series, in separate lists, are persisted in `localStorage`; when the browser blocks it, they last as long as the page. TMDB responses are cached for ten minutes in `sessionStorage`, under keys that include the search text, and disappear when the tab closes.
 
 Because the state is in the URL, searches also reach the hosting provider and TMDB.
 
@@ -118,8 +122,10 @@ Pushing `main` is therefore a production action once both secrets exist. Use the
 
 ```text
 index.html                 Home page
-movie-list.html            Search, filters, and favorites
+movie-list.html            Movie search, filters, and favorites
+tv-list.html               Series search, filters, and favorites
 detail.html                Movie details
+tv-detail.html             Series details and seasons
 actor-detail.html          Actor details and credits
 privacy.html               Privacy notice, terms and local data removal
 404.html                   Static not-found page

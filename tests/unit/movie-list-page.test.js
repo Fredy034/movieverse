@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { renderMovieList } from '../../js/pages/movie-list.js';
+import { renderCatalogue } from '../../js/pages/catalogue.js';
 import '../../js/components/register.js';
 import { renderEmptyFavorites, renderNoResults } from '../../js/components/view-state.js';
 
@@ -59,7 +59,7 @@ describe('approved catalogue states', () => {
 describe('movie list page', () => {
   it('reserves the space of six rows while loading', async () => {
     const page = runtime('https://movieverse.test/movie-list.html', { discoverMovies: () => new Promise(() => {}) });
-    renderMovieList(page);
+    renderCatalogue(page);
     expect(page.content.querySelector('[data-loading] [role="status"]').textContent).toBe('Loading movies…');
     expect(page.content.querySelectorAll('[data-skeleton-row]')).toHaveLength(6);
   });
@@ -67,7 +67,7 @@ describe('movie list page', () => {
   it('shows the whole catalogue without parameters', async () => {
     const discoverMovies = vi.fn(async () => ({ results: [movie], total_pages: 1, total_results: 1 }));
     const page = runtime('https://movieverse.test/movie-list', { discoverMovies });
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(discoverMovies).toHaveBeenCalledWith({ sort_by: 'popularity.desc' }, 1);
     expect(page.content.querySelector('h1').textContent).toBe('All movies');
     expect(page.setMetadata).toHaveBeenCalledWith(expect.objectContaining({ title: 'All movies' }));
@@ -75,8 +75,8 @@ describe('movie list page', () => {
 
   it('starts the newest movies at today, unless a year was chosen', async () => {
     const discoverMovies = vi.fn(async () => ({ results: [movie], total_pages: 1 }));
-    await renderMovieList(runtime('https://movieverse.test/movie-list?sort=release.desc', { discoverMovies }));
-    await renderMovieList(
+    await renderCatalogue(runtime('https://movieverse.test/movie-list?sort=release.desc', { discoverMovies }));
+    await renderCatalogue(
       runtime('https://movieverse.test/movie-list?sort=release.desc&year=2031', { discoverMovies }),
     );
     expect(discoverMovies.mock.calls[0][0]).toMatchObject({
@@ -95,7 +95,7 @@ describe('movie list page', () => {
       discoverMovies,
       getGenres: async () => ({ genres: [{ id: 28, name: 'Action' }] }),
     });
-    await renderMovieList(combined);
+    await renderCatalogue(combined);
     expect(combined.content.querySelector('h1').textContent).toBe('Action movies in Spanish');
     expect(discoverMovies.mock.calls[0][0]).toMatchObject({ with_genres: 28, with_original_language: 'es' });
 
@@ -103,7 +103,7 @@ describe('movie list page', () => {
       discoverMovies,
       getKeyword: async () => ({ id: 9882, name: 'space' }),
     });
-    await renderMovieList(keyword);
+    await renderCatalogue(keyword);
     expect(keyword.content.querySelector('h1').textContent).toBe('Movies about “space”');
     expect(discoverMovies.mock.calls[1][0]).toMatchObject({ with_keywords: 9882 });
   });
@@ -118,7 +118,7 @@ describe('movie list page', () => {
       discoverMovies: async () => ({ results: [movie], total_pages: 1 }),
       ...client,
     });
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('h1').textContent).toBe(heading);
     expect(page.content.textContent).not.toContain('locked');
     expect(page.setMetadata.mock.lastCall[0].title).toBe(heading);
@@ -137,7 +137,7 @@ describe('movie list page', () => {
     });
     const ids = Array.from({ length: 30 }, (_, index) => String(index + 1));
     const page = runtime('https://movieverse.test/movie-list.html?view=favorites', { getMovie }, ids);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(getMovie).toHaveBeenCalledTimes(30);
     expect(peak).toBe(6);
     expect(page.content.querySelectorAll('[data-result-row]')).toHaveLength(30);
@@ -147,7 +147,7 @@ describe('movie list page', () => {
     const page = runtime('https://movieverse.test/movie-list.html?query=Alien&year=2026&rating=7', {
       searchMovies: async () => ({ results: [{ ...movie, vote_average: 8 }], total_pages: 1 }),
     });
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('.open-filters').textContent).toBe('Filters · 2');
     expect([...page.content.querySelectorAll('.chips a')].map((chip) => chip.getAttribute('href'))).toEqual([
       './movie-list.html?query=Alien&rating=7',
@@ -164,14 +164,14 @@ describe('movie list page', () => {
       ],
     }));
     const page = runtime('https://movieverse.test/movie-list.html?query=zendaya', { searchMovies, searchPeople });
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect([...page.content.querySelectorAll('.people-section a')].map((a) => a.getAttribute('href'))).toEqual([
       './actor-detail.html?id=505710',
     ]);
     expect(page.setMetadata).toHaveBeenCalledWith(expect.objectContaining({ title: '“zendaya” – Search' }));
 
     searchPeople.mockRejectedValue(new Error('offline'));
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('.people-section')).toBeNull();
     expect(page.content.querySelectorAll('[data-result-row]')).toHaveLength(1);
   });
@@ -180,18 +180,18 @@ describe('movie list page', () => {
     const offline = Object.assign(new Error('offline'), { kind: 'network' });
     const getMovie = vi.fn().mockRejectedValue(offline);
     const page = runtime('https://movieverse.test/movie-list.html?view=favorites', { getMovie }, ['1', '2', '3']);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('[role="alert"] h2').textContent).toBe('We couldn’t load the movies');
     expect(page.content.querySelector('[role="alert"] a').textContent).toBe('Go to home');
 
     getMovie.mockReset().mockRejectedValueOnce(offline).mockResolvedValue(movie);
     getMovie.mockImplementation(async (id) => ({ ...movie, id }));
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('[role="alert"]').textContent).toContain('2 of 3 saved movies loaded.');
     expect(page.content.querySelectorAll('[data-result-row]')).toHaveLength(2);
 
     getMovie.mockRejectedValueOnce(Object.assign(new Error('gone'), { kind: 'http', status: 404 }));
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('[role="alert"]')).toBeNull();
     expect(page.content.textContent).toContain('1 saved movie is no longer available on TMDB.');
   });
@@ -203,7 +203,7 @@ describe('movie list page', () => {
       ['1', '2'],
     );
     document.body.replaceChildren(page.content);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     page.content.querySelector('[data-result-row] button').click();
 
     expect(page.content.querySelectorAll('[data-result-row]')).toHaveLength(1);
@@ -225,7 +225,7 @@ describe('movie list page', () => {
       getGenres: async () => ({ genres: [] }),
       searchMovies: async () => ({ results: [movie], total_pages: 1 }),
     });
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('h1').textContent).toBe('Results for “<Alien>”');
     expect(page.content.querySelector('h1 img')).toBeNull();
     expect(page.content.querySelector('.movie-card')).not.toBeNull();
@@ -237,7 +237,7 @@ describe('movie list page', () => {
       searchMovies: async () => ({ results: [{ ...movie, runtime: 117, vote_average: 8.1 }], total_pages: 1 }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     const row = page.content.querySelector('[data-result-row]');
     expect(row.hasAttribute('data-featured')).toBe(true);
@@ -258,7 +258,7 @@ describe('movie list page', () => {
       { getGenres: async () => ({ genres: [] }), discoverMovies },
     );
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect(discoverMovies).toHaveBeenCalledWith(
       {
@@ -286,7 +286,7 @@ describe('movie list page', () => {
       searchMovies,
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect(searchMovies).toHaveBeenCalledWith('Alien', 1, { year: 2026 });
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
@@ -301,7 +301,7 @@ describe('movie list page', () => {
       searchMovies: async () => ({ results: [{ ...movie, vote_average: 7.9 }], total_pages: 1 }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect(page.content.querySelector('[data-result-row]')).toBeNull();
     expect(page.content.querySelector('.view-state h2').textContent).toBe('No movies found');
@@ -325,7 +325,7 @@ describe('movie list page', () => {
       searchMovies,
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect(page.content.querySelector('.view-state')).toBeNull();
     expect(page.content.querySelector('.catalogue-count').textContent).toBe('0 matches in the first 1 of 2 results');
@@ -352,7 +352,7 @@ describe('movie list page', () => {
       }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'Newest',
@@ -373,7 +373,7 @@ describe('movie list page', () => {
       }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'November',
@@ -393,7 +393,7 @@ describe('movie list page', () => {
       }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'TMDb first',
@@ -411,7 +411,7 @@ describe('movie list page', () => {
       searchMovies,
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
     document.body.append(page.content);
     const firstRow = page.content.querySelector('[data-result-row]');
     const more = page.content.querySelector('[data-load-more]');
@@ -438,7 +438,7 @@ describe('movie list page', () => {
       searchMovies,
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
     page.content.querySelector('[data-load-more]').click();
 
     await vi.waitFor(() => expect(page.content.querySelector('[data-load-more]')).toBeNull());
@@ -459,7 +459,7 @@ describe('movie list page', () => {
       searchMovies,
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
     page.content.querySelector('[data-load-more]').click();
 
     await vi.waitFor(() =>
@@ -478,7 +478,7 @@ describe('movie list page', () => {
       { getGenres: async () => ({ genres: [] }), getMovie },
       ['1'],
     );
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(getMovie).toHaveBeenCalledWith(1);
     expect(page.content.querySelector('h1').textContent).toBe('Saved movies');
   });
@@ -498,7 +498,7 @@ describe('movie list page', () => {
       ['1'],
     );
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     const row = page.content.querySelector('[data-result-row]');
     expect(row.textContent).toContain('1h 57min');
@@ -532,7 +532,7 @@ describe('movie list page', () => {
       ['1', '2'],
     );
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'Matching favorite',
@@ -551,7 +551,7 @@ describe('movie list page', () => {
       ['1', '2', '3'],
     );
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'Most popular',
@@ -571,7 +571,7 @@ describe('movie list page', () => {
       ['1', '2'],
     );
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     expect([...page.content.querySelectorAll('[data-result-row] h2')].map((title) => title.textContent)).toEqual([
       'November favorite',
@@ -587,7 +587,7 @@ describe('movie list page', () => {
     );
 
     document.body.replaceChildren(page.content);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     page.content.querySelector('[data-result-row] button').click();
 
     expect(page.content.querySelector('[data-result-row]')).toBeNull();
@@ -608,7 +608,7 @@ describe('movie list page', () => {
     );
 
     document.body.replaceChildren(page.content);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     page.content.querySelector('[data-result-row] button').click();
 
     expect(page.content.querySelector('[data-result-row]')).toBeNull();
@@ -621,7 +621,7 @@ describe('movie list page', () => {
       searchMovies: async () => ({ results: [movie], total_pages: 1 }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
     const filter = page.content.querySelector('.filter-bar');
     filter.elements.year.value = '2025';
     filter.elements.rating.value = '8';
@@ -641,7 +641,7 @@ describe('movie list page', () => {
       searchMovies: async () => ({ results: [movie], total_pages: 1 }),
     });
 
-    await renderMovieList(page);
+    await renderCatalogue(page);
 
     sidebar.open('filters');
     const sheet = sidebar.querySelector('dialog');
@@ -655,7 +655,7 @@ describe('movie list page', () => {
   it('rejects a malformed list link without an API request', async () => {
     const client = { getGenres: vi.fn() };
     const page = runtime('https://movieverse.test/movie-list.html?genre=zero', client);
-    await renderMovieList(page);
+    await renderCatalogue(page);
     expect(page.content.querySelector('[role="alert"]').textContent).toContain('valid movie list');
     expect(client.getGenres).not.toHaveBeenCalled();
   });

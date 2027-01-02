@@ -1,7 +1,7 @@
 'use strict';
 
 import { element } from '../dom.js';
-import { FAVORITES_EVENT, FAVORITES_KEY, isFavorite } from '../favorites.js';
+import { FAVORITES_EVENT, favoritesKey, isFavorite } from '../favorites.js';
 import { browserStorage } from '../storage.js';
 import { createIcon } from './icon.js';
 
@@ -15,17 +15,21 @@ function paint(button, saved) {
   if (text) text.textContent = label;
 }
 
-// Every copy of a movie on the page, and in other tabs, follows the same saved state.
+// Every copy of a title on the page, and in other tabs, follows the same saved state.
 function listenOnce() {
   if (listening) return;
   listening = true;
   document.addEventListener(FAVORITES_EVENT, ({ detail }) => {
-    for (const button of document.querySelectorAll(`[data-save-id="${detail.id}"]`)) paint(button, detail.saved);
+    for (const button of document.querySelectorAll(
+      `[data-save-type="${detail.mediaType}"][data-save-id="${detail.id}"]`,
+    ))
+      paint(button, detail.saved);
   });
   window.addEventListener('storage', (event) => {
-    if (event.key !== FAVORITES_KEY) return;
-    for (const button of document.querySelectorAll('[data-save-id]'))
-      paint(button, isFavorite(browserStorage(), button.dataset.saveId));
+    for (const button of document.querySelectorAll('[data-save-id]')) {
+      const { saveId, saveType } = button.dataset;
+      if (event.key === favoritesKey(saveType)) paint(button, isFavorite(browserStorage(), saveId, saveType));
+    }
   });
 }
 
@@ -36,7 +40,12 @@ export function createSaveButton(movie, { favorite = false, onToggleFavorite, ic
     'button',
     {
       className: iconOnly ? 'icon-btn save-btn' : 'btn btn--secondary save-btn',
-      attrs: { type: 'button', 'data-save-id': movie.id, 'data-title': movie.title },
+      attrs: {
+        type: 'button',
+        'data-save-id': movie.id,
+        'data-save-type': movie.mediaType ?? 'movie',
+        'data-title': movie.title,
+      },
     },
     [createIcon('bookmark', 'save-btn__off'), createIcon('bookmarkFilled', 'save-btn__on')],
   );

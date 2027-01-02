@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Series Details | MovieVerse</title>
+    <meta property="og:title" content="Series Details | MovieVerse" />
+    <meta
+      property="og:description"
+      content="Explore a TV series' overview, seasons, cast, and recommendations with MovieVerse."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="./assets/MovieVerse_ThumbNail.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Series Details | MovieVerse" />
+    <meta
+      name="twitter:description"
+      content="Explore a TV series' overview, seasons, cast, and recommendations with MovieVerse."
+    />
+    <meta name="theme-color" content="#d90032" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'self' https://api.themoviedb.org; img-src 'self' https://image.tmdb.org data:; style-src 'self'; font-src 'self'; frame-src https://www.youtube-nocookie.com; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
+    <meta
+      name="description"
+      content="Explore a TV series' overview, seasons, cast, and recommendations with MovieVerse."
+    />
+    <script src="./js/theme-boot.js"></script>
+    <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preload" href="./assets/fonts/poppins-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="./css/tokens.css" />
+    <link rel="stylesheet" href="./css/base.css" />
+    <link rel="stylesheet" href="./css/components.css" />
+    <link rel="stylesheet" href="./css/shell.css" />
+    <link rel="stylesheet" href="./css/pages.css" />
+    <script type="module" src="./js/load-config.js"></script>
+    <script type="module" src="./js/pages/tv-detail.js"></script>
+  </head>
+  <body data-page="tv-detail">
+    <app-shell>
+      <article class="container" id="main-content" tabindex="-1"></article>
+    </app-shell>
+  </body>
+</html>

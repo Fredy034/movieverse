@@ -143,6 +143,9 @@ describe('shared application shell', () => {
     ['/movie-list.html?language=es&name=Spanish', 'Movies'],
     ['/movie-list.html?view=favorites&year=2026', 'Saved'],
     ['/MovieVerse/movie-list?view=favorites', 'Saved'],
+    ['/tv-list.html', 'Series'],
+    ['/MovieVerse/tv-list?query=dark', 'Series'],
+    ['/tv-list.html?view=favorites', 'Saved'],
   ])('marks the current section, with or without extension: %s', (path, label) => {
     expect(currentRoutes(mountShell(path))).toEqual([[label], [label]]);
   });
@@ -154,6 +157,7 @@ describe('shared application shell', () => {
       expect([...shell.querySelectorAll(`${nav} a`)].map((link) => link.getAttribute('href'))).toEqual([
         './index.html',
         './movie-list.html',
+        './tv-list.html',
         './movie-list.html?view=favorites',
       ]);
     }

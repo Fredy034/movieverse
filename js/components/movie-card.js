@@ -2,7 +2,7 @@
 
 import { element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
-import { movieUrl } from '../url-state.js';
+import { titleUrl } from '../url-state.js';
 import { attachHoverPreview } from './hover-preview.js';
 import { createMoviePreview } from './movie-preview.js';
 import { createRating } from './rating.js';
@@ -46,7 +46,7 @@ function createResultCard(movie, favoriteOptions, genreNames) {
       element('figure', { className: 'result-card__media' }, [picture]),
       element('div', { className: 'result-card__content' }, [
         element('h2', { className: 'title' }, [
-          element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: movieUrl(movie.id) } }),
+          element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: titleUrl(movie) } }),
         ]),
         element('div', { className: 'result-card__facts' }, facts),
         element('p', { className: 'result-card__overview', text: movie.overview }),
@@ -71,7 +71,7 @@ export function createMovieCard(
         cardImage(movie, { wide, sizes: wide ? '(max-width: 767px) 72vw, 34rem' : '20rem' }),
       ]),
       element('h3', { className: 'title' }, [
-        element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: movieUrl(movie.id) } }),
+        element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: titleUrl(movie) } }),
       ]),
       wide && movie.character ? element('p', { className: 'movie-card__character', text: movie.character }) : null,
       element('div', { className: 'movie-card__meta' }, [

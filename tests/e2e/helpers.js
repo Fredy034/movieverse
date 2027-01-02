@@ -84,6 +84,49 @@ export const heroMovies = [
   },
 ];
 
+// Shares its id with a movie, as happens in TMDb.
+export const series = {
+  id: 1,
+  name: 'Test Series',
+  tagline: 'Every season counts.',
+  overview: 'A controlled test series about a station at the edge of a quiet system.',
+  vote_average: 8.7,
+  popularity: 50,
+  first_air_date: '2021-04-05',
+  original_language: 'en',
+  status: 'Returning Series',
+  poster_path: '/test-series-poster.jpg',
+  backdrop_path: '/test-series-backdrop.jpg',
+  genre_ids: [18],
+  genres: [{ id: 18, name: 'Drama' }],
+  created_by: [{ id: 50, name: 'Casey Creator' }],
+  networks: [{ id: 60, name: 'Test Network' }],
+  episode_run_time: [45],
+  seasons: [
+    { season_number: 0, name: 'Specials', episode_count: 2, air_date: null, poster_path: null },
+    ...Array.from({ length: 10 }, (_, index) => ({
+      season_number: index + 1,
+      name: `Season ${index + 1}`,
+      episode_count: index ? 8 : 1,
+      air_date: index === 9 ? null : `${2021 + index}-04-05`,
+      poster_path: '/test-season.jpg',
+    })),
+  ],
+  aggregate_credits: { cast: [{ ...cast[0], character: undefined, roles: [{ character: 'Commander Vega' }] }] },
+  videos: {
+    results: [{ id: 'video-2', key: 'dQw4w9WgXcQ', name: 'Series Trailer', site: 'YouTube', type: 'Trailer' }],
+  },
+  keywords: { results: [{ id: 40, name: 'space' }] },
+  content_ratings: { results: [{ iso_3166_1: 'US', rating: 'TV-14' }] },
+  external_ids: { imdb_id: 'tt0000002' },
+  homepage: null,
+};
+
+const seriesList = [
+  series,
+  { ...series, id: 70, name: 'Second Series', first_air_date: '2019-09-09', vote_average: 7.1 },
+];
+
 const knownFor = [
   { ...movie, id: 1, character: 'Captain Nova', popularity: 90 },
   { ...heroMovies[1], character: 'Avery Vale', popularity: 80 },
@@ -172,6 +215,30 @@ export async function mockTmdb(page, options = {}) {
           ],
         },
       });
+      return;
+    }
+
+    if (url.pathname.endsWith('/genre/tv/list')) {
+      await route.fulfill({
+        json: {
+          genres: [
+            { id: 18, name: 'Drama' },
+            { id: 10765, name: 'Sci-Fi & Fantasy' },
+          ],
+        },
+      });
+      return;
+    }
+
+    const seriesMatch = url.pathname.match(/\/3\/tv\/(\d+)$/);
+    if (seriesMatch) {
+      const id = Number(seriesMatch[1]);
+      await route.fulfill({ json: seriesList.find((candidate) => candidate.id === id) ?? { ...series, id } });
+      return;
+    }
+
+    if (/\/3\/(search|discover)\/tv$|\/3\/tv\//.test(url.pathname)) {
+      await route.fulfill({ json: { results: seriesList, total_pages: 1, total_results: seriesList.length } });
       return;
     }
 

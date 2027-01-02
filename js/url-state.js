@@ -23,6 +23,15 @@ export function pageName(url) {
   return segment === '' ? 'index' : segment;
 }
 
+/** Series have their own pages; everything else belongs to movies. */
+export function mediaTypeOf(url) {
+  return ['tv-list', 'tv-detail'].includes(pageName(url)) ? 'tv' : 'movie';
+}
+
+function listPath(mediaType) {
+  return mediaType === 'tv' ? '/tv-list.html' : '/movie-list.html';
+}
+
 function relativeUrl(path, params = {}) {
   const url = new URL(path, 'https://movieverse.invalid/');
   for (const [name, value] of Object.entries(params)) url.searchParams.set(name, String(value));
@@ -67,6 +76,10 @@ export function readMovieId(url) {
   return positiveInteger(asUrl(url).searchParams.get('id'));
 }
 
+export function readTvId(url) {
+  return positiveInteger(asUrl(url).searchParams.get('id'));
+}
+
 export function readActorId(url) {
   return positiveInteger(asUrl(url).searchParams.get('id'));
 }
@@ -77,42 +90,57 @@ export function movieUrl(id) {
   return relativeUrl('/detail.html', { id: movieId });
 }
 
+export function tvUrl(id) {
+  const tvId = positiveInteger(id);
+  if (!tvId) throw new TypeError('Series ID must be a positive integer');
+  return relativeUrl('/tv-detail.html', { id: tvId });
+}
+
+/** The page of a normalized movie or series. */
+export function titleUrl({ id, mediaType }) {
+  return mediaType === 'tv' ? tvUrl(id) : movieUrl(id);
+}
+
 export function actorUrl(id) {
   const actorId = positiveInteger(id);
   if (!actorId) throw new TypeError('Actor ID must be a positive integer');
   return relativeUrl('/actor-detail.html', { id: actorId });
 }
 
-export function searchUrl(query) {
+export function searchUrl(query, mediaType) {
   const normalized = String(query ?? '').trim();
   if (!normalized) throw new TypeError('Search query cannot be empty');
-  return relativeUrl('/movie-list.html', { query: normalized });
+  return relativeUrl(listPath(mediaType), { query: normalized });
 }
 
-export function genreUrl(id, name) {
+export function genreUrl(id, name, mediaType) {
   const genre = positiveInteger(id);
   if (!genre) throw new TypeError('Genre ID must be a positive integer');
-  return relativeUrl('/movie-list.html', { genre, name: String(name ?? '').trim() || 'Genre' });
+  return relativeUrl(listPath(mediaType), { genre, name: String(name ?? '').trim() || 'Genre' });
 }
 
-export function languageUrl(code, name) {
+export function languageUrl(code, name, mediaType) {
   const language = findMovieLanguage(code);
   if (!language) throw new TypeError('Language must be supported');
-  return relativeUrl('/movie-list.html', { language: language[0], name: String(name ?? '').trim() || language[1] });
+  return relativeUrl(listPath(mediaType), { language: language[0], name: String(name ?? '').trim() || language[1] });
 }
 
-export function favoritesUrl() {
-  return relativeUrl('/movie-list.html', { view: 'favorites' });
+export function favoritesUrl(mediaType) {
+  return relativeUrl(listPath(mediaType), { view: 'favorites' });
 }
 
 export function moviesUrl() {
-  return relativeUrl('/movie-list.html');
+  return relativeUrl(listPath('movie'));
 }
 
-export function keywordUrl(id, name) {
+export function seriesUrl() {
+  return relativeUrl(listPath('tv'));
+}
+
+export function keywordUrl(id, name, mediaType) {
   const keyword = positiveInteger(id);
   if (!keyword) throw new TypeError('Keyword ID must be a positive integer');
-  return relativeUrl('/movie-list.html', { keyword, name: String(name ?? '').trim() || 'Keyword' });
+  return relativeUrl(listPath(mediaType), { keyword, name: String(name ?? '').trim() || 'Keyword' });
 }
 
 /**
@@ -136,7 +164,8 @@ export function withListFilters(state, { genre, genreName, language, ...rest }) 
   return { kind: 'all', ...filters };
 }
 
-export function listUrl(state) {
+export function listUrl(state, mediaType) {
+  const path = listPath(mediaType);
   const genre = positiveInteger(state?.genre);
   const language = findMovieLanguage(state?.language);
   const name = String(state?.name ?? '').trim();
@@ -146,19 +175,19 @@ export function listUrl(state) {
     ...optionalFilterParams(state ?? {}),
   };
   const query = String(state?.query ?? '').trim();
-  if (state?.kind === 'search' && query) return relativeUrl('/movie-list.html', { query, ...filters });
+  if (state?.kind === 'search' && query) return relativeUrl(path, { query, ...filters });
   if (state?.kind === 'keyword' && positiveInteger(state.keyword)) {
-    return relativeUrl('/movie-list.html', { keyword: state.keyword, name: name || 'Keyword', ...filters });
+    return relativeUrl(path, { keyword: state.keyword, name: name || 'Keyword', ...filters });
   }
-  if (state?.kind === 'favorites') return relativeUrl('/movie-list.html', { view: 'favorites', ...filters });
+  if (state?.kind === 'favorites') return relativeUrl(path, { view: 'favorites', ...filters });
   if (state?.kind === 'genre' && genre) {
-    return relativeUrl('/movie-list.html', { genre, name: name || 'Genre', ...filters });
+    return relativeUrl(path, { genre, name: name || 'Genre', ...filters });
   }
   if (state?.kind === 'language' && language) {
-    return relativeUrl('/movie-list.html', { language: language[0], name: name || language[1], ...filters });
+    return relativeUrl(path, { language: language[0], name: name || language[1], ...filters });
   }
-  if (state?.kind === 'all') return relativeUrl('/movie-list.html', optionalFilterParams(state));
-  throw new TypeError('Movie list state must be valid');
+  if (state?.kind === 'all') return relativeUrl(path, optionalFilterParams(state));
+  throw new TypeError('List state must be valid');
 }
 
 export function readListState(url) {

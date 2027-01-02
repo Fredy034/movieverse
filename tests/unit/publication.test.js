@@ -7,15 +7,24 @@ import { updateDocumentMetadata } from '../../js/metadata.js';
 import { buildSitemap, validatePublicBaseUrl } from '../../scripts/publication-lib.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const pages = ['index.html', 'movie-list.html', 'detail.html', 'actor-detail.html', 'privacy.html', '404.html'];
+const pages = [
+  'index.html',
+  'movie-list.html',
+  'tv-list.html',
+  'detail.html',
+  'tv-detail.html',
+  'actor-detail.html',
+  'privacy.html',
+  '404.html',
+];
 
 async function readDocument(filename) {
   return new DOMParser().parseFromString(await readFile(resolve(root, filename), 'utf8'), 'text/html');
 }
 
 describe('publication documents', () => {
-  it('allows only the cookieless YouTube player on movie details, and no other Google origin', async () => {
-    const page = await readDocument('detail.html');
+  it.each(['detail.html', 'tv-detail.html'])('allows only the cookieless YouTube player on %s', async (filename) => {
+    const page = await readDocument(filename);
     const csp = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';
     expect(csp).toContain('frame-src https://www.youtube-nocookie.com;');
     expect(csp).not.toMatch(/ytimg|www\.youtube\.com/);
@@ -112,6 +121,8 @@ describe('publication origin', () => {
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/</loc>');
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/movie-list.html</loc>');
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/detail.html</loc>');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/tv-list.html</loc>');
+    expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/tv-detail.html</loc>');
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/actor-detail.html</loc>');
   });
 

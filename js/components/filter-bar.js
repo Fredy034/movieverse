@@ -2,6 +2,7 @@
 
 import { element } from '../dom.js';
 import { findMovieLanguage, MOVIE_LANGUAGES } from '../languages.js';
+import { mediaFor } from '../media.js';
 import { withListFilters } from '../url-state.js';
 
 const LANGUAGES = [['', 'All languages'], ...MOVIE_LANGUAGES];
@@ -77,37 +78,41 @@ function select(name, label, options, value) {
   ]);
 }
 
-export function createFilterBar(state, { genres = [], onApply = () => {}, onClear = () => {} } = {}) {
+export function createFilterBar(state, { mediaType, genres = [], onApply = () => {}, onClear = () => {} } = {}) {
   // Search results arrive ordered by relevance, and TMDb cannot sort them any other way.
   const sorts = state.kind === 'search' ? [['popularity.desc', 'Best match'], ...SORTS.slice(1)] : SORTS;
-  const form = element('form', { className: 'filter-bar', attrs: { 'aria-label': 'Movie filters' } }, [
-    select('genre', 'Genre', [['', 'All genres'], ...genres.map((genre) => [genre.id, genre.name])], state.genre),
-    select('language', 'Language', LANGUAGES, state.language),
-    element('label', { className: 'filter-control' }, [
-      element('span', { text: 'Release year' }),
-      element('input', {
-        attrs: {
-          name: 'year',
-          type: 'number',
-          inputmode: 'numeric',
-          placeholder: 'Any year',
-          min: '1874',
-          max: '2100',
-          value: state.year ?? '',
-        },
-      }),
-    ]),
-    select('rating', 'Rating', RATINGS, state.minRating),
-    select('sort', 'Sort by', sorts, state.sort),
-    element('div', { className: 'filter-actions' }, [
-      element('button', { className: 'btn btn--primary', text: 'Apply filters', attrs: { type: 'submit' } }),
-      element('button', {
-        className: 'btn btn--text',
-        text: 'Clear',
-        attrs: { type: 'button', 'data-clear-filters': '' },
-      }),
-    ]),
-  ]);
+  const form = element(
+    'form',
+    { className: 'filter-bar', attrs: { 'aria-label': `${mediaFor(mediaType).One} filters` } },
+    [
+      select('genre', 'Genre', [['', 'All genres'], ...genres.map((genre) => [genre.id, genre.name])], state.genre),
+      select('language', 'Language', LANGUAGES, state.language),
+      element('label', { className: 'filter-control' }, [
+        element('span', { text: mediaType === 'tv' ? 'First air year' : 'Release year' }),
+        element('input', {
+          attrs: {
+            name: 'year',
+            type: 'number',
+            inputmode: 'numeric',
+            placeholder: 'Any year',
+            min: '1874',
+            max: '2100',
+            value: state.year ?? '',
+          },
+        }),
+      ]),
+      select('rating', 'Rating', RATINGS, state.minRating),
+      select('sort', 'Sort by', sorts, state.sort),
+      element('div', { className: 'filter-actions' }, [
+        element('button', { className: 'btn btn--primary', text: 'Apply filters', attrs: { type: 'submit' } }),
+        element('button', {
+          className: 'btn btn--text',
+          text: 'Clear',
+          attrs: { type: 'button', 'data-clear-filters': '' },
+        }),
+      ]),
+    ],
+  );
   form.addEventListener('submit', (event) => {
     event.preventDefault();
     onApply(appliedState(state, new FormData(form), genres));

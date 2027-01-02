@@ -146,6 +146,8 @@ for (const path of [
   '/movie-list.html',
   '/detail.html?id=1',
   '/actor-detail.html?id=3',
+  '/tv-list.html',
+  '/tv-detail.html?id=1',
   '/privacy.html',
   '/404.html',
 ]) {

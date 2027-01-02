@@ -115,10 +115,13 @@ export function createTmdbClient({
   return {
     request,
     getGenres: () => request('/genre/movie/list'),
+    getTvGenres: () => request('/genre/tv/list'),
     getPopularMovies: (page = 1) => request('/movie/popular', { page }),
     getHomeCollection: (path, page = 1) => request(path, { page }),
     searchMovies: (query, page = 1, filters = {}) =>
       request('/search/movie', { query, page, include_adult: false, ...filters }),
+    searchTv: (query, page = 1, filters = {}) =>
+      request('/search/tv', { query, page, include_adult: false, ...filters }),
     searchPeople: (query) => request('/search/person', { query, page: 1, include_adult: false }),
     discoverMovies: (filters = {}, page = 1) =>
       request('/discover/movie', {
@@ -127,8 +130,20 @@ export function createTmdbClient({
         page,
         ...filters,
       }),
+    discoverTv: (filters = {}, page = 1) =>
+      request('/discover/tv', {
+        sort_by: 'popularity.desc',
+        include_adult: false,
+        page,
+        ...filters,
+      }),
     getMovie: (id) => request(`/movie/${id}`, { append_to_response: 'casts,videos,releases,external_ids,keywords' }),
     getSimilarMovies: (id, page = 1) => request(`/movie/${id}/similar`, { page }),
+    getTv: (id) =>
+      request(`/tv/${id}`, {
+        append_to_response: 'aggregate_credits,videos,content_ratings,external_ids,keywords',
+      }),
+    getRecommendedTv: (id, page = 1) => request(`/tv/${id}/recommendations`, { page }),
     getKeyword: (id) => request(`/keyword/${id}`),
     getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,movie_credits' }),
   };

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import movieNullable from '../fixtures/movie-nullable.json';
-import { renderMovieDetail } from '../../js/pages/movie-detail.js';
+import { renderTitleDetail } from '../../js/pages/title-detail.js';
 
 function runtime(url, client) {
   return {
@@ -19,7 +19,7 @@ describe('movie detail page', () => {
   it('rejects an invalid movie id before fetching', async () => {
     const client = { getMovie: vi.fn() };
     const page = runtime('https://movieverse.test/detail.html?id=bad', client);
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('[role="alert"]').textContent).toContain('valid movie');
     expect(client.getMovie).not.toHaveBeenCalled();
   });
@@ -30,7 +30,7 @@ describe('movie detail page', () => {
       getSimilarMovies: async () => ({ results: [] }),
       getGenres: async () => ({ genres: [] }),
     });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('h1').textContent).toBe('Unknown title');
     expect(page.content.textContent).toContain('Overview unavailable.');
     expect(page.content.textContent).toContain('Release date unavailable');
@@ -51,7 +51,7 @@ describe('movie detail page', () => {
       getPerson: async () => ({ id: 3, name: 'Actor' }),
     });
 
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
 
     expect(page.content.querySelector('.movie-hero .movie-poster')).not.toBeNull();
     expect(page.content.querySelector('.movie-facts-surface > .cast-section')).not.toBeNull();
@@ -73,7 +73,7 @@ describe('movie detail page', () => {
       getSimilarMovies: async () => ({ results: [] }),
       getGenres: async () => ({ genres: [] }),
     });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('a[href="./actor-detail.html?id=3"]')).not.toBeNull();
     expect(page.content.querySelector('a[href="./movie-list.html?keyword=9&name=space+opera"]')).not.toBeNull();
   });
@@ -90,7 +90,7 @@ describe('movie detail page', () => {
       getGenres: async () => ({ genres: [] }),
     });
 
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
 
     expect(page.content.querySelector('.facts-list + .keywords-section')).not.toBeNull();
     expect(page.content.querySelector('.movie-detail__discovery .keywords-section')).toBeNull();
@@ -108,7 +108,7 @@ describe('movie detail page', () => {
       getSimilarMovies: async () => ({ results: [] }),
       getGenres: async () => ({ genres: [] }),
     });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('a[aria-label="Facebook"] svg[data-icon="facebook"]')).not.toBeNull();
     expect(page.content.querySelector('a[aria-label="X"] svg[data-icon="x"]')).not.toBeNull();
     expect(page.content.querySelector('a[aria-label="Instagram"] svg[data-icon="instagram"]')).not.toBeNull();
@@ -158,7 +158,7 @@ describe('movie detail page', () => {
       getSimilarMovies: async () => ({ results: [] }),
       getGenres: async () => ({ genres: [] }),
     });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('.movie-hero .backdrop-image')).not.toBeNull();
     expect(page.content.querySelector('.movie-hero .heading').textContent).toBe('Movie');
     expect(page.content.querySelector('.tagline').textContent).toBe('Defy the gods.');
@@ -196,7 +196,7 @@ describe('movie detail page', () => {
       }),
       getSimilarMovies: async () => ({ results: [] }),
     });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
 
     expect(page.content.querySelectorAll('.cast-card')).toHaveLength(10);
     const showCast = page.content.querySelector('.show-all-cast');
@@ -213,12 +213,12 @@ describe('movie detail page', () => {
       throw new Error('offline');
     });
     const page = runtime('https://movieverse.test/detail.html?id=1', { getMovie, getSimilarMovies });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('h1').textContent).toBe('We couldn’t find this movie');
     expect(page.content.querySelector('[role="alert"] button')).toBeNull();
 
     getMovie.mockResolvedValue({ id: 1, title: 'Movie' });
-    await renderMovieDetail(page);
+    await renderTitleDetail(page);
     expect(page.content.querySelector('h1').textContent).toBe('Movie');
     expect(page.content.querySelector('.recommendations-section [role="alert"]').textContent).toContain('Try again');
   });

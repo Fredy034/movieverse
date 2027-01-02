@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  Error page for the whole Neocities site, not only for MovieVerse. It is published as /not_found.html and
+  Neocities shows it at the address that failed, so every URL here starts at the root of the site.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Page Not Found | Fredy Quintero</title>
+    <meta name="description" content="The requested page could not be found." />
+    <meta name="theme-color" content="#d90032" />
+    <meta name="referrer" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; connect-src 'none'; img-src 'self'; style-src 'self'; font-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+    />
+    <script src="/MovieVerse/js/theme-boot.js"></script>
+    <link rel="icon" href="/MovieVerse/assets/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/MovieVerse/css/tokens.css" />
+    <link rel="stylesheet" href="/MovieVerse/css/base.css" />
+    <link rel="stylesheet" href="/MovieVerse/css/components.css" />
+    <link rel="stylesheet" href="/MovieVerse/css/shell.css" />
+    <link rel="stylesheet" href="/MovieVerse/css/pages.css" />
+  </head>
+  <body>
+    <main class="container not-found">
+      <p class="not-found__code" aria-hidden="true">404</p>
+      <p class="eyebrow">Scene not found</p>
+      <h1 class="view-state__heading">This page didn’t make the final cut</h1>
+      <p class="view-state__message">The link may be outdated or the page may have moved.</p>
+      <div class="view-state__actions">
+        <a class="btn btn--primary" href="/">Go to the home page</a>
+        <a class="btn btn--secondary" href="/MovieVerse/">Open MovieVerse</a>
+      </div>
+    </main>
+  </body>
+</html>

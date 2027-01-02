@@ -1,6 +1,6 @@
 import { resolve } from 'node:path';
 
-import { publishRootNotFound, ROOT_NOT_FOUND_PATH, synchronizeNeocities } from './neocities-sync-lib.mjs';
+import { publishRootFiles, synchronizeNeocities } from './neocities-sync-lib.mjs';
 
 const requiredPrefix = 'MovieVerse/';
 const prefix = process.env.REMOTE_PREFIX || requiredPrefix;
@@ -16,12 +16,13 @@ const options = {
   dryRun: process.argv.includes('--dry-run'),
 };
 
-const rootNotFound = await publishRootNotFound(options);
-if (rootNotFound === 'foreign') {
-  // GitHub shows this line as a warning in the summary of the run.
-  console.log(`::warning::/${ROOT_NOT_FOUND_PATH} was not published by MovieVerse, so it was left as it is.`);
-} else {
-  console.log(`Error page of the site (/${ROOT_NOT_FOUND_PATH}): ${rootNotFound}`);
+for (const { path, outcome } of await publishRootFiles(options)) {
+  if (outcome === 'foreign') {
+    // GitHub shows this line as a warning in the summary of the run.
+    console.log(`::warning::/${path} was not published by MovieVerse, so it was left as it is.`);
+  } else {
+    console.log(`File of the whole site (/${path}): ${outcome}`);
+  }
 }
 
 const result = await synchronizeNeocities(options);

@@ -14,6 +14,7 @@ export const PUBLIC_ROOT_FILES = Object.freeze([
   'privacy.html',
   '404.html',
   'root-not-found.html',
+  'root-sitemap.xml',
   'manifest.webmanifest',
   'robots.txt',
 ]);

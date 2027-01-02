@@ -117,6 +117,30 @@ describe('publication origin', () => {
     expect(() => validatePublicBaseUrl('https://fredy.neocities.org/MovieVerse/../admin')).toThrow('path traversal');
   });
 
+  it('lets crawlers in and points them to both sitemaps', async () => {
+    const robots = await readFile(resolve(root, 'robots.txt'), 'utf8');
+    const { href } = new URL('sitemap.xml', validatePublicBaseUrl('https://fredy034.neocities.org/MovieVerse/'));
+    expect(robots).toContain('User-agent: *\nAllow: /\n');
+    expect(robots).not.toContain('Disallow');
+    expect(robots).toContain(`Sitemap: ${href}\n`);
+    expect(robots).toContain('Sitemap: https://fredy034.neocities.org/sitemap.xml\n');
+  });
+
+  it('lists each page outside MovieVerse once, at its final address', async () => {
+    const xml = await readFile(resolve(root, 'root-sitemap.xml'), 'utf8');
+    const sitemap = new DOMParser().parseFromString(xml, 'application/xml');
+    expect(sitemap.querySelector('parsererror')).toBeNull();
+    const urls = [...sitemap.querySelectorAll('url > loc')].map((loc) => loc.textContent);
+    expect(urls).toContain('https://fredy034.neocities.org/');
+    expect(new Set(urls).size).toBe(urls.length);
+    for (const url of urls) {
+      expect(new URL(url).href).toBe(url);
+      expect(url).toMatch(/^https:\/\/fredy034\.neocities\.org\/(?!MovieVerse\/)/);
+      // Neocities redirects these addresses to the ones without the extension.
+      expect(url).not.toMatch(/\.html$/);
+    }
+  });
+
   it('builds a sitemap beneath the nested base path', () => {
     const sitemap = buildSitemap('https://fredy034.neocities.org/MovieVerse/');
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/</loc>');

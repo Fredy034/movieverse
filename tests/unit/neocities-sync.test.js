@@ -9,7 +9,8 @@ import {
   assertRemotePath,
   createLocalManifest,
   planSynchronization,
-  publishRootNotFound,
+  publishRootFiles,
+  ROOT_FILES,
   synchronizeNeocities,
 } from '../../scripts/neocities-sync-lib.mjs';
 
@@ -218,15 +219,22 @@ describe('Neocities API orchestration', () => {
   });
 });
 
-describe('error page of the whole site', () => {
+describe.each([
+  ['not_found.html', 'root-not-found.html'],
+  ['robots.txt', 'robots.txt'],
+  ['sitemap.xml', 'root-sitemap.xml'],
+])('/%s of the whole site', (path, source) => {
   const sha1 = (text) => createHash('sha1').update(text).digest('hex');
   const file = (path, text) => ({ path, is_directory: false, sha1_hash: sha1(text) });
 
   async function publish({ root = [], nested = [], dryRun = false, uploadFails = false } = {}) {
-    const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-root-404-'));
-    await writeFile(resolve(rootDir, 'root-not-found.html'), 'new page', 'utf8');
+    const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-root-files-'));
+    for (const { source: name } of ROOT_FILES) await writeFile(resolve(rootDir, name), 'new page', 'utf8');
+    // The other files are already current, so every write seen here belongs to this one.
+    const others = ROOT_FILES.filter((other) => other.path !== path);
+    const rootFiles = [...root, ...others.map((other) => file(other.path, 'new page'))];
     const writes = [];
-    const outcome = await publishRootNotFound({
+    const results = await publishRootFiles({
       rootDir,
       prefix: 'MovieVerse/',
       apiToken: 'sentinel-secret',
@@ -235,7 +243,10 @@ describe('error page of the whole site', () => {
       fetchImpl: async (url, options) => {
         const { pathname, searchParams } = new URL(url);
         if (pathname === '/api/list') {
-          return apiResponse({ result: 'success', files: searchParams.get('path') === 'MovieVerse' ? nested : root });
+          return apiResponse({
+            result: 'success',
+            files: searchParams.get('path') === 'MovieVerse' ? nested : rootFiles,
+          });
         }
         writes.push([pathname, [...options.body.keys()]]);
         return uploadFails
@@ -243,33 +254,35 @@ describe('error page of the whole site', () => {
           : apiResponse({ result: 'success' });
       },
     }).catch((error) => error.message);
-    return { outcome, writes };
+    if (typeof results === 'string') return { outcome: results, writes };
+    for (const result of results) if (result.path !== path) expect(result.outcome).toBe('unchanged');
+    return { outcome: results.find((result) => result.path === path).outcome, writes };
   }
 
-  const upload = [['/api/upload', ['not_found.html']]];
+  const upload = [['/api/upload', [path]]];
 
   it('uploads that single file when the site has none', async () => {
-    const root = [file('index.html', 'portfolio'), file('OtherProject/not_found.html', 'other')];
+    const root = [file('index.html', 'portfolio'), file(`OtherProject/${path}`, 'other')];
     expect(await publish({ root })).toEqual({ outcome: 'uploaded', writes: upload });
   });
 
   it('updates the page that MovieVerse published before', async () => {
-    const root = [file('not_found.html', 'old page')];
-    const nested = [file('MovieVerse/root-not-found.html', 'old page')];
+    const root = [file(path, 'old page')];
+    const nested = [file(`MovieVerse/${source}`, 'old page')];
     expect(await publish({ root, nested })).toEqual({ outcome: 'uploaded', writes: upload });
   });
 
   it('never replaces a page that someone else wrote', async () => {
-    const root = [file('not_found.html', 'a page by hand')];
+    const root = [file(path, 'a page by hand')];
     expect(await publish({ root })).toEqual({ outcome: 'foreign', writes: [] });
-    const nested = [file('MovieVerse/root-not-found.html', 'old page')];
+    const nested = [file(`MovieVerse/${source}`, 'old page')];
     expect(await publish({ root, nested })).toEqual({ outcome: 'foreign', writes: [] });
-    const unknown = [{ path: 'not_found.html', is_directory: false }];
+    const unknown = [{ path, is_directory: false }];
     expect(await publish({ root: unknown })).toEqual({ outcome: 'foreign', writes: [] });
   });
 
   it('writes nothing when the page is current or the run is a preview', async () => {
-    expect(await publish({ root: [file('not_found.html', 'new page')] })).toEqual({ outcome: 'unchanged', writes: [] });
+    expect(await publish({ root: [file(path, 'new page')] })).toEqual({ outcome: 'unchanged', writes: [] });
     expect(await publish({ dryRun: true })).toEqual({ outcome: 'planned', writes: [] });
   });
 

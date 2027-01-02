@@ -1,0 +1,3 @@
+overrides:
+  # Security fixes that the tools' own ranges do not pick up yet.
+  vite: ^8.2.5

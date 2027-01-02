@@ -47,7 +47,7 @@ describe('movie card', () => {
       {
         id: 9,
         title: 'Unknown title',
-        posterUrl: './assets/poster-bg-icon.png',
+        posterUrl: './assets/poster-bg-icon.svg',
         ratingLabel: 'Not rated',
         releaseYear: 'Unknown year',
       },

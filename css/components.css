@@ -56,7 +56,7 @@
 }
 
 /* The placeholder icon stays small instead of filling the frame. */
-img[src$='-icon.png'] {
+img[src$='-icon.svg'] {
   padding: 28%;
   object-fit: contain;
   opacity: 0.6;

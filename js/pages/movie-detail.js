@@ -72,7 +72,7 @@ function movieHero(movie, trailer, runtime) {
   const backdrop = element('img', { className: 'backdrop-image', attrs: { alt: '' } });
   setImageSource(backdrop, movie.backdropUrl, movie.posterUrl, { srcset: movie.backdropSet, sizes: '100vw' });
   const poster = element('img', { className: 'img-cover', attrs: { alt: `Poster for ${movie.title}` } });
-  setImageSource(poster, movie.posterUrl, './assets/poster-bg-icon.png', {
+  setImageSource(poster, movie.posterUrl, './assets/poster-bg-icon.svg', {
     srcset: movie.posterSet,
     sizes: '(max-width: 767px) 11rem, 32rem',
   });
@@ -178,7 +178,7 @@ function trailersSection(videos, movie) {
   const cards = videos.map((video) => {
     const image = element('img', { className: 'img-cover', attrs: { alt: '', loading: 'lazy' } });
     // YouTube's own thumbnail would tell Google about the visit before anyone plays a video.
-    setImageSource(image, movie.backdropUrl, './assets/video-bg-icon.png', {
+    setImageSource(image, movie.backdropUrl, './assets/video-bg-icon.svg', {
       srcset: movie.backdropSet,
       sizes: '34rem',
     });

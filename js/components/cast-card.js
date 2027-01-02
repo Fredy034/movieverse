@@ -12,7 +12,7 @@ function biographyExcerpt(value) {
 
 function createPersonPreview(actor, character) {
   const image = element('img', { attrs: { alt: '', loading: 'lazy' } });
-  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png');
+  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.svg');
   return element(
     'aside',
     {
@@ -47,7 +47,7 @@ export function createCastCard(person, { loadPerson, caption } = {}) {
     className: 'img-cover',
     attrs: { alt: '', loading: 'lazy' },
   });
-  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png', {
+  setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.svg', {
     srcset: actor.profileSet,
     sizes: '14rem',
   });

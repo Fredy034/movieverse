@@ -25,9 +25,9 @@ describe('safe DOM helpers', () => {
 
   it('falls back when an image fails', () => {
     const image = document.createElement('img');
-    setImageSource(image, 'https://image.tmdb.org/t/p/w500/poster.jpg', './assets/poster-bg-icon.png');
+    setImageSource(image, 'https://image.tmdb.org/t/p/w500/poster.jpg', './assets/poster-bg-icon.svg');
     image.dispatchEvent(new Event('error'));
-    expect(image.getAttribute('src')).toBe('./assets/poster-bg-icon.png');
+    expect(image.getAttribute('src')).toBe('./assets/poster-bg-icon.svg');
   });
 
   it('removes every child from a container', () => {

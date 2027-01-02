@@ -162,4 +162,56 @@ describe('Neocities API orchestration', () => {
     expect(calls).toHaveLength(1);
     expect(result).toMatchObject({ uploaded: 0, deleted: 0, plannedUploads: 1, dryRun: true });
   });
+
+  const folderListings = {
+    MovieVerse: [
+      { path: 'MovieVerse/index.html', is_directory: false, sha1_hash: 'old' },
+      { path: 'MovieVerse/css', is_directory: true },
+      { path: 'OtherProject', is_directory: true },
+    ],
+    'MovieVerse/css': [
+      { path: 'MovieVerse/css', is_directory: true },
+      { path: 'MovieVerse/css/style.css', is_directory: false, sha1_hash: 'old' },
+      { path: 'MovieVerse/css/old', is_directory: true },
+    ],
+    'MovieVerse/css/old': [{ path: 'MovieVerse/css/old/theme.css', is_directory: false, sha1_hash: 'old' }],
+  };
+
+  it('finds stale files in nested folders without leaving MovieVerse', async () => {
+    const listed = [];
+    const result = await synchronizeNeocities({
+      rootDir: await createSyncFixture(),
+      prefix: 'MovieVerse/',
+      apiToken: 'sentinel-secret',
+      apiBaseUrl: 'https://neocities.test/api',
+      dryRun: true,
+      fetchImpl: async (url) => {
+        const path = new URL(url).searchParams.get('path');
+        listed.push(path);
+        return apiResponse({ result: 'success', files: folderListings[path] });
+      },
+    });
+
+    expect(listed).toEqual(['MovieVerse', 'MovieVerse/css', 'MovieVerse/css/old']);
+    expect(result.deletionPaths).toEqual(['MovieVerse/css/old/theme.css', 'MovieVerse/css/style.css']);
+  });
+
+  it('writes nothing when a nested folder cannot be listed', async () => {
+    const calls = [];
+    const sync = synchronizeNeocities({
+      rootDir: await createSyncFixture(),
+      prefix: 'MovieVerse/',
+      apiToken: 'sentinel-secret',
+      apiBaseUrl: 'https://neocities.test/api',
+      fetchImpl: async (url) => {
+        calls.push(new URL(url).pathname);
+        return new URL(url).searchParams.get('path') === 'MovieVerse'
+          ? apiResponse({ result: 'success', files: folderListings.MovieVerse })
+          : apiResponse({ result: 'error', message: 'not found' }, { ok: false, status: 404 });
+      },
+    });
+
+    await expect(sync).rejects.toThrow('list failed');
+    expect(calls).toEqual(['/api/list', '/api/list']);
+  });
 });

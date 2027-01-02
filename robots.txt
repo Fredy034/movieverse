@@ -1,2 +1,5 @@
+# Applies to every project on fredy034.neocities.org. Published from the MovieVerse repository.
 User-agent: *
 Allow: /
+
+Sitemap: https://fredy034.neocities.org/MovieVerse/sitemap.xml

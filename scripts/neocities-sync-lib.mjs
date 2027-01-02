@@ -135,43 +135,46 @@ async function listDirectory({ baseUrl, headers, path, fetchImpl }) {
   return (await readApiResponse(await fetchImpl(url, { headers }), 'list')).files ?? [];
 }
 
-export const ROOT_NOT_FOUND_PATH = 'not_found.html';
-const ROOT_NOT_FOUND_SOURCE = 'root-not-found.html';
+// Neocities shows not_found.html for the whole site, and crawlers only read robots.txt at the root of a host.
+export const ROOT_FILES = Object.freeze([
+  { source: 'root-not-found.html', path: 'not_found.html' },
+  { source: 'robots.txt', path: 'robots.txt' },
+]);
 
 /**
- * Publishes the error page of the whole site. It is the only file written outside the prefix, and nothing is deleted.
- * The copy inside the prefix records what was published last: a root page that differs from it belongs to someone else
- * and is left alone. Run it before the synchronization, which replaces that copy.
+ * Publishes the files that belong to the whole site. They are the only ones written outside the prefix, and nothing is
+ * deleted. The copy inside the prefix records what was published last: a root file that differs from it belongs to
+ * someone else and is left alone. Run it before the synchronization, which replaces those copies.
  */
-export async function publishRootNotFound({
-  rootDir,
-  prefix,
-  apiToken,
-  apiBaseUrl,
-  dryRun = false,
-  fetchImpl = fetch,
-}) {
+export async function publishRootFiles({ rootDir, prefix, apiToken, apiBaseUrl, dryRun = false, fetchImpl = fetch }) {
   if (!apiToken) throw new Error('NEOCITIES_API_TOKEN is required.');
   const safePrefix = assertPrefix(prefix);
   const baseUrl = String(apiBaseUrl).replace(/\/+$/, '');
   const headers = { Authorization: `Bearer ${apiToken}` };
-  const bytes = await readFile(resolve(rootDir, ROOT_NOT_FOUND_SOURCE));
-  const sha1 = createHash('sha1').update(bytes).digest('hex');
-
   const find = (files, path) => files.find((file) => !file?.is_directory && file?.path === path);
-  const current = find(await listDirectory({ baseUrl, headers, path: '', fetchImpl }), ROOT_NOT_FOUND_PATH);
-  if (current?.sha1_hash === sha1) return 'unchanged';
-  if (current) {
-    const nested = await listDirectory({ baseUrl, headers, path: safePrefix.slice(0, -1), fetchImpl });
-    const published = find(nested, `${safePrefix}${ROOT_NOT_FOUND_SOURCE}`);
-    if (!current.sha1_hash || published?.sha1_hash !== current.sha1_hash) return 'foreign';
-  }
-  if (dryRun) return 'planned';
+  const rootFiles = await listDirectory({ baseUrl, headers, path: '', fetchImpl });
 
-  const body = new FormData();
-  body.append(ROOT_NOT_FOUND_PATH, new Blob([bytes]), ROOT_NOT_FOUND_PATH);
-  await readApiResponse(await fetchImpl(`${baseUrl}/upload`, { method: 'POST', headers, body }), 'upload');
-  return 'uploaded';
+  async function publish({ source, path }) {
+    const bytes = await readFile(resolve(rootDir, source));
+    const sha1 = createHash('sha1').update(bytes).digest('hex');
+    const current = find(rootFiles, path);
+    if (current?.sha1_hash === sha1) return 'unchanged';
+    if (current) {
+      const nested = await listDirectory({ baseUrl, headers, path: safePrefix.slice(0, -1), fetchImpl });
+      const published = find(nested, `${safePrefix}${source}`);
+      if (!current.sha1_hash || published?.sha1_hash !== current.sha1_hash) return 'foreign';
+    }
+    if (dryRun) return 'planned';
+
+    const body = new FormData();
+    body.append(path, new Blob([bytes]), path);
+    await readApiResponse(await fetchImpl(`${baseUrl}/upload`, { method: 'POST', headers, body }), 'upload');
+    return 'uploaded';
+  }
+
+  const results = [];
+  for (const file of ROOT_FILES) results.push({ path: file.path, outcome: await publish(file) });
+  return results;
 }
 
 export async function synchronizeNeocities({

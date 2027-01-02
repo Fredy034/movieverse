@@ -117,6 +117,14 @@ describe('publication origin', () => {
     expect(() => validatePublicBaseUrl('https://fredy.neocities.org/MovieVerse/../admin')).toThrow('path traversal');
   });
 
+  it('lets crawlers in and points them to the published sitemap', async () => {
+    const robots = await readFile(resolve(root, 'robots.txt'), 'utf8');
+    const { href } = new URL('sitemap.xml', validatePublicBaseUrl('https://fredy034.neocities.org/MovieVerse/'));
+    expect(robots).toContain('User-agent: *\nAllow: /\n');
+    expect(robots).not.toContain('Disallow');
+    expect(robots).toContain(`Sitemap: ${href}\n`);
+  });
+
   it('builds a sitemap beneath the nested base path', () => {
     const sitemap = buildSitemap('https://fredy034.neocities.org/MovieVerse/');
     expect(sitemap).toContain('<loc>https://fredy034.neocities.org/MovieVerse/</loc>');

@@ -248,14 +248,15 @@ function trailersSection(videos, movie) {
       srcset: movie.backdropSet,
       sizes: '34rem',
     });
+    const name = video.name || 'Trailer';
     const card = element('button', { className: 'video-card', attrs: { type: 'button', 'aria-haspopup': 'dialog' } }, [
       element('span', { className: 'video-card__media' }, [
         image,
         element('span', { className: 'video-card__play' }, [createIcon('play')]),
       ]),
       element('span', { className: 'visually-hidden', text: 'Play video: ' }),
-      element('span', { className: 'video-card__title', text: video.name || 'Trailer' }),
       element('span', { className: 'video-card__type', text: video.type }),
+      element('span', { className: 'video-card__title', text: name, attrs: { title: name } }),
     ]);
     card.addEventListener('click', () => openVideo(video));
     return card;

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-import { mockTmdb, openPage } from './helpers.js';
+import { mockTmdb, movie, openPage, series } from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await mockTmdb(page);
@@ -86,5 +86,31 @@ for (const width of [320, 390, 768, 1440]) {
       await openPage(page, path);
       expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(width);
     }
+  });
+}
+
+for (const [path, endpoint] of [
+  ['/detail.html?id=1', 'movie/1'],
+  ['/tv-detail.html?id=1', 'tv/1'],
+]) {
+  test(`video cards line up whatever their title length on ${path}`, async ({ page }) => {
+    const names = ['Short', 'A title that needs two lines in the card', 'A very long title '.repeat(8).trim()];
+    await page.route(`https://api.themoviedb.org/3/${endpoint}?**`, async (route) => {
+      const results = names.map((name, index) => ({ name, key: `video-${index}`, site: 'YouTube', type: 'Clip' }));
+      await route.fulfill({ json: { ...(endpoint.startsWith('tv') ? series : movie), videos: { results } } });
+    });
+    await page.goto(path);
+    const cards = page.locator('.video-card');
+    await expect(cards).toHaveCount(3);
+    for (const part of ['media', 'type', 'title']) {
+      const tops = await cards
+        .locator(`.video-card__${part}`)
+        .evaluateAll((nodes) => nodes.map((node) => Math.round(node.getBoundingClientRect().top)));
+      expect(new Set(tops).size).toBe(1);
+    }
+    const heights = await cards
+      .locator('.video-card__title')
+      .evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().height));
+    expect(heights[2]).toBeCloseTo(heights[0] * 2, 0);
   });
 }

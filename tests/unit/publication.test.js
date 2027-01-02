@@ -147,6 +147,8 @@ describe('Neocities deployment workflow', () => {
 
     expect(workflow).toContain('branches: [main]');
     expect(workflow).toContain('workflow_dispatch:');
+    expect(workflow).toContain('environment: production-neocities');
+    expect(workflow).toContain("if: github.ref == 'refs/heads/main'");
     expect(workflow).toContain('contents: read');
     expect(workflow).toContain('movieverse-neocities-production');
     expect(workflow.indexOf('pnpm verify')).toBeLessThan(workflow.indexOf('pnpm build:release'));

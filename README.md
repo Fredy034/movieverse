@@ -98,10 +98,10 @@ The TMDb key is necessarily visible to visitors after publication because MovieV
 
 The [deployment workflow](./.github/workflows/deploy-neocities.yml) runs after every push to `main` and can also be started from **Actions → Deploy MovieVerse to Neocities → Run workflow**. It runs the complete verification suite, builds the public payload, uploads only new or changed files, and removes stale files only inside the remote `MovieVerse/` directory.
 
-Configure both repository secrets in GitHub under **Settings → Secrets and variables → Actions**:
+Only `main` can deploy. The workflow runs in the `production-neocities` environment, whose **Deployment branches and tags** rule allows no other branch. Configure two secrets in GitHub:
 
-- `NEOCITIES_API_TOKEN`: create or retrieve the private key under **Neocities → Settings → API**. It authorizes listing, uploading, and deleting files.
-- `TMDB_API_KEY`: the browser-visible TMDb key written into the generated release payload.
+- `NEOCITIES_API_TOKEN`, an environment secret under **Settings → Environments → production-neocities**: create or retrieve the private key under **Neocities → Settings → API**. It authorizes listing, uploading, and deleting files. Do not store it as a repository secret, because every branch could then read it.
+- `TMDB_API_KEY`, a repository secret under **Settings → Secrets and variables → Actions**: the browser-visible TMDb key written into the generated release payload.
 
 Do not paste either value into source files, issues, workflow YAML, or chat. GitHub stores these encrypted and does not reveal their values after creation. If a credential appears in Git history or an Actions log, revoke or rotate it immediately and remove the affected log.
 
@@ -118,7 +118,7 @@ The synchronizer refuses any production prefix other than `MovieVerse/`, with on
 
 Every pull request to `main` runs the same verification in [Verify pull request](./.github/workflows/verify.yml), without access to any secret. Actions are pinned to a commit, and Dependabot proposes their updates once a month.
 
-Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities.
+Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities. Manual runs work only from `main` too; on any other branch the job is skipped.
 
 ## Structure
 

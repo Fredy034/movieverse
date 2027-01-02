@@ -2,7 +2,7 @@
 
 import { browserStorage } from './storage.js';
 
-const THEME_KEY = 'theme';
+export const THEME_KEY = 'theme';
 
 /** The person's choice, then the system's, then dark. */
 export function preferredTheme(storage = browserStorage(), media) {

@@ -121,6 +121,7 @@ index.html                 Home page
 movie-list.html            Search, filters, and favorites
 detail.html                Movie details
 actor-detail.html          Actor details and credits
+privacy.html               Privacy notice, terms and local data removal
 404.html                   Static not-found page
 js/api.js                  Promise-based TMDb client
 js/url-state.js            URL parsing and construction
@@ -135,5 +136,7 @@ scripts/                   Publication validation and generation
 ```
 
 ## Attribution
+
+Fonts, icons and trademarks are listed in the [third-party notices](./assets/licenses/THIRD-PARTY-NOTICES.txt).
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. The notice and the TMDB logo are displayed in the footer of every page, as the [TMDB API FAQ](https://developer.themoviedb.org/docs/faq) requires.

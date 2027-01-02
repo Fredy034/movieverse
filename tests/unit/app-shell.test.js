@@ -33,8 +33,9 @@ describe('shared application shell', () => {
     expect(shell.querySelector('.site-footer a[href="https://www.themoviedb.org/"] img').alt).toBe('TMDB');
   });
 
-  it('links to the portfolio from every page', () => {
-    const link = mountShell('/').querySelector('.site-footer .text-link');
+  it('links to the privacy page and the portfolio from every page', () => {
+    const [privacy, link] = mountShell('/').querySelectorAll('.site-footer .text-link');
+    expect(privacy.getAttribute('href')).toBe('./privacy.html');
     expect(link.textContent).toBe('View portfolio');
     expect(link.getAttribute('href')).toBe('https://fredyquintero.netlify.app/');
   });

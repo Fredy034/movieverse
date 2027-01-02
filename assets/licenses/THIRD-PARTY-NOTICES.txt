@@ -1,0 +1,21 @@
+MovieVerse: third-party notices
+
+Poppins (assets/fonts/*.woff2)
+  Copyright 2020 The Poppins Project Authors (https://github.com/itfoundry/Poppins)
+  SIL Open Font License 1.1. Full text: assets/fonts/OFL.txt
+
+Material Symbols (interface icons in js/components/icon.js)
+  Copyright Google LLC (https://github.com/google/material-design-icons)
+  Apache License 2.0. Full text: assets/licenses/Apache-2.0.txt
+  Only the path data of the icons is included.
+
+Simple Icons (Facebook, X, Instagram and IMDb icons in js/components/icon.js)
+  https://github.com/simple-icons/simple-icons
+  CC0 1.0 Universal. The brands are trademarks of their owners.
+
+TMDB logo (assets/tmdb-logo.svg)
+  Trademark of TMDB, used to credit the source of the data:
+  https://www.themoviedb.org/
+
+Movie data, posters, stills and profile pictures are not part of this project.
+They are loaded from TMDB and belong to their owners.

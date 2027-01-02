@@ -185,6 +185,12 @@ export async function mockTmdb(page, options = {}) {
       return;
     }
 
+    const keyword = movie.keywords.keywords.find(({ id }) => url.pathname.endsWith(`/keyword/${id}`));
+    if (keyword) {
+      await route.fulfill({ json: keyword });
+      return;
+    }
+
     const personMatch = url.pathname.match(/\/person\/(\d+)$/);
     if (personMatch) {
       await route.fulfill({ json: personFixture(Number(personMatch[1])) });

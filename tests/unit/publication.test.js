@@ -14,11 +14,11 @@ async function readDocument(filename) {
 }
 
 describe('publication documents', () => {
-  it('allows only the required YouTube frame origins on movie details', async () => {
+  it('allows only the cookieless YouTube player on movie details, and no other Google origin', async () => {
     const page = await readDocument('detail.html');
     const csp = page.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content') ?? '';
-    expect(csp).toContain('frame-src https://www.youtube.com https://www.youtube-nocookie.com');
-    expect(csp).toContain('https://i.ytimg.com');
+    expect(csp).toContain('frame-src https://www.youtube-nocookie.com;');
+    expect(csp).not.toMatch(/ytimg|www\.youtube\.com/);
   });
   it.each(pages)('%s has consistent English identity and social metadata', async (filename) => {
     const page = await readDocument(filename);
@@ -29,6 +29,7 @@ describe('publication documents', () => {
     expect(page.querySelector('meta[property="og:description"]')?.content).toBeTruthy();
     expect(page.querySelector('meta[name="twitter:card"]')?.content).toBe('summary_large_image');
     expect(page.querySelector('meta[name="theme-color"]')?.content).toMatch(/^#[0-9a-f]{6}$/i);
+    expect(page.querySelector('meta[name="referrer"]')?.content).toBe('strict-origin-when-cross-origin');
     expect(page.documentElement.textContent).not.toContain('CineVerse');
   });
 

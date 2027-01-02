@@ -27,6 +27,7 @@ const MIN_VOTES_NEWEST = 5;
 const MAX_PEOPLE = 6;
 // Below this, TMDb profiles are nearly always empty namesakes of the movie being searched.
 const MIN_PERSON_POPULARITY = 1;
+const MAX_PARALLEL_REQUESTS = 6;
 
 const isLocal = (state) => state.kind === 'search' || state.kind === 'favorites';
 
@@ -35,8 +36,8 @@ function headingFor(state) {
   const suffix = language ? ` in ${language}` : '';
   if (state.kind === 'search') return `Results for “${state.query}”`;
   if (state.kind === 'favorites') return 'Saved movies';
-  if (state.kind === 'keyword') return `Movies about “${state.name}”`;
-  if (state.kind === 'genre') return `${state.name} movies${suffix}`;
+  if (state.kind === 'keyword') return state.name ? `Movies about “${state.name}”` : 'Movies with this keyword';
+  if (state.kind === 'genre') return `${state.name ? `${state.name} movies` : 'Movies in this genre'}${suffix}`;
   return language ? `Movies${suffix}` : 'All movies';
 }
 
@@ -135,9 +136,20 @@ function discoveryFilters(state) {
   };
 }
 
+/** `Promise.allSettled` over a list of any length, without sending every request at once. */
+async function settleAll(items, task) {
+  const settled = [];
+  const pending = items.entries();
+  const worker = async () => {
+    for (const [index, item] of pending) [settled[index]] = await Promise.allSettled([task(item)]);
+  };
+  await Promise.all(Array.from({ length: MAX_PARALLEL_REQUESTS }, worker));
+  return settled;
+}
+
 async function loadFavorites(runtime) {
   const ids = getFavorites(runtime.storage);
-  const settled = await Promise.allSettled(ids.map((id) => runtime.client.getMovie(Number(id))));
+  const settled = await settleAll(ids, (id) => runtime.client.getMovie(Number(id)));
   const movies = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => normalizeMovie(value));
   const errors = settled.filter(({ status }) => status === 'rejected').map(({ reason }) => reason);
   const removed = errors.filter((error) => error?.status === 404).length;
@@ -159,6 +171,16 @@ async function loadPage(runtime, state, page = 1) {
     totalPages: Math.min(Number(payload.total_pages) || 1, 500),
     total: Number(payload.total_results ?? movies.length),
   };
+}
+
+/** The name in the address can say anything, so the page only shows the one TMDB has for that id. */
+async function loadKeywordName(runtime, state) {
+  if (state.kind !== 'keyword') return undefined;
+  try {
+    return (await runtime.client.getKeyword(state.keyword)).name;
+  } catch {
+    return undefined;
+  }
 }
 
 /** People are a complement of the search: if they fail, the movies are shown anyway. */
@@ -294,7 +316,7 @@ function favoritesNotice({ movies, failed, removed, saved }, onRetry) {
   if (removed) {
     return element('p', {
       className: 'inline-state',
-      text: `${removed} saved ${removed === 1 ? 'movie is' : 'movies are'} no longer available on TMDb.`,
+      text: `${removed} saved ${removed === 1 ? 'movie is' : 'movies are'} no longer available on TMDB.`,
     });
   }
   return null;
@@ -360,6 +382,7 @@ function connectLoadMore(runtime, state, rows, { totalPages, onLoaded }) {
 
 export async function renderMovieList(runtime) {
   const state = readListState(runtime.url);
+  if (state.kind === 'genre' || state.kind === 'keyword') state.name = undefined;
   if (state.kind === 'invalid') {
     clear(runtime.content).append(
       renderError({ error: { kind: 'invalid-link' }, subject: 'valid movie list', level: 1 }),
@@ -368,23 +391,29 @@ export async function renderMovieList(runtime) {
     return;
   }
 
-  runtime.setMetadata({
-    title: pageTitle(state),
-    description: 'Search and filter movies, or revisit your saved titles with MovieVerse.',
-    path: listUrl(state).slice(1),
-  });
+  const describePage = () =>
+    runtime.setMetadata({
+      title: pageTitle(state),
+      description: 'Search and filter movies, or revisit your saved titles with MovieVerse.',
+      path: listUrl(state).slice(1),
+    });
+  describePage();
   runtime.content.setAttribute('aria-busy', 'true');
   catalogueHeader(runtime, state, []);
   runtime.content.append(loadingRegion('Loading movies…', [rowsSkeleton()]));
 
   const reload = () => renderMovieList(runtime);
   try {
-    const [first, genrePayload, people] = await Promise.all([
+    const [first, genrePayload, people, keywordName] = await Promise.all([
       loadPage(runtime, state),
       Promise.resolve(runtime.loadGenres()).catch(() => null),
       loadPeople(runtime, state),
+      loadKeywordName(runtime, state),
     ]);
     const genres = Array.isArray(genrePayload?.genres) ? genrePayload.genres : [];
+    if (state.kind === 'keyword') state.name = keywordName;
+    if (state.kind === 'genre') state.name = genres.find(({ id }) => Number(id) === state.genre)?.name;
+    if (state.name) describePage();
     catalogueHeader(runtime, state, genres);
     if (people.length) runtime.content.append(peopleSection(people, runtime));
 

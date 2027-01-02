@@ -93,15 +93,54 @@ describe('movie list page', () => {
     const discoverMovies = vi.fn(async () => ({ results: [movie], total_pages: 1 }));
     const combined = runtime('https://movieverse.test/movie-list.html?genre=28&name=Action&language=es', {
       discoverMovies,
+      getGenres: async () => ({ genres: [{ id: 28, name: 'Action' }] }),
     });
     await renderMovieList(combined);
     expect(combined.content.querySelector('h1').textContent).toBe('Action movies in Spanish');
     expect(discoverMovies.mock.calls[0][0]).toMatchObject({ with_genres: 28, with_original_language: 'es' });
 
-    const keyword = runtime('https://movieverse.test/movie-list.html?keyword=9882&name=space', { discoverMovies });
+    const keyword = runtime('https://movieverse.test/movie-list.html?keyword=9882&name=space', {
+      discoverMovies,
+      getKeyword: async () => ({ id: 9882, name: 'space' }),
+    });
     await renderMovieList(keyword);
     expect(keyword.content.querySelector('h1').textContent).toBe('Movies about “space”');
     expect(discoverMovies.mock.calls[1][0]).toMatchObject({ with_keywords: 9882 });
+  });
+
+  it.each([
+    ['genre=28', { getGenres: async () => ({ genres: [{ id: 28, name: 'Action' }] }) }, 'Action movies'],
+    ['genre=28', { getGenres: async () => Promise.reject(new Error('offline')) }, 'Movies in this genre'],
+    ['keyword=9882', { getKeyword: async () => ({ name: 'space' }) }, 'Movies about “space”'],
+    ['keyword=9882', { getKeyword: async () => Promise.reject(new Error('offline')) }, 'Movies with this keyword'],
+  ])('never shows a name that only the address gives: %s', async (subject, client, heading) => {
+    const page = runtime(`https://movieverse.test/movie-list.html?${subject}&name=Your+account+is+locked`, {
+      discoverMovies: async () => ({ results: [movie], total_pages: 1 }),
+      ...client,
+    });
+    await renderMovieList(page);
+    expect(page.content.querySelector('h1').textContent).toBe(heading);
+    expect(page.content.textContent).not.toContain('locked');
+    expect(page.setMetadata.mock.lastCall[0].title).toBe(heading);
+    expect(JSON.stringify(page.setMetadata.mock.calls)).not.toContain('locked');
+  });
+
+  it('loads a long saved list a few movies at a time and keeps its order', async () => {
+    let active = 0;
+    let peak = 0;
+    const getMovie = vi.fn(async (id) => {
+      active += 1;
+      peak = Math.max(peak, active);
+      await new Promise((resolve) => setTimeout(resolve, 1));
+      active -= 1;
+      return { ...movie, id, title: `Movie ${id}`, popularity: 100 - id };
+    });
+    const ids = Array.from({ length: 30 }, (_, index) => String(index + 1));
+    const page = runtime('https://movieverse.test/movie-list.html?view=favorites', { getMovie }, ids);
+    await renderMovieList(page);
+    expect(getMovie).toHaveBeenCalledTimes(30);
+    expect(peak).toBe(6);
+    expect(page.content.querySelectorAll('[data-result-row]')).toHaveLength(30);
   });
 
   it('offers a filter button with the number of active filters and a link to remove each one', async () => {
@@ -154,7 +193,7 @@ describe('movie list page', () => {
     getMovie.mockRejectedValueOnce(Object.assign(new Error('gone'), { kind: 'http', status: 404 }));
     await renderMovieList(page);
     expect(page.content.querySelector('[role="alert"]')).toBeNull();
-    expect(page.content.textContent).toContain('1 saved movie is no longer available on TMDb.');
+    expect(page.content.textContent).toContain('1 saved movie is no longer available on TMDB.');
   });
 
   it('can undo a removal from the saved list', async () => {

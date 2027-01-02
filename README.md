@@ -49,7 +49,9 @@ movie-list.html?language=es&name=Spanish
 movie-list.html?view=favorites
 ```
 
-Only theme preference and favorite movie IDs are persisted in `localStorage`.
+Theme preference and favorite movie IDs are persisted in `localStorage`; when the browser blocks it, they last as long as the page. TMDB responses are cached for ten minutes in `sessionStorage`, under keys that include the search text, and disappear when the tab closes.
+
+Because the state is in the URL, searches also reach the hosting provider and TMDB.
 
 ## Quality commands
 
@@ -108,6 +110,8 @@ Remove-Item Env:NEOCITIES_API_TOKEN
 
 The synchronizer refuses any production prefix other than `MovieVerse/`. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
 
+Every pull request to `main` runs the same verification in [Verify pull request](./.github/workflows/verify.yml), without access to any secret. Actions are pinned to a commit, and Dependabot proposes their updates once a month.
+
 Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities.
 
 ## Structure
@@ -122,6 +126,7 @@ js/api.js                  Promise-based TMDb client
 js/url-state.js            URL parsing and construction
 js/normalizers.js          Nullable TMDb data normalization
 js/dom.js                  Safe DOM utilities
+js/storage.js              Browser storage with an in-memory fallback
 js/components/             Shared Web Components and movie UI
 js/pages/                  Page-specific controllers
 tests/unit/                Vitest and jsdom tests
@@ -131,4 +136,4 @@ scripts/                   Publication validation and generation
 
 ## Attribution
 
-MovieVerse uses the TMDb API but is not endorsed or certified by TMDb. TMDb attribution is displayed in the application sidebar.
+This product uses the TMDB API but is not endorsed or certified by TMDB. The notice and the TMDB logo are displayed in the footer of every page, as the [TMDB API FAQ](https://developer.themoviedb.org/docs/faq) requires.

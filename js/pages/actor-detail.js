@@ -110,7 +110,7 @@ export async function renderActorDetail(runtime) {
       ['Known credits', String(actor.cast.length)],
       ['Alternate names', actor.aliases.join(', ') || 'No alternate names available'],
     ];
-    if (actor.popularityLabel !== 'Unavailable') facts.push(['TMDb popularity', actor.popularityLabel]);
+    if (actor.popularityLabel !== 'Unavailable') facts.push(['TMDB popularity', actor.popularityLabel]);
 
     const profile = element('section', { className: 'actor-profile' }, [
       portrait,

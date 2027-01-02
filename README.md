@@ -108,7 +108,7 @@ pnpm deploy:neocities:dry-run
 Remove-Item Env:NEOCITIES_API_TOKEN
 ```
 
-The synchronizer refuses any production prefix other than `MovieVerse/`. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
+The synchronizer refuses any production prefix other than `MovieVerse/`, with one exception: [root-not-found.html](./root-not-found.html) is published as `/not_found.html`, the error page that Neocities shows for the whole site. Nothing else in the root is written and nothing there is ever deleted. If that page already exists and MovieVerse did not publish it, the deployment leaves it alone and shows a warning. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
 
 Every pull request to `main` runs the same verification in [Verify pull request](./.github/workflows/verify.yml), without access to any secret. Actions are pinned to a commit, and Dependabot proposes their updates once a month.
 
@@ -123,6 +123,7 @@ detail.html                Movie details
 actor-detail.html          Actor details and credits
 privacy.html               Privacy notice, terms and local data removal
 404.html                   Static not-found page
+root-not-found.html        Error page for the whole Neocities site
 js/api.js                  Promise-based TMDb client
 js/url-state.js            URL parsing and construction
 js/normalizers.js          Nullable TMDb data normalization

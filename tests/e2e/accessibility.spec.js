@@ -142,3 +142,34 @@ for (const theme of ['light', 'dark']) {
     }
   });
 }
+
+for (const theme of ['light', 'dark']) {
+  test(`the error page of the whole site works at a nested address: ${theme}`, async ({ page, baseURL }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    page.on('response', (response) => {
+      if (response.status() >= 400 && !response.url().includes('/OtherProject/')) errors.push(response.url());
+    });
+    await page.addInitScript((value) => localStorage.setItem('theme', value), theme);
+    // As on Neocities: the page answers at the address that failed and the app lives under /MovieVerse/.
+    await page.route('**/OtherProject/**', async (route) => {
+      const response = await route.fetch({ url: `${baseURL}/root-not-found.html` });
+      await route.fulfill({ response, status: 404 });
+    });
+    await page.route('**/MovieVerse/**', async (route) => {
+      await route.fulfill({ response: await route.fetch({ url: route.request().url().replace('/MovieVerse/', '/') }) });
+    });
+
+    await page.goto('/OtherProject/deep/missing-page');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('font-family', /Poppins/);
+    await expect(page.getByRole('link', { name: 'Go to the home page' })).toBeVisible();
+    await page.evaluate(axeSource);
+    const violations = await page.evaluate(async () =>
+      (await globalThis.axe.run(document)).violations.map(({ id }) => id),
+    );
+    expect(violations).toEqual([]);
+    expect(errors).toEqual([]);
+    await expect(page.getByRole('link', { name: 'Open MovieVerse' })).toHaveAttribute('href', '/MovieVerse/');
+  });
+}

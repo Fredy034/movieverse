@@ -62,6 +62,19 @@ describe('publication documents', () => {
     expect(csp).toContain("font-src 'self';");
   });
 
+  it('makes the error page of the site work at any address', async () => {
+    const page = await readDocument('root-not-found.html');
+    const urls = [...page.querySelectorAll('[href], [src]')].map(
+      (node) => node.getAttribute('href') ?? node.getAttribute('src'),
+    );
+    expect(urls.length).toBeGreaterThan(0);
+    for (const url of urls) {
+      expect(url).toMatch(/^\/(MovieVerse\/|$)/);
+      const local = url.replace(/^\/(MovieVerse\/)?/, '');
+      if (local) await expect(readFile(resolve(root, local)), url).resolves.toBeTruthy();
+    }
+  });
+
   it('updates dynamic metadata as text and omits canonical URLs without a public origin', () => {
     document.head.innerHTML = `
       <title>Fallback | MovieVerse</title>

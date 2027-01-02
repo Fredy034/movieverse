@@ -129,6 +129,51 @@ async function listRemoteFiles({ baseUrl, headers, prefix, fetchImpl }) {
   return files;
 }
 
+async function listDirectory({ baseUrl, headers, path, fetchImpl }) {
+  const url = new URL(`${baseUrl}/list`);
+  url.searchParams.set('path', path);
+  return (await readApiResponse(await fetchImpl(url, { headers }), 'list')).files ?? [];
+}
+
+export const ROOT_NOT_FOUND_PATH = 'not_found.html';
+const ROOT_NOT_FOUND_SOURCE = 'root-not-found.html';
+
+/**
+ * Publishes the error page of the whole site. It is the only file written outside the prefix, and nothing is deleted.
+ * The copy inside the prefix records what was published last: a root page that differs from it belongs to someone else
+ * and is left alone. Run it before the synchronization, which replaces that copy.
+ */
+export async function publishRootNotFound({
+  rootDir,
+  prefix,
+  apiToken,
+  apiBaseUrl,
+  dryRun = false,
+  fetchImpl = fetch,
+}) {
+  if (!apiToken) throw new Error('NEOCITIES_API_TOKEN is required.');
+  const safePrefix = assertPrefix(prefix);
+  const baseUrl = String(apiBaseUrl).replace(/\/+$/, '');
+  const headers = { Authorization: `Bearer ${apiToken}` };
+  const bytes = await readFile(resolve(rootDir, ROOT_NOT_FOUND_SOURCE));
+  const sha1 = createHash('sha1').update(bytes).digest('hex');
+
+  const find = (files, path) => files.find((file) => !file?.is_directory && file?.path === path);
+  const current = find(await listDirectory({ baseUrl, headers, path: '', fetchImpl }), ROOT_NOT_FOUND_PATH);
+  if (current?.sha1_hash === sha1) return 'unchanged';
+  if (current) {
+    const nested = await listDirectory({ baseUrl, headers, path: safePrefix.slice(0, -1), fetchImpl });
+    const published = find(nested, `${safePrefix}${ROOT_NOT_FOUND_SOURCE}`);
+    if (!current.sha1_hash || published?.sha1_hash !== current.sha1_hash) return 'foreign';
+  }
+  if (dryRun) return 'planned';
+
+  const body = new FormData();
+  body.append(ROOT_NOT_FOUND_PATH, new Blob([bytes]), ROOT_NOT_FOUND_PATH);
+  await readApiResponse(await fetchImpl(`${baseUrl}/upload`, { method: 'POST', headers, body }), 'upload');
+  return 'uploaded';
+}
+
 export async function synchronizeNeocities({
   rootDir,
   prefix,

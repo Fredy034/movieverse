@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { mkdtemp, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { resolve } from 'node:path';
@@ -8,6 +9,7 @@ import {
   assertRemotePath,
   createLocalManifest,
   planSynchronization,
+  publishRootNotFound,
   synchronizeNeocities,
 } from '../../scripts/neocities-sync-lib.mjs';
 
@@ -213,5 +215,65 @@ describe('Neocities API orchestration', () => {
 
     await expect(sync).rejects.toThrow('list failed');
     expect(calls).toEqual(['/api/list', '/api/list']);
+  });
+});
+
+describe('error page of the whole site', () => {
+  const sha1 = (text) => createHash('sha1').update(text).digest('hex');
+  const file = (path, text) => ({ path, is_directory: false, sha1_hash: sha1(text) });
+
+  async function publish({ root = [], nested = [], dryRun = false, uploadFails = false } = {}) {
+    const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-root-404-'));
+    await writeFile(resolve(rootDir, 'root-not-found.html'), 'new page', 'utf8');
+    const writes = [];
+    const outcome = await publishRootNotFound({
+      rootDir,
+      prefix: 'MovieVerse/',
+      apiToken: 'sentinel-secret',
+      apiBaseUrl: 'https://neocities.test/api',
+      dryRun,
+      fetchImpl: async (url, options) => {
+        const { pathname, searchParams } = new URL(url);
+        if (pathname === '/api/list') {
+          return apiResponse({ result: 'success', files: searchParams.get('path') === 'MovieVerse' ? nested : root });
+        }
+        writes.push([pathname, [...options.body.keys()]]);
+        return uploadFails
+          ? apiResponse({ result: 'error' }, { ok: false, status: 500 })
+          : apiResponse({ result: 'success' });
+      },
+    }).catch((error) => error.message);
+    return { outcome, writes };
+  }
+
+  const upload = [['/api/upload', ['not_found.html']]];
+
+  it('uploads that single file when the site has none', async () => {
+    const root = [file('index.html', 'portfolio'), file('OtherProject/not_found.html', 'other')];
+    expect(await publish({ root })).toEqual({ outcome: 'uploaded', writes: upload });
+  });
+
+  it('updates the page that MovieVerse published before', async () => {
+    const root = [file('not_found.html', 'old page')];
+    const nested = [file('MovieVerse/root-not-found.html', 'old page')];
+    expect(await publish({ root, nested })).toEqual({ outcome: 'uploaded', writes: upload });
+  });
+
+  it('never replaces a page that someone else wrote', async () => {
+    const root = [file('not_found.html', 'a page by hand')];
+    expect(await publish({ root })).toEqual({ outcome: 'foreign', writes: [] });
+    const nested = [file('MovieVerse/root-not-found.html', 'old page')];
+    expect(await publish({ root, nested })).toEqual({ outcome: 'foreign', writes: [] });
+    const unknown = [{ path: 'not_found.html', is_directory: false }];
+    expect(await publish({ root: unknown })).toEqual({ outcome: 'foreign', writes: [] });
+  });
+
+  it('writes nothing when the page is current or the run is a preview', async () => {
+    expect(await publish({ root: [file('not_found.html', 'new page')] })).toEqual({ outcome: 'unchanged', writes: [] });
+    expect(await publish({ dryRun: true })).toEqual({ outcome: 'planned', writes: [] });
+  });
+
+  it('stops the deployment when the upload fails', async () => {
+    expect((await publish({ uploadFails: true })).outcome).toContain('upload failed with HTTP 500');
   });
 });

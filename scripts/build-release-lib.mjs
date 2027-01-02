@@ -10,6 +10,7 @@ export const PUBLIC_ROOT_FILES = Object.freeze([
   'actor-detail.html',
   'privacy.html',
   '404.html',
+  'root-not-found.html',
   'manifest.webmanifest',
   'robots.txt',
 ]);

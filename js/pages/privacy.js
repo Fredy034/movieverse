@@ -32,10 +32,13 @@ const runtime = createPageRuntime();
 connectShell(runtime);
 Promise.resolve(runtime.loadGenres()).catch(() => {});
 
-document.querySelector('[data-clear-data]').addEventListener('click', () => {
+const clearButton = document.querySelector('[data-clear-data]');
+clearButton.addEventListener('click', () => {
   confirmClear(() => {
     clearSavedData(runtime.storage);
     document.querySelector('app-header').updateTheme(initializeTheme());
     document.querySelector('[data-clear-status]').textContent = 'Your saved data was cleared from this device.';
   });
 });
+// Disabled in the page until it works, so that an early click is not lost.
+clearButton.disabled = false;

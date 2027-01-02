@@ -27,6 +27,8 @@ export class AppShell extends HTMLElement {
         ]),
         element('p', {}, [
           `© ${new Date().getFullYear()} MovieVerse · Designed and built by Fredy Quintero · `,
+          element('a', { className: 'text-link', text: 'Privacy and terms', attrs: { href: './privacy.html' } }),
+          ' · ',
           element('a', { className: 'text-link', text: 'View portfolio', attrs: { href: PORTFOLIO_URL } }),
         ]),
       ]),

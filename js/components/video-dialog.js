@@ -3,6 +3,10 @@
 import { element } from '../dom.js';
 import { closeOnBackdrop, createDialogHeader } from './dialog.js';
 
+function externalLink(text, href) {
+  return element('a', { className: 'text-link', text, attrs: { href, target: '_blank', rel: 'noopener noreferrer' } });
+}
+
 /** Plays a YouTube video over the page. The player exists only while the dialog is open. */
 export function openVideo(video) {
   const title = video.name || 'Movie trailer';
@@ -19,11 +23,11 @@ export function openVideo(video) {
         referrerpolicy: 'strict-origin-when-cross-origin',
       },
     }),
-    element('a', {
-      className: 'text-link',
-      text: 'Open on YouTube',
-      attrs: { href: `https://www.youtube.com/watch?v=${key}`, target: '_blank', rel: 'noopener noreferrer' },
-    }),
+    element('p', { className: 'video-dialog__links' }, [
+      externalLink('Open on YouTube', `https://www.youtube.com/watch?v=${key}`),
+      externalLink('YouTube Terms of Service', 'https://www.youtube.com/t/terms'),
+      externalLink('Google Privacy Policy', 'https://policies.google.com/privacy'),
+    ]),
   );
   closeOnBackdrop(dialog);
   dialog.addEventListener('close', () => dialog.remove());

@@ -587,11 +587,33 @@ dialog::backdrop {
   background: #000;
 }
 
-.video-dialog > .text-link {
+.video-dialog__links {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: var(--mv-space-5);
+  padding-inline: 2rem;
+}
+
+.video-dialog__links .text-link {
   display: inline-flex;
   align-items: center;
   min-block-size: var(--mv-target);
-  padding-inline: 2rem;
+}
+
+.confirm-dialog {
+  inline-size: min(calc(100vw - 4rem), 44rem);
+  margin: auto;
+  border: 1px solid var(--mv-line);
+  border-radius: var(--mv-radius-md);
+  background: var(--mv-surface-raised);
+  color: var(--mv-text);
+}
+
+.confirm-dialog__body {
+  display: grid;
+  justify-items: start;
+  gap: var(--mv-space-4);
+  padding: 0 2rem 2rem;
 }
 
 .toast-region {

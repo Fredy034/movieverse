@@ -4,6 +4,7 @@ import { createIcon } from '../components/icon.js';
 import { createRating } from '../components/rating.js';
 import { createSaveButton } from '../components/save-button.js';
 import { heroSkeleton, loadingRegion, railSkeleton } from '../components/skeleton.js';
+import { createTypeSwitch } from '../components/type-switch.js';
 import { renderError, renderSectionError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
@@ -172,18 +173,34 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
   return carousel;
 }
 
-function createGenreLinks(genres, mediaType) {
-  const id = `${mediaType}-genres-title`;
-  return element('nav', { className: 'genre-links', attrs: { 'aria-labelledby': id } }, [
-    element('h2', { className: 'title', text: `${mediaFor(mediaType).Many} by genre`, attrs: { id } }),
-    element(
-      'div',
-      { className: 'genre-links__list' },
-      genres.map((genre) =>
-        element('a', { text: genre.name, attrs: { href: genreUrl(genre.id, genre.name, mediaType) } }),
-      ),
-    ),
+/** One compact block for both kinds. Its place is kept while the genres load, so nothing below it moves. */
+function createGenreBrowser() {
+  const list = element('div', { className: 'genre-browser__list' });
+  const header = element('div', { className: 'genre-browser__header' }, [
+    element('h2', { className: 'title-large', text: 'Browse by genre', attrs: { id: 'genres-title' } }),
   ]);
+  const node = element('nav', { className: 'genre-browser', attrs: { 'aria-labelledby': 'genres-title' } }, [
+    header,
+    list,
+  ]);
+  const setGenres = (genres) => {
+    const types = Object.keys(genres).filter((type) => genres[type].length);
+    if (!types.length) {
+      node.remove();
+      return;
+    }
+    const show = (mediaType) => {
+      list.replaceChildren(
+        ...genres[mediaType].map(({ id, name }) =>
+          element('a', { className: 'chip', text: name, attrs: { href: genreUrl(id, name, mediaType) } }),
+        ),
+      );
+      list.scrollLeft = 0;
+    };
+    show(types[0]);
+    if (types.length > 1) header.append(createTypeSwitch(types[0], show));
+  };
+  return { node, setGenres };
 }
 
 /** Half movies, half series. The hero only fails when both do. */
@@ -222,7 +239,7 @@ export async function renderHome(runtime) {
   runtime.content.scrollTop = 0;
   runtime.content.setAttribute('aria-busy', 'true');
   const hero = element('div', { className: 'featured-slot' });
-  const genreSlot = element('div', { className: 'genre-groups', attrs: { id: 'browse-genres' } });
+  const genreBrowser = createGenreBrowser();
   const sections = COLLECTIONS.map(({ id, title, ...source }) => {
     const slot = element('div');
     const node = element('section', { className: 'movie-list', attrs: { 'aria-labelledby': `${id}-title` } }, [
@@ -235,16 +252,14 @@ export async function renderHome(runtime) {
     element('h1', { className: 'visually-hidden', text: 'Discover movies and series' }),
     hero,
     ...sections.map(({ node }) => node),
-    genreSlot,
   );
+  // High on the page: browsing by genre is a way in, not a footnote.
+  sections[0].node.after(genreBrowser.node);
 
-  const genresReady = Promise.all(['movie', 'tv'].map((type) => loadGenreList(runtime, type))).then(
-    ([movieGenres, seriesGenres]) => {
-      if (movieGenres.length) genreSlot.append(createGenreLinks(movieGenres, 'movie'));
-      if (seriesGenres.length) genreSlot.append(createGenreLinks(seriesGenres, 'tv'));
-      return [...movieGenres, ...seriesGenres];
-    },
-  );
+  const genresReady = Promise.all(['movie', 'tv'].map((type) => loadGenreList(runtime, type))).then(([movie, tv]) => {
+    genreBrowser.setGenres({ movie, tv });
+    return [...movie, ...tv];
+  });
   const errors = await Promise.all([
     fillSlot(hero, {
       skeleton: heroSkeleton,

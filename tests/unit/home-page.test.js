@@ -62,9 +62,8 @@ describe('home page', () => {
       'Top rated movies',
       'Top rated series',
     ]);
-    expect(page.content.querySelector('.genre-links a').textContent).toBe('Action');
-    expect(page.content.querySelector('.genre-links').parentElement.id).toBe('browse-genres');
-    expect(page.content.lastElementChild.contains(page.content.querySelector('.genre-links'))).toBe(true);
+    expect(page.content.querySelector('.genre-browser a').textContent).toBe('Action');
+    expect(page.content.querySelector('.movie-list').nextElementSibling.className).toBe('genre-browser');
     expect(page.content.querySelectorAll('h1')).toHaveLength(1);
     expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
     expect(page.content.querySelectorAll('.movie-card')).toHaveLength(4);
@@ -171,10 +170,14 @@ describe('home page', () => {
       'Series',
     ]);
     expect(popular.querySelector('.movie-card__media .card-badge')).toBeNull();
-    expect([...page.content.querySelectorAll('.genre-links a')].map((link) => link.getAttribute('href'))).toEqual([
-      './movie-list.html?genre=28&name=Action',
-      './tv-list.html?genre=18&name=Drama',
-    ]);
+    const genreLinks = () =>
+      [...page.content.querySelectorAll('.genre-browser a')].map((link) => link.getAttribute('href'));
+    expect(genreLinks()).toEqual(['./movie-list.html?genre=28&name=Action']);
+    const showSeries = page.content.querySelector('.genre-browser [data-browse-type="tv"]');
+    showSeries.click();
+    expect(genreLinks()).toEqual(['./tv-list.html?genre=18&name=Drama']);
+    expect(showSeries.getAttribute('aria-pressed')).toBe('true');
+    expect(page.content.querySelectorAll('.genre-browser [aria-pressed="true"]')).toHaveLength(1);
   });
 
   it('keeps the hero with only movies when the series fail', async () => {

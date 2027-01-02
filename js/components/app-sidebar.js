@@ -2,26 +2,10 @@
 
 import { element } from '../dom.js';
 import { MOVIE_LANGUAGES } from '../languages.js';
-import { mediaFor } from '../media.js';
 import { genreUrl, languageUrl, mediaTypeOf } from '../url-state.js';
 import { closeOnBackdrop, createDialogHeader } from './dialog.js';
 import { createFilterBar } from './filter-bar.js';
-
-/** Movies or series: genres are not the same, so the menu shows one kind at a time. */
-function typeSwitch(current, onChange) {
-  return element(
-    'div',
-    { className: 'media-tabs', attrs: { role: 'group', 'aria-label': 'Browse movies or series' } },
-    ['movie', 'tv'].map((type) => {
-      const button = element('button', {
-        text: mediaFor(type).Many,
-        attrs: { type: 'button', 'data-browse-type': type, 'aria-pressed': String(type === current) },
-      });
-      button.addEventListener('click', () => onChange(type));
-      return button;
-    }),
-  );
-}
+import { createTypeSwitch } from './type-switch.js';
 
 function linkList(title, id, links) {
   return element('nav', { className: 'sheet-list', attrs: { 'aria-labelledby': id } }, [
@@ -104,7 +88,7 @@ export class AppSidebar extends HTMLElement {
     };
     const focused = this.body.contains(document.activeElement) && document.activeElement.dataset.browseType;
     this.body.replaceChildren(
-      typeSwitch(mediaType, switchType),
+      createTypeSwitch(mediaType, switchType),
       ...(genres.length ? [linkList('Genres', 'sheet-genres', genres)] : []),
       linkList('Languages', 'sheet-languages', languages),
     );

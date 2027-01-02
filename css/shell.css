@@ -152,6 +152,19 @@ main {
   margin-block: -1.1rem;
 }
 
+.site-credits {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: var(--mv-space-3);
+}
+
+.tmdb-link {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: var(--mv-target);
+}
+
 /* Bottom sheet */
 .sheet {
   inline-size: 100%;

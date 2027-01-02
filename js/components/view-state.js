@@ -63,7 +63,7 @@ export function renderError({ error, subject = 'movies', onRetry, level = 2, onS
       eyebrow: 'Not found',
       heading: `We couldn’t find this ${subject}`,
       level,
-      message: 'It may have been removed from TMDb, or the link may be wrong.',
+      message: 'It may have been removed from TMDB, or the link may be wrong.',
       primary: BROWSE,
       secondary: HOME,
       role: 'alert',
@@ -77,7 +77,7 @@ export function renderError({ error, subject = 'movies', onRetry, level = 2, onS
     level,
     message: `${
       serviceFailed
-        ? 'TMDb, our source of movie data, isn’t responding as expected. Try again in a moment.'
+        ? 'TMDB, our source of movie data, isn’t responding as expected. Try again in a moment.'
         : 'Check your connection and try again.'
     } Your saved movies are still available on this device.`,
     primary: { label: 'Try again', onClick: onRetry },

@@ -149,9 +149,16 @@ test('a deliberate hover opens a preview that stays inside the viewport', async 
 });
 
 test('videos load their player on request and return the focus', async ({ page }) => {
+  const google = [];
+  page.on('request', (request) => {
+    if (/youtube|ytimg|google/.test(new URL(request.url()).hostname)) google.push(request.url());
+  });
   await openPage(page, '/detail.html?id=1');
   await expect(page.locator('iframe')).toHaveCount(0);
   const card = page.getByRole('button', { name: /Official Trailer/ });
+  await card.scrollIntoViewIfNeeded();
+  await expect(card.locator('img')).toHaveJSProperty('complete', true);
+  expect(google).toEqual([]);
   await card.click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.locator('iframe')).toHaveAttribute('src', /^https:\/\/www\.youtube-nocookie\.com\/embed\//);

@@ -140,3 +140,23 @@ test('the menu browses genres and languages', async ({ page }) => {
   await page.getByRole('dialog', { name: 'Browse' }).getByRole('link', { name: 'Drama' }).click();
   await expect(page).toHaveURL(/movie-list\.html\?genre=18&name=Drama$/);
 });
+
+for (const path of ['/index.html', '/movie-list.html', '/detail.html?id=1', '/actor-detail.html?id=3', '/404.html']) {
+  test(`works when the browser blocks site data: ${path}`, async ({ page }) => {
+    const errors = [];
+    page.on('pageerror', (error) => errors.push(error.message));
+    await page.addInitScript(() => {
+      for (const name of ['localStorage', 'sessionStorage']) {
+        Object.defineProperty(window, name, {
+          get() {
+            throw new DOMException('Access is denied.', 'SecurityError');
+          },
+        });
+      }
+    });
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 }).first()).toBeVisible();
+    await page.getByRole('button', { name: /Switch to .* theme/ }).click();
+    expect(errors).toEqual([]);
+  });
+}

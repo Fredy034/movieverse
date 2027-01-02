@@ -7,6 +7,7 @@ import { createPreviewLoader } from '../components/movie-preview.js';
 import { loadingRegion } from '../components/skeleton.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
+import { browserStorage } from '../storage.js';
 import { migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
@@ -24,7 +25,7 @@ export function createPageRuntime(overrides = {}) {
   const runtime = {
     client: createTmdbClient({ apiKey: TMDB_API_KEY, cacheStorage: sessionStorageOrNull() }),
     content: document.querySelector('#main-content'),
-    storage: localStorage,
+    storage: browserStorage(),
     url: runtimeUrl,
     navigate: (href) => window.location.assign(href),
     setMetadata: updateDocumentMetadata,

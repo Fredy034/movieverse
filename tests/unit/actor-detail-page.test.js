@@ -135,7 +135,7 @@ describe('actor detail page', () => {
     expect(page.content.querySelector('.actor-intro h1').textContent).toBe('Actor');
     expect(page.content.querySelectorAll('.biography-copy p')).toHaveLength(2);
     expect(page.content.querySelector('.social-links svg[data-icon="instagram"]')).not.toBeNull();
-    expect(page.content.querySelector('.personal-details').textContent).toContain('TMDb popularity');
+    expect(page.content.querySelector('.personal-details').textContent).toContain('TMDB popularity');
     expect(page.content.querySelectorAll('.known-for .movie-card[data-variant="landscape"]')).toHaveLength(4);
     expect(page.content.querySelector('.credits-timeline [data-year="2026"]')).not.toBeNull();
   });

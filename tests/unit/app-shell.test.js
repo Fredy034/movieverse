@@ -28,12 +28,13 @@ describe('shared application shell', () => {
     expect(shell.querySelector('#main-content').textContent).toBe('Page content');
     expect(shell.textContent).toContain(String(new Date().getFullYear()));
     expect(shell.querySelector('.site-footer').textContent).toContain(
-      'This product uses the TMDb API but is not endorsed or certified by TMDb.',
+      'This product uses the TMDB API but is not endorsed or certified by TMDB.',
     );
+    expect(shell.querySelector('.site-footer a[href="https://www.themoviedb.org/"] img').alt).toBe('TMDB');
   });
 
   it('links to the portfolio from every page', () => {
-    const link = mountShell('/').querySelector('.site-footer a');
+    const link = mountShell('/').querySelector('.site-footer .text-link');
     expect(link.textContent).toBe('View portfolio');
     expect(link.getAttribute('href')).toBe('https://fredyquintero.netlify.app/');
   });

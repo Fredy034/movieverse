@@ -1,5 +1,7 @@
 'use strict';
 
+import { browserStorage } from './storage.js';
+
 export const FAVORITES_KEY = 'movieverse:favorites';
 export const FAVORITES_EVENT = 'movieverse:favorites-change';
 const LEGACY_KEY = 'SavedMovies';
@@ -21,7 +23,7 @@ function parseStoredList(storage, key) {
   }
 }
 
-export function getFavorites(storage = localStorage) {
+export function getFavorites(storage = browserStorage()) {
   if (storage.getItem(FAVORITES_KEY) !== null) return parseStoredList(storage, FAVORITES_KEY);
   const legacy = parseStoredList(storage, LEGACY_KEY);
   if (storage.getItem(LEGACY_KEY) !== null) {

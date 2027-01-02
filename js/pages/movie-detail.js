@@ -46,7 +46,10 @@ export async function renderMovieDetail(runtime) {
       element('div', { className: 'movie-detail' }, [
         movieHero(movie, videos[0], runtime),
         element('div', { className: 'movie-facts-surface' }, [castSection(movie.cast, runtime), factsPanel(movie)]),
-        element('div', { className: 'movie-detail__discovery' }, [trailersSection(videos), recommendations.section]),
+        element('div', { className: 'movie-detail__discovery' }, [
+          trailersSection(videos, movie),
+          recommendations.section,
+        ]),
       ]),
     );
     runtime.setMetadata({
@@ -171,14 +174,14 @@ function factsPanel(movie) {
   ]);
 }
 
-function trailersSection(videos) {
+function trailersSection(videos, movie) {
   const cards = videos.map((video) => {
     const image = element('img', { className: 'img-cover', attrs: { alt: '', loading: 'lazy' } });
-    setImageSource(
-      image,
-      `https://i.ytimg.com/vi/${encodeURIComponent(video.key)}/hqdefault.jpg`,
-      './assets/video-bg-icon.png',
-    );
+    // YouTube's own thumbnail would tell Google about the visit before anyone plays a video.
+    setImageSource(image, movie.backdropUrl, './assets/video-bg-icon.png', {
+      srcset: movie.backdropSet,
+      sizes: '34rem',
+    });
     const card = element('button', { className: 'video-card', attrs: { type: 'button', 'aria-haspopup': 'dialog' } }, [
       element('span', { className: 'video-card__media' }, [
         image,

@@ -2,6 +2,7 @@
 
 import { element } from '../dom.js';
 import { FAVORITES_EVENT, FAVORITES_KEY, isFavorite } from '../favorites.js';
+import { browserStorage } from '../storage.js';
 import { createIcon } from './icon.js';
 
 let listening = false;
@@ -24,7 +25,7 @@ function listenOnce() {
   window.addEventListener('storage', (event) => {
     if (event.key !== FAVORITES_KEY) return;
     for (const button of document.querySelectorAll('[data-save-id]'))
-      paint(button, isFavorite(localStorage, button.dataset.saveId));
+      paint(button, isFavorite(browserStorage(), button.dataset.saveId));
   });
 }
 

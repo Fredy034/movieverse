@@ -2,6 +2,7 @@
 
 import { element } from '../dom.js';
 
+const TMDB_URL = 'https://www.themoviedb.org/';
 const PORTFOLIO_URL = 'https://fredyquintero.netlify.app/';
 
 export class AppShell extends HTMLElement {
@@ -18,7 +19,12 @@ export class AppShell extends HTMLElement {
       document.createElement('mobile-nav'),
       element('main', {}, pageContent),
       element('footer', { className: 'site-footer' }, [
-        element('p', { text: 'This product uses the TMDb API but is not endorsed or certified by TMDb.' }),
+        element('div', { className: 'site-credits' }, [
+          element('a', { className: 'tmdb-link', attrs: { href: TMDB_URL } }, [
+            element('img', { attrs: { src: './assets/tmdb-logo.svg', alt: 'TMDB', width: 130, height: 17 } }),
+          ]),
+          element('p', { text: 'This product uses the TMDB API but is not endorsed or certified by TMDB.' }),
+        ]),
         element('p', {}, [
           `© ${new Date().getFullYear()} MovieVerse · Designed and built by Fredy Quintero · `,
           element('a', { className: 'text-link', text: 'View portfolio', attrs: { href: PORTFOLIO_URL } }),

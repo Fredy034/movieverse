@@ -129,6 +129,7 @@ export function createTmdbClient({
       }),
     getMovie: (id) => request(`/movie/${id}`, { append_to_response: 'casts,videos,releases,external_ids,keywords' }),
     getSimilarMovies: (id, page = 1) => request(`/movie/${id}/similar`, { page }),
+    getKeyword: (id) => request(`/keyword/${id}`),
     getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,movie_credits' }),
   };
 }

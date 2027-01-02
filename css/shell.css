@@ -206,6 +206,10 @@ main {
   padding: var(--mv-space-4) 2rem calc(var(--mv-space-5) + env(safe-area-inset-bottom));
 }
 
+.sheet .media-tabs button {
+  flex: 1;
+}
+
 .sheet-list ul {
   display: grid;
   grid-template-columns: 1fr 1fr;

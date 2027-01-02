@@ -32,6 +32,17 @@ test('the seasons are listed without specials, and the rest appear on request', 
   await expect(seasons.getByRole('listitem').nth(8)).toBeFocused();
 });
 
+test('home mixes movies and series, and a search from it finds both', async ({ page }) => {
+  await openPage(page, '/index.html');
+  const trending = page.getByRole('region', { name: 'Trending now' });
+  await expect(trending.locator('.movie-card').last()).toContainText('Series');
+  await expect(page.getByRole('region', { name: 'Popular series' }).locator('.movie-card')).toHaveCount(2);
+  await openPage(page, '/all-list.html?query=test');
+  for (const name of ['Test Movie', 'Test Series']) {
+    await expect(page.getByRole('link', { name, exact: true })).toBeVisible();
+  }
+});
+
 test('the trailer plays in the page', async ({ page }) => {
   await openPage(page, '/tv-detail.html?id=1');
   await page.getByRole('button', { name: 'Watch trailer' }).click();

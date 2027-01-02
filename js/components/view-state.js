@@ -5,10 +5,9 @@ import { mediaFor } from '../media.js';
 import { favoritesUrl, moviesUrl, seriesUrl } from '../url-state.js';
 
 const HOME = { label: 'Go to home', href: './index.html' };
-const browse = (mediaType) => ({
-  label: `Browse ${mediaFor(mediaType).many}`,
-  href: mediaType === 'tv' ? seriesUrl() : moviesUrl(),
-});
+const BROWSE_MOVIES = { label: 'Browse movies', href: moviesUrl() };
+const BROWSE_SERIES = { label: 'Browse series', href: seriesUrl() };
+const browse = (mediaType) => (mediaType === 'tv' ? BROWSE_SERIES : BROWSE_MOVIES);
 
 /** One quiet line for a section that has nothing to show. */
 export function renderEmpty(message) {
@@ -82,11 +81,11 @@ export function renderError({ error, subject, mediaType, onRetry, level = 2, onS
     level,
     message: `${
       serviceFailed
-        ? 'TMDB, our source of movie data, isn’t responding as expected. Try again in a moment.'
+        ? 'TMDB, our source of data, isn’t responding as expected. Try again in a moment.'
         : 'Check your connection and try again.'
-    } Your saved ${many} are still available on this device.`,
+    } Your saved movies and series are still available on this device.`,
     primary: { label: 'Try again', onClick: onRetry },
-    secondary: onSavedPage ? HOME : { label: `View saved ${many}`, href: favoritesUrl(mediaType) },
+    secondary: onSavedPage ? HOME : { label: 'View saved list', href: favoritesUrl() },
     role: 'alert',
   });
 }
@@ -94,7 +93,7 @@ export function renderError({ error, subject, mediaType, onRetry, level = 2, onS
 export function renderNoResults({ onClear, hasFilters = true, mediaType } = {}) {
   return actionState({
     modifier: 'empty',
-    heading: `No ${mediaFor(mediaType).many} found`,
+    heading: mediaType === 'all' ? 'No movies or series found' : `No ${mediaFor(mediaType).many} found`,
     message: hasFilters ? 'Try another title or remove some filters.' : 'Check the spelling or try another title.',
     primary: hasFilters ? { label: 'Clear filters', onClick: onClear } : browse(mediaType),
     secondary: hasFilters ? browse(mediaType) : HOME,
@@ -108,7 +107,8 @@ export function renderEmptyFavorites(mediaType) {
     modifier: 'empty',
     heading: `Your list is ready for its first ${one}`,
     message: `Save ${many} you want to watch and find them here on any visit.`,
-    primary: { ...browse(mediaType), label: `Explore ${many}` },
+    primary: { ...browse(mediaType), label: mediaType === 'tv' ? 'Explore series' : 'Explore movies' },
+    secondary: mediaType === 'all' ? { ...BROWSE_SERIES, label: 'Explore series' } : undefined,
     support: `Use the bookmark icon on any ${one}.`,
     role: 'status',
   });

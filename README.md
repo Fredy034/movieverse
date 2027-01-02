@@ -43,6 +43,8 @@ Navigation state is stored in the URL:
 ```text
 detail.html?id=335977
 actor-detail.html?id=3
+all-list.html?query=indiana
+all-list.html?view=favorites
 movie-list.html?query=indiana
 movie-list.html?genre=28&name=Action
 movie-list.html?language=es&name=Spanish
@@ -123,6 +125,7 @@ Pushing `main` is therefore a production action once both secrets exist. Use the
 ```text
 index.html                 Home page
 movie-list.html            Movie search, filters, and favorites
+all-list.html              Movies and series together: search and favorites
 tv-list.html               Series search, filters, and favorites
 detail.html                Movie details
 tv-detail.html             Series details and seasons

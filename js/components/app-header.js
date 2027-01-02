@@ -2,7 +2,6 @@
 
 import { element } from '../dom.js';
 import { followSystemTheme, initializeTheme, toggleTheme } from '../theme.js';
-import { mediaTypeOf } from '../url-state.js';
 import { createIcon } from './icon.js';
 import { isCurrentNavigationRoute, ROUTES } from './nav-route.js';
 
@@ -19,23 +18,21 @@ export class AppHeader extends HTMLElement {
     if (this.dataset.ready) return;
     this.dataset.ready = 'true';
 
-    const current = new URL(window.location.href);
-    const searchLabel = mediaTypeOf(current) === 'tv' ? 'Search series' : 'Search movies and people';
     this.searchInput = element('input', {
       className: 'search-field',
       attrs: {
         id: 'site-search-input',
         type: 'search',
         name: 'query',
-        placeholder: `${searchLabel}…`,
+        placeholder: 'Movies, series and people…',
         autocomplete: 'off',
-        value: current.searchParams.get('query')?.trim() || null,
+        value: new URL(window.location.href).searchParams.get('query')?.trim() || null,
       },
     });
     const form = element('form', { className: 'search-wrapper', attrs: { role: 'search' } }, [
       element('label', {
         className: 'visually-hidden',
-        text: searchLabel,
+        text: 'Search movies, series and people',
         attrs: { for: 'site-search-input' },
       }),
       this.searchInput,

@@ -11,6 +11,7 @@ const pages = [
   'index.html',
   'movie-list.html',
   'tv-list.html',
+  'all-list.html',
   'detail.html',
   'tv-detail.html',
   'actor-detail.html',

@@ -4,7 +4,13 @@ import { hasFinePointer, heroMovies, mockTmdb, movie, openPage } from './helpers
 
 const LONG_TITLE =
   'Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb, the Extraordinarily Long Anniversary Restoration';
-const pages = ['/index.html', '/movie-list.html?query=Test', '/detail.html?id=1', '/actor-detail.html?id=3'];
+const pages = [
+  '/index.html',
+  '/all-list.html?query=Test',
+  '/movie-list.html?query=Test',
+  '/detail.html?id=1',
+  '/actor-detail.html?id=3',
+];
 
 test.beforeEach(async ({ page }) => {
   await mockTmdb(page);
@@ -84,7 +90,7 @@ test('mobile search opens and closes without hiding bottom navigation', async ({
   await openPage(page, '/index.html');
 
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' });
-  const search = page.getByRole('searchbox', { name: 'Search movies and people' });
+  const search = page.getByRole('searchbox', { name: 'Search movies, series and people' });
   await expect(search).toBeHidden();
   await page.getByRole('button', { name: 'Open search' }).click();
   await expect(search).toBeFocused();

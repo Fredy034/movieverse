@@ -129,6 +129,8 @@ for (const theme of ['light', 'dark']) {
       '/index.html',
       '/movie-list.html?query=test&genre=28&rating=7',
       '/movie-list.html?view=favorites',
+      '/all-list.html?view=favorites',
+      '/all-list.html?query=test',
       '/detail.html?id=1',
       '/actor-detail.html?id=3',
       '/detail.html',

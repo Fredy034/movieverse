@@ -70,7 +70,7 @@ describe('series data', () => {
   it('reads and writes the addresses of its own pages', () => {
     expect(tvUrl(7)).toBe('./tv-detail.html?id=7');
     expect(() => tvUrl('x')).toThrow('Series ID');
-    expect(searchUrl('dark', 'tv')).toBe('./tv-list.html?query=dark');
+    expect(searchUrl('dark')).toBe('./all-list.html?query=dark');
     expect(keywordUrl(4, 'time', 'tv')).toBe('./tv-list.html?keyword=4&name=time');
     const url = './tv-list.html?genre=18&name=Drama&language=de&year=2017&rating=8&sort=title.asc';
     expect(listUrl(readListState(url), 'tv')).toBe(url);
@@ -101,6 +101,7 @@ describe('series pages', () => {
     expect(searchTv).toHaveBeenCalledWith('dark', 1, { first_air_date_year: 2017 });
     const tabs = [...page.content.querySelectorAll('.media-tabs a')];
     expect(tabs.map((tab) => [tab.getAttribute('href'), tab.getAttribute('aria-current')])).toEqual([
+      ['./all-list.html?query=dark', null],
       ['./movie-list.html?query=dark', null],
       ['./tv-list.html?query=dark', 'page'],
     ]);

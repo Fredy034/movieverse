@@ -87,20 +87,35 @@ describe('shared application shell', () => {
 
   it('only offers controls that do something when browsing', () => {
     const shell = mountShell('/');
-    shell.querySelector('app-sidebar').genres = [{ id: 28, name: 'Action' }];
+    shell.querySelector('app-sidebar').setGenres('movie', [{ id: 28, name: 'Action' }]);
     shell.querySelector('[data-menu-button]').click();
     const dialog = shell.querySelector('dialog');
 
-    expect([...dialog.querySelectorAll('button')].map((button) => button.getAttribute('aria-label'))).toEqual([
-      'Close browse menu',
-    ]);
+    const names = [...dialog.querySelectorAll('button')].map(
+      (button) => button.getAttribute('aria-label') ?? button.textContent,
+    );
+    expect(names).toEqual(['Close browse menu', 'Movies', 'Series']);
+  });
+
+  it('switches the menu between the genres of movies and of series', () => {
+    const shell = mountShell('/');
+    const sidebar = shell.querySelector('app-sidebar');
+    sidebar.setGenres('movie', [{ id: 28, name: 'Action' }]);
+    sidebar.setGenres('tv', [{ id: 10765, name: 'Sci-Fi & Fantasy' }]);
+    shell.querySelector('[data-menu-button]').click();
+    expect(shell.querySelector('dialog a[href^="./tv-list.html"]')).toBeNull();
+    shell.querySelector('[data-browse-type="tv"]').click();
+    expect(shell.querySelector('dialog a[href="./tv-list.html?genre=10765&name=Sci-Fi+%26+Fantasy"]')).not.toBeNull();
+    expect(shell.querySelector('dialog a[href="./tv-list.html?language=es&name=Spanish"]')).not.toBeNull();
+    expect(shell.querySelector('dialog a[href^="./movie-list.html"]')).toBeNull();
+    expect(document.activeElement).toBe(shell.querySelector('[data-browse-type="tv"][aria-pressed="true"]'));
   });
 
   it('adds genres that arrive while the menu is open without moving the focus', () => {
     const shell = mountShell('/');
     shell.querySelector('[data-menu-button]').click();
     const close = shell.querySelector('[data-dialog-close]');
-    shell.querySelector('app-sidebar').genres = [{ id: 28, name: 'Action & Adventure' }];
+    shell.querySelector('app-sidebar').setGenres('movie', [{ id: 28, name: 'Action & Adventure' }]);
 
     expect(shell.querySelector('dialog a[href="./movie-list.html?genre=28&name=Action+%26+Adventure"]')).not.toBeNull();
     expect(shell.querySelector('dialog a[href="./movie-list.html?language=es&name=Spanish"]')).not.toBeNull();
@@ -146,11 +161,13 @@ describe('shared application shell', () => {
     ['/tv-list.html', 'Series'],
     ['/MovieVerse/tv-list?query=dark', 'Series'],
     ['/tv-list.html?view=favorites', 'Saved'],
+    ['/all-list.html?view=favorites', 'Saved'],
   ])('marks the current section, with or without extension: %s', (path, label) => {
     expect(currentRoutes(mountShell(path))).toEqual([[label], [label]]);
   });
 
   it('marks no section on a movie page and links Movies to the whole catalogue', () => {
+    expect(currentRoutes(mountShell('/all-list.html?query=dune'))).toEqual([[], []]);
     const shell = mountShell('/detail.html?id=1');
     expect(currentRoutes(shell)).toEqual([[], []]);
     for (const nav of ['[data-desktop-nav]', 'mobile-nav']) {
@@ -158,7 +175,7 @@ describe('shared application shell', () => {
         './index.html',
         './movie-list.html',
         './tv-list.html',
-        './movie-list.html?view=favorites',
+        './all-list.html?view=favorites',
       ]);
     }
   });

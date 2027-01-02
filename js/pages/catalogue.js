@@ -9,7 +9,7 @@ import { showToast } from '../components/toast.js';
 import { clear, element } from '../dom.js';
 import { FAVORITES_EVENT, getFavorites, toggleFavorite } from '../favorites.js';
 import { findMovieLanguage } from '../languages.js';
-import { mediaFor } from '../media.js';
+import { mediaFor, titleKey } from '../media.js';
 import { normalizeMovie, normalizeMovieCollection, normalizeTv, normalizeTvCollection } from '../normalizers.js';
 import { listUrl, mediaTypeOf, readListState, withListFilters } from '../url-state.js';
 import { endPage, movieCard } from './page-runtime.js';
@@ -59,6 +59,7 @@ const MAX_PEOPLE = 6;
 const MIN_PERSON_POPULARITY = 1;
 const MAX_PARALLEL_REQUESTS = 6;
 
+const typesOf = (mediaType) => (mediaType === 'all' ? ['movie', 'tv'] : [mediaType]);
 const isLocal = (state) => state.kind === 'search' || state.kind === 'favorites';
 
 function headingFor(state, { many, Many }) {
@@ -88,9 +89,9 @@ function mediaTabs(state, { type }) {
   return element(
     'nav',
     { className: 'media-tabs', attrs: { 'aria-label': 'Movies or series' } },
-    ['movie', 'tv'].map((mediaType) =>
+    ['all', 'movie', 'tv'].map((mediaType) =>
       element('a', {
-        text: mediaFor(mediaType).Many,
+        text: mediaType === 'all' ? 'All' : mediaFor(mediaType).Many,
         attrs: { href: listUrl(subject, mediaType), 'aria-current': mediaType === type ? 'page' : null },
       }),
     ),
@@ -201,19 +202,37 @@ async function settleAll(items, task) {
 }
 
 async function loadFavorites(runtime, mediaType) {
-  const { get, normalize } = SOURCES[mediaType];
-  const ids = getFavorites(runtime.storage, mediaType);
-  const settled = await settleAll(ids, (id) => get(runtime.client, Number(id)));
-  const titles = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => normalize(value));
+  const saved = typesOf(mediaType).flatMap((type) =>
+    getFavorites(runtime.storage, type).map((id) => ({ id: Number(id), source: SOURCES[type] })),
+  );
+  const settled = await settleAll(saved, async ({ id, source }) =>
+    source.normalize(await source.get(runtime.client, id)),
+  );
+  const titles = settled.filter(({ status }) => status === 'fulfilled').map(({ value }) => value);
   const errors = settled.filter(({ status }) => status === 'rejected').map(({ reason }) => reason);
   const removed = errors.filter((error) => error?.status === 404).length;
   const failed = errors.length - removed;
   if (failed && !titles.length) throw errors.find((error) => error?.status !== 404);
-  return { titles, failed, removed, saved: ids.length, totalPages: 1, total: titles.length };
+  return { titles, failed, removed, saved: saved.length, totalPages: 1, total: titles.length };
+}
+
+/** TMDb ranks each kind on its own. Ranks are kept, and the best known title of each rank goes first. */
+function mergeRanked(movies, series) {
+  return Array.from({ length: Math.max(movies.length, series.length) }, (_, rank) =>
+    [movies[rank], series[rank]].filter(Boolean).sort((a, b) => (b.popularity ?? 0) - (a.popularity ?? 0)),
+  ).flat();
 }
 
 async function loadPage(runtime, state, mediaType, page = 1) {
   if (state.kind === 'favorites') return loadFavorites(runtime, mediaType);
+  if (mediaType === 'all') {
+    const [movies, series] = await Promise.all(typesOf('all').map((type) => loadPage(runtime, state, type, page)));
+    return {
+      titles: mergeRanked(movies.titles, series.titles),
+      totalPages: Math.max(movies.totalPages, series.totalPages),
+      total: movies.total + series.total,
+    };
+  }
   const source = SOURCES[mediaType];
   const payload =
     state.kind === 'search'
@@ -299,7 +318,7 @@ function localCatalogueOrder(movies, state) {
 }
 
 /** Rows of the catalogue. New movies are inserted in place, so existing rows never move or lose the focus. */
-function createRows(runtime, state, genreMap) {
+function createRows(runtime, state, genreMap, { showType }) {
   const node = element('div', { className: 'result-list' });
   const movies = new Map();
   const cards = new Map();
@@ -313,14 +332,15 @@ function createRows(runtime, state, genreMap) {
     const added = [];
     let cursor = node.firstElementChild;
     for (const movie of order) {
-      let card = cards.get(movie.id);
+      let card = cards.get(titleKey(movie));
       if (!card) {
         card = movieCard(movie, runtime, {
           variant: 'result',
+          showType,
           genreNames:
             movie.genres?.map((genre) => genre.name) ?? movie.genreIds.map((id) => genreMap.get(id)).filter(Boolean),
         });
-        cards.set(movie.id, card);
+        cards.set(titleKey(movie), card);
         added.push(card);
       }
       if (card === cursor) cursor = cursor.nextElementSibling;
@@ -338,18 +358,18 @@ function createRows(runtime, state, genreMap) {
     get loaded() {
       return movies.size;
     },
-    has: (id) => movies.has(id),
+    has: (key) => movies.has(key),
     add(list) {
-      for (const movie of list) if (!movies.has(movie.id)) movies.set(movie.id, movie);
+      for (const movie of list) if (!movies.has(titleKey(movie))) movies.set(titleKey(movie), movie);
       return sync();
     },
     /** Takes a movie out and returns a function that puts it back in the same place. */
-    remove(id) {
-      const movie = movies.get(id);
-      const card = cards.get(id);
+    remove(key) {
+      const movie = movies.get(key);
+      const card = cards.get(key);
       const neighbour = card.nextElementSibling ?? card.previousElementSibling;
-      movies.delete(id);
-      cards.delete(id);
+      movies.delete(key);
+      cards.delete(key);
       card.remove();
       sync();
       return {
@@ -378,11 +398,11 @@ function favoritesNotice({ titles, failed, removed, saved }, { one, many }, onRe
 }
 
 /** Movies that stop being saved, from their row or from their preview, leave the list and can be put back. */
-function connectUndo(runtime, rows, { mediaType, onChange }) {
+function connectUndo(runtime, rows, { onChange }) {
   document.addEventListener(FAVORITES_EVENT, ({ detail }) => {
-    const id = Number(detail.id);
-    if (detail.mediaType !== mediaType || detail.saved || !rows.node.isConnected || !rows.has(id)) return;
-    const { title, neighbour, restore } = rows.remove(id);
+    const key = titleKey(detail);
+    if (detail.saved || !rows.node.isConnected || !rows.has(key)) return;
+    const { title, neighbour, restore } = rows.remove(key);
     onChange();
     const next = neighbour ?? runtime.content.querySelector('.view-state');
     next?.querySelector('a, button')?.focus({ preventScroll: true });
@@ -390,7 +410,7 @@ function connectUndo(runtime, rows, { mediaType, onChange }) {
       message: `${title} removed from Saved.`,
       actionLabel: 'Undo',
       onAction: () => {
-        toggleFavorite(runtime.storage, id, mediaType);
+        toggleFavorite(runtime.storage, detail.id, detail.mediaType);
         const card = restore();
         onChange();
         card?.querySelector('.save-btn').focus();
@@ -441,7 +461,9 @@ export async function renderCatalogue(runtime) {
   const media = mediaFor(mediaType);
   const state = readListState(runtime.url);
   if (state.kind === 'genre' || state.kind === 'keyword') state.name = undefined;
-  if (state.kind === 'invalid') {
+  // Searches and saved lists are the only ones that mix both kinds, and their genres differ.
+  if (mediaType === 'all') delete state.genre;
+  if (state.kind === 'invalid' || (mediaType === 'all' && !isLocal(state))) {
     clear(runtime.content).append(
       renderError({ error: { kind: 'invalid-link' }, subject: `valid ${media.one} list`, mediaType, level: 1 }),
     );
@@ -465,7 +487,7 @@ export async function renderCatalogue(runtime) {
     const [first, genrePayload, people, keywordName] = await Promise.all([
       loadPage(runtime, state, mediaType),
       Promise.resolve(runtime.loadGenres()).catch(() => null),
-      mediaType === 'movie' ? loadPeople(runtime, state) : [],
+      mediaType === 'all' ? loadPeople(runtime, state) : [],
       loadKeywordName(runtime, state),
     ]);
     const genres = Array.isArray(genrePayload?.genres) ? genrePayload.genres : [];
@@ -475,7 +497,9 @@ export async function renderCatalogue(runtime) {
     catalogueHeader(runtime, state, genres, media);
     if (people.length) runtime.content.append(peopleSection(people, runtime));
 
-    const rows = createRows(runtime, state, new Map(genres.map((genre) => [Number(genre.id), genre.name])));
+    const rows = createRows(runtime, state, new Map(genres.map((genre) => [Number(genre.id), genre.name])), {
+      showType: mediaType === 'all',
+    });
     rows.add(first.titles);
     const placeholder = element('div');
     const hasFilters = activeFilters(state, genres).length > 0;
@@ -488,7 +512,10 @@ export async function renderCatalogue(runtime) {
         placeholder.replaceChildren(
           element('p', { className: 'inline-state', text: 'No matches yet. Load more results to keep looking.' }),
         );
-      } else if (state.kind === 'favorites' && !getFavorites(runtime.storage, mediaType).length) {
+      } else if (
+        state.kind === 'favorites' &&
+        !typesOf(mediaType).some((type) => getFavorites(runtime.storage, type).length)
+      ) {
         placeholder.replaceChildren(renderEmptyFavorites(mediaType));
       } else {
         const onClear = () => runtime.navigate(listUrl(withoutFilters(state), mediaType));
@@ -500,7 +527,7 @@ export async function renderCatalogue(runtime) {
     runtime.content.append(rows.node, placeholder);
     refresh(first.totalPages <= 1);
 
-    if (state.kind === 'favorites') connectUndo(runtime, rows, { mediaType, onChange: refresh });
+    if (state.kind === 'favorites') connectUndo(runtime, rows, { onChange: refresh });
     if (first.totalPages > 1) {
       runtime.content.append(
         connectLoadMore(runtime, state, rows, { media, totalPages: first.totalPages, onLoaded: refresh }),

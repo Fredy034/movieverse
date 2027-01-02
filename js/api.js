@@ -145,6 +145,6 @@ export function createTmdbClient({
       }),
     getRecommendedTv: (id, page = 1) => request(`/tv/${id}/recommendations`, { page }),
     getKeyword: (id) => request(`/keyword/${id}`),
-    getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,movie_credits' }),
+    getPerson: (id) => request(`/person/${id}`, { append_to_response: 'external_ids,combined_credits' }),
   };
 }

@@ -142,6 +142,11 @@ const knownFor = [
   },
 ];
 
+const personCredits = [
+  ...knownFor.map((credit) => ({ ...credit, media_type: 'movie' })),
+  { ...series, media_type: 'tv', character: 'Commander Vega', episode_count: 62, vote_count: 900 },
+];
+
 export const person = {
   id: 3,
   name: 'Test Actor',
@@ -156,7 +161,7 @@ export const person = {
   also_known_as: ['The Test Pilot'],
   known_for_department: 'Acting',
   homepage: 'https://example.com/test-actor',
-  movie_credits: { cast: knownFor, crew: [] },
+  combined_credits: { cast: personCredits, crew: [] },
   external_ids: { instagram_id: 'testactor', twitter_id: 'testactor' },
 };
 
@@ -230,6 +235,15 @@ export async function mockTmdb(page, options = {}) {
       return;
     }
 
+    if (url.pathname.endsWith('/trending/all/week')) {
+      const results = [
+        ...heroMovies.map((title) => ({ ...title, media_type: 'movie' })),
+        { ...series, media_type: 'tv' },
+      ];
+      await route.fulfill({ json: { results, total_pages: 1, total_results: results.length } });
+      return;
+    }
+
     const seriesMatch = url.pathname.match(/\/3\/tv\/(\d+)$/);
     if (seriesMatch) {
       const id = Number(seriesMatch[1]);
@@ -237,7 +251,7 @@ export async function mockTmdb(page, options = {}) {
       return;
     }
 
-    if (/\/3\/(search|discover)\/tv$|\/3\/tv\//.test(url.pathname)) {
+    if (/\/3\/(search|discover)\/tv$|\/3\/tv\/|\/trending\/tv\//.test(url.pathname)) {
       await route.fulfill({ json: { results: seriesList, total_pages: 1, total_results: seriesList.length } });
       return;
     }

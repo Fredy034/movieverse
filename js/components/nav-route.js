@@ -13,8 +13,9 @@ export function isCurrentNavigationRoute(route) {
   const current = new URL(window.location.href);
   const page = pageName(current);
   if (route.id === 'home') return page === 'index';
-  if (!['movie-list', 'tv-list'].includes(page)) return false;
+  if (!['movie-list', 'tv-list', 'all-list'].includes(page)) return false;
   const saved = current.searchParams.get('view') === 'favorites' && !current.searchParams.get('query');
   if (saved) return route.id === 'saved';
-  return route.id === (mediaTypeOf(current) === 'tv' ? 'series' : 'movies');
+  // A search for everything belongs to neither section.
+  return route.id === { movie: 'movies', tv: 'series' }[mediaTypeOf(current)];
 }

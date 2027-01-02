@@ -83,12 +83,18 @@ export function createFilterBar(state, { mediaType, genres = [], onApply = () =>
   const sorts = state.kind === 'search' ? [['popularity.desc', 'Best match'], ...SORTS.slice(1)] : SORTS;
   const form = element(
     'form',
-    { className: 'filter-bar', attrs: { 'aria-label': `${mediaFor(mediaType).One} filters` } },
+    {
+      className: 'filter-bar',
+      attrs: { 'aria-label': mediaType === 'all' ? 'Filters' : `${mediaFor(mediaType).One} filters` },
+    },
     [
-      select('genre', 'Genre', [['', 'All genres'], ...genres.map((genre) => [genre.id, genre.name])], state.genre),
+      // Movies and series have different genres, so a list of both cannot be filtered by one.
+      mediaType === 'all'
+        ? null
+        : select('genre', 'Genre', [['', 'All genres'], ...genres.map((genre) => [genre.id, genre.name])], state.genre),
       select('language', 'Language', LANGUAGES, state.language),
       element('label', { className: 'filter-control' }, [
-        element('span', { text: mediaType === 'tv' ? 'First air year' : 'Release year' }),
+        element('span', { text: { tv: 'First air year', all: 'Year' }[mediaType] ?? 'Release year' }),
         element('input', {
           attrs: {
             name: 'year',

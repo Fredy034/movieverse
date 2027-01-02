@@ -30,7 +30,6 @@ function confirmClear(onConfirm) {
 
 const runtime = createPageRuntime();
 connectShell(runtime);
-Promise.resolve(runtime.loadGenres()).catch(() => {});
 
 const clearButton = document.querySelector('[data-clear-data]');
 clearButton.addEventListener('click', () => {

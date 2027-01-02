@@ -1,6 +1,7 @@
 'use strict';
 
 import { LOCAL_IMAGE_FALLBACK, TMDB_IMAGE_ORIGIN } from './config.js';
+import { titleKey } from './media.js';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -230,6 +231,58 @@ export function normalizeTvCollection(payload) {
     .filter((series) => series.id);
 }
 
+/** A list with both kinds of title. TMDb also puts people in some of them. */
+export function normalizeMixedCollection(payload) {
+  return array(payload?.results)
+    .filter((title) => title?.media_type !== 'person')
+    .map((title) => (title?.media_type === 'tv' ? normalizeTvSummary(title) : normalizeMovieSummary(title)))
+    .filter((title) => title.id);
+}
+
+const TALK_AND_NEWS = [10763, 10767];
+const GUEST_EPISODES = 10;
+
+/** Interviews and award shows, which TMDb lists as credits. Someone with many episodes is part of the show. */
+function isGuestAsSelf({ media_type: type, character, genre_ids: genres, episode_count: episodes }) {
+  if (type !== 'tv' || Number(episodes) >= GUEST_EPISODES) return false;
+  return (
+    /^(self|himself|herself|themselves)\b/i.test(character ?? '') ||
+    array(genres).some((id) => TALK_AND_NEWS.includes(id))
+  );
+}
+
+/** One credit per title: TMDb repeats a series for each character the person played in it. */
+function actingCredits(cast) {
+  const credits = new Map();
+  for (const raw of array(cast)) {
+    if (!raw || isGuestAsSelf(raw)) continue;
+    const series = raw.media_type === 'tv';
+    const title = series ? normalizeTvSummary(raw) : normalizeMovieSummary(raw);
+    if (!title.id || !text(series ? raw.name : raw.title, '')) continue;
+    const key = titleKey(title);
+    const known = credits.get(key);
+    const character = text(raw.character, '');
+    const episodes = series ? Number(raw.episode_count) || 0 : 0;
+    // A series is listed in the year the person joined it, not in the year it started.
+    const date = validDate(series ? raw.first_credit_air_date : null) ? raw.first_credit_air_date : title.releaseDate;
+    if (!known) {
+      credits.set(key, {
+        ...title,
+        characters: character ? [character] : [],
+        episodes,
+        creditDate: date,
+        votes: Number(raw.vote_count) || 0,
+        order: Number(raw.order) || 0,
+      });
+      continue;
+    }
+    if (character && !known.characters.includes(character)) known.characters.push(character);
+    known.episodes += episodes;
+    if (date && (!known.creditDate || date < known.creditDate)) known.creditDate = date;
+  }
+  return [...credits.values()].map(({ characters, ...credit }) => ({ ...credit, character: characters.join(', ') }));
+}
+
 export function normalizeActor(actor = {}) {
   const birthday = dateFields(actor.birthday, 'Birthday unavailable');
   const deathday = dateFields(actor.deathday, '');
@@ -264,8 +317,7 @@ export function normalizeActor(actor = {}) {
     aliases: array(actor.also_known_as).filter((alias) => typeof alias === 'string' && alias.trim()),
     knownFor: text(actor.known_for_department, 'Department unavailable'),
     profileSet: imageSet(actor.profile_path, PROFILE_SIZES),
-    cast: array(actor.movie_credits?.cast).filter(Boolean),
-    crew: array(actor.movie_credits?.crew).filter(Boolean),
+    cast: actingCredits(actor.combined_credits?.cast),
     homepage: httpsUrl(actor.homepage),
     socialLinks,
   };

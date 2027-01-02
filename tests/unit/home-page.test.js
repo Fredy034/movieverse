@@ -13,15 +13,20 @@ const movie = {
   genre_ids: [28],
 };
 
-function runtime(client) {
+const show = { id: 1, name: 'Show', vote_average: 9, first_air_date: '2020-02-03', genre_ids: [18] };
+
+/** Without its own answer, a list of series is empty. */
+function runtime({ discoverTv = async () => ({ results: [] }), getHomeCollection, ...client }) {
   const content = document.createElement('article');
+  const emptySeries = async (path) => (path.includes('/tv/') ? { results: [] } : getHomeCollection(path));
   return {
-    client,
+    client: { discoverTv, getHomeCollection: client.withSeries ? getHomeCollection : emptySeries, ...client },
     content,
     storage: localStorage,
     navigate: vi.fn(),
     loadGenres: vi.fn(),
     loadMoviePreview: vi.fn(async (id) => ({ ...movie, id, runtime: 97 })),
+    loadTvPreview: vi.fn(async (id) => ({ id, seasons: [{}, {}] })),
   };
 }
 
@@ -52,11 +57,13 @@ describe('home page', () => {
     expect([...page.content.querySelectorAll('.movie-list h2')].map((node) => node.textContent)).toEqual([
       'Trending now',
       'Popular movies',
+      'Popular series',
       'Upcoming movies',
       'Top rated movies',
+      'Top rated series',
     ]);
     expect(page.content.querySelector('.genre-links a').textContent).toBe('Action');
-    expect(page.content.querySelector('.genre-links').id).toBe('browse-genres');
+    expect(page.content.querySelector('.genre-links').parentElement.id).toBe('browse-genres');
     expect(page.content.lastElementChild.contains(page.content.querySelector('.genre-links'))).toBe(true);
     expect(page.content.querySelectorAll('h1')).toHaveLength(1);
     expect(page.content.querySelector('.featured-slide a').getAttribute('href')).toBe('./detail.html?id=1');
@@ -126,17 +133,80 @@ describe('home page', () => {
     expect(getHomeCollection).toHaveBeenCalledTimes(5);
   });
 
+  it('alternates movies and series, and says which is which', async () => {
+    const page = runtime({
+      withSeries: true,
+      getPopularMovies: async () => ({ results: [movie, { ...movie, id: 2, title: 'Second' }] }),
+      discoverTv: async () => ({ results: [show] }),
+      getHomeCollection: async (path) => ({
+        results: path.startsWith('/trending/all')
+          ? [
+              { ...movie, media_type: 'movie' },
+              { ...show, media_type: 'tv' },
+              { id: 9, name: 'Actor', media_type: 'person' },
+            ]
+          : path.includes('/tv/')
+            ? [show]
+            : [movie],
+      }),
+    });
+    page.loadGenres.mockImplementation(async (type) => ({
+      genres: [type === 'tv' ? { id: 18, name: 'Drama' } : { id: 28, name: 'Action' }],
+    }));
+    await renderHome(page);
+
+    const slides = [...page.content.querySelectorAll('.featured-slide')];
+    expect(slides.map((slide) => slide.querySelector('.eyebrow').textContent)).toEqual([
+      'Featured movie',
+      'Featured series',
+      'Featured movie',
+    ]);
+    expect(slides[1].querySelector('a').getAttribute('href')).toBe('./tv-detail.html?id=1');
+    page.content.querySelector('[data-carousel-next]').click();
+    await vi.waitFor(() => expect(slides[1].querySelector('[data-featured-runtime]').textContent).toBe('2 seasons'));
+
+    const [trending, popular] = page.content.querySelectorAll('.movie-list');
+    expect([...trending.querySelectorAll('.movie-card__media .card-badge')].map((node) => node.textContent)).toEqual([
+      'Movie',
+      'Series',
+    ]);
+    expect(popular.querySelector('.movie-card__media .card-badge')).toBeNull();
+    expect([...page.content.querySelectorAll('.genre-links a')].map((link) => link.getAttribute('href'))).toEqual([
+      './movie-list.html?genre=28&name=Action',
+      './tv-list.html?genre=18&name=Drama',
+    ]);
+  });
+
+  it('keeps the hero with only movies when the series fail', async () => {
+    const page = runtime({
+      withSeries: true,
+      getPopularMovies: async () => ({ results: [movie] }),
+      getHomeCollection: async (path) => {
+        if (path.includes('/tv/')) throw new Error('offline');
+        return { results: [movie] };
+      },
+    });
+    page.loadGenres.mockResolvedValue({ genres: [] });
+    await renderHome(page);
+    expect(page.content.querySelectorAll('.featured-slide')).toHaveLength(1);
+  });
+
   it('shows one recoverable error when nothing loads', async () => {
     const offline = async () => {
       throw Object.assign(new Error('offline'), { kind: 'network' });
     };
-    const page = runtime({ getPopularMovies: offline, getHomeCollection: offline });
+    const page = runtime({
+      withSeries: true,
+      getPopularMovies: offline,
+      getHomeCollection: offline,
+      discoverTv: offline,
+    });
     page.loadGenres.mockRejectedValue(new Error('offline'));
     await renderHome(page);
 
     expect(page.content.getAttribute('aria-busy')).toBe('false');
     expect(page.content.querySelectorAll('[role="alert"]')).toHaveLength(1);
-    expect(page.content.querySelector('h1').textContent).toBe('We couldn’t load the movies');
+    expect(page.content.querySelector('h1').textContent).toBe('We couldn’t load the movies and series');
     expect(page.content.querySelector('[role="alert"] button').textContent).toBe('Try again');
   });
 

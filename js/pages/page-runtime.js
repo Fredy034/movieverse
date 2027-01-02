@@ -31,12 +31,14 @@ export function createPageRuntime(overrides = {}) {
     setMetadata: updateDocumentMetadata,
     ...overrides,
   };
-  runtime.loadGenres ??= async () => {
-    const payload = await (mediaTypeOf(runtime.url) === 'tv'
-      ? runtime.client.getTvGenres()
-      : runtime.client.getGenres());
+  runtime.loadGenres ??= async (mediaType = mediaTypeOf(runtime.url)) => {
+    if (mediaType === 'all') {
+      const lists = await Promise.all(['movie', 'tv'].map((type) => runtime.loadGenres(type)));
+      return { genres: lists.flatMap(({ genres }) => (Array.isArray(genres) ? genres : [])) };
+    }
+    const payload = await (mediaType === 'tv' ? runtime.client.getTvGenres() : runtime.client.getGenres());
     const sidebar = document.querySelector('app-sidebar');
-    if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
+    sidebar?.setGenres(mediaType, payload.genres);
     return payload;
   };
   runtime.loadMoviePreview ??= createPreviewLoader(runtime.client);
@@ -89,7 +91,9 @@ export function endPage(runtime) {
 }
 
 export function connectShell(runtime) {
+  // The menu browses both kinds of title from every page.
+  runtime.loadGenres('all').catch(() => {});
   document.querySelector('app-shell')?.addEventListener('movieverse:search', (event) => {
-    runtime.navigate(searchUrl(event.detail.query, mediaTypeOf(runtime.url)));
+    runtime.navigate(searchUrl(event.detail.query));
   });
 }

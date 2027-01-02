@@ -106,7 +106,6 @@ describe('actor normalization', () => {
       ratingLabel: 'Not rated',
       aliases: [],
       cast: [],
-      crew: [],
       homepage: null,
       socialLinks: [],
     });
@@ -118,7 +117,7 @@ describe('actor normalization', () => {
       name: 'Person',
       homepage: 'https://example.com/person',
       external_ids: { instagram_id: 'person', twitter_id: null, facebook_id: 'person.page' },
-      movie_credits: { cast: [], crew: [] },
+      combined_credits: { cast: [], crew: [] },
     });
     expect(actor.homepage).toBe('https://example.com/person');
     expect(actor.socialLinks).toEqual([

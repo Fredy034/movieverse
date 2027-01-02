@@ -163,7 +163,11 @@ describe('movie list page', () => {
         { id: 2, name: 'Zendaya Scott', popularity: 0.3 },
       ],
     }));
-    const page = runtime('https://movieverse.test/movie-list.html?query=zendaya', { searchMovies, searchPeople });
+    const page = runtime('https://movieverse.test/all-list.html?query=zendaya', {
+      searchMovies,
+      searchTv: async () => ({ results: [], total_pages: 1 }),
+      searchPeople,
+    });
     await renderCatalogue(page);
     expect([...page.content.querySelectorAll('.people-section a')].map((a) => a.getAttribute('href'))).toEqual([
       './actor-detail.html?id=505710',

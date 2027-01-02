@@ -23,13 +23,16 @@ export function pageName(url) {
   return segment === '' ? 'index' : segment;
 }
 
-/** Series have their own pages; everything else belongs to movies. */
+const PAGE_TYPES = { 'tv-list': 'tv', 'tv-detail': 'tv', 'all-list': 'all' };
+const LIST_PATHS = { movie: '/movie-list.html', tv: '/tv-list.html', all: '/all-list.html' };
+
+/** Series have their own pages, and one list mixes both; everything else belongs to movies. */
 export function mediaTypeOf(url) {
-  return ['tv-list', 'tv-detail'].includes(pageName(url)) ? 'tv' : 'movie';
+  return PAGE_TYPES[pageName(url)] ?? 'movie';
 }
 
-function listPath(mediaType) {
-  return mediaType === 'tv' ? '/tv-list.html' : '/movie-list.html';
+function listPath(mediaType = 'movie') {
+  return LIST_PATHS[mediaType];
 }
 
 function relativeUrl(path, params = {}) {
@@ -107,10 +110,11 @@ export function actorUrl(id) {
   return relativeUrl('/actor-detail.html', { id: actorId });
 }
 
-export function searchUrl(query, mediaType) {
+/** Searches start with movies and series together. */
+export function searchUrl(query) {
   const normalized = String(query ?? '').trim();
   if (!normalized) throw new TypeError('Search query cannot be empty');
-  return relativeUrl(listPath(mediaType), { query: normalized });
+  return relativeUrl(listPath('all'), { query: normalized });
 }
 
 export function genreUrl(id, name, mediaType) {
@@ -125,8 +129,8 @@ export function languageUrl(code, name, mediaType) {
   return relativeUrl(listPath(mediaType), { language: language[0], name: String(name ?? '').trim() || language[1] });
 }
 
-export function favoritesUrl(mediaType) {
-  return relativeUrl(listPath(mediaType), { view: 'favorites' });
+export function favoritesUrl() {
+  return relativeUrl(listPath('all'), { view: 'favorites' });
 }
 
 export function moviesUrl() {

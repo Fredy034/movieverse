@@ -53,7 +53,6 @@ export async function renderTitleDetail(runtime) {
   }
 
   beginPage(runtime, `Loading ${one} details…`, movieSkeleton());
-  Promise.resolve(runtime.loadGenres()).catch(() => {});
   // Recommendations are secondary: they load and fail on their own.
   const recommendations = recommendationsSection(id, runtime, mediaType);
   try {
@@ -277,7 +276,7 @@ function keywordsSection(keywords, mediaType) {
         element('a', {
           className: 'chip',
           text: name,
-          attrs: { href: Number(id) > 0 ? keywordUrl(id, name, mediaType) : searchUrl(name, mediaType) },
+          attrs: { href: Number(id) > 0 ? keywordUrl(id, name, mediaType) : searchUrl(name) },
         }),
       ]),
     );

@@ -7,17 +7,48 @@ import { heroSkeleton, loadingRegion, railSkeleton } from '../components/skeleto
 import { renderError, renderSectionError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
-import { normalizeMovieCollection } from '../normalizers.js';
-import { genreUrl, movieUrl } from '../url-state.js';
+import { interleave, mediaFor } from '../media.js';
+import { normalizeMixedCollection, normalizeMovieCollection, normalizeTvCollection } from '../normalizers.js';
+import { genreUrl, titleUrl } from '../url-state.js';
 import { connectShell, createPageRuntime, createRail, endPage, favoriteOptions, movieCard } from './page-runtime.js';
 
+// Without a minimum of votes, daily programmes of a single country fill the popular series.
+const MIN_SERIES_VOTES = 200;
+const collection = (path) => (client) => client.getHomeCollection(path);
 const COLLECTIONS = [
-  ['trending', '/trending/movie/week', 'Trending now'],
-  ['popular', '/movie/popular', 'Popular movies'],
-  ['upcoming', '/movie/upcoming', 'Upcoming movies'],
-  ['top-rated', '/movie/top_rated', 'Top rated movies'],
+  {
+    id: 'trending',
+    title: 'Trending now',
+    load: collection('/trending/all/week'),
+    normalize: normalizeMixedCollection,
+  },
+  { id: 'popular', title: 'Popular movies', load: collection('/movie/popular'), normalize: normalizeMovieCollection },
+  {
+    id: 'popular-series',
+    title: 'Popular series',
+    load: (client) => client.discoverTv({ 'vote_count.gte': MIN_SERIES_VOTES }),
+    normalize: normalizeTvCollection,
+  },
+  {
+    id: 'upcoming',
+    title: 'Upcoming movies',
+    load: collection('/movie/upcoming'),
+    normalize: normalizeMovieCollection,
+  },
+  {
+    id: 'top-rated',
+    title: 'Top rated movies',
+    load: collection('/movie/top_rated'),
+    normalize: normalizeMovieCollection,
+  },
+  {
+    id: 'top-rated-series',
+    title: 'Top rated series',
+    load: collection('/tv/top_rated'),
+    normalize: normalizeTvCollection,
+  },
 ];
-const HERO_MOVIES = 10;
+const HERO_TITLES_PER_TYPE = 5;
 
 function connectCarousel({ slides, dots, count, previous, next, onActivate }) {
   let active = 0;
@@ -50,7 +81,7 @@ function createFeaturedSlide(movie, index, total, genreNames, runtime) {
     [
       element('img', { className: 'featured-backdrop img-cover', attrs: { alt: '' } }),
       element('div', { className: 'featured-content' }, [
-        element('p', { className: 'eyebrow', text: 'Featured movie' }),
+        element('p', { className: 'eyebrow', text: `Featured ${mediaFor(movie.mediaType).one}` }),
         element('h2', { className: 'heading', text: movie.title }),
         element('div', { className: 'meta-list featured-meta' }, [
           createRating(movie.ratingLabel),
@@ -63,9 +94,9 @@ function createFeaturedSlide(movie, index, total, genreNames, runtime) {
           element('a', {
             className: 'btn btn--primary',
             text: 'More info',
-            attrs: { href: movieUrl(movie.id), 'aria-label': `More info about ${movie.title}` },
+            attrs: { href: titleUrl(movie), 'aria-label': `More info about ${movie.title}` },
           }),
-          createSaveButton(movie, favoriteOptions(runtime, movie.id)),
+          createSaveButton(movie, favoriteOptions(runtime, movie.id, movie.mediaType)),
         ]),
       ]),
     ],
@@ -80,8 +111,8 @@ function carouselButton(icon, label, attribute) {
 
 function createFeaturedCarousel(movies, genreNames, runtime) {
   const slides = movies.map((movie, index) => createFeaturedSlide(movie, index, movies.length, genreNames, runtime));
-  const previous = carouselButton('chevronLeft', 'Previous featured movie', 'data-carousel-previous');
-  const next = carouselButton('chevronRight', 'Next featured movie', 'data-carousel-next');
+  const previous = carouselButton('chevronLeft', 'Previous featured title', 'data-carousel-previous');
+  const next = carouselButton('chevronRight', 'Next featured title', 'data-carousel-next');
   const dots = movies.map((movie) =>
     element('button', {
       className: 'featured-dot',
@@ -104,10 +135,14 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
       sizes: '100vw',
     });
     const label = slides[index].querySelector('[data-featured-runtime]');
-    Promise.resolve(movie.runtime ? movie : runtime.loadMoviePreview(movie.id))
+    const loadPreview = movie.mediaType === 'tv' ? runtime.loadTvPreview : runtime.loadMoviePreview;
+    Promise.resolve(movie.runtime ? movie : loadPreview(movie.id))
       .then((details) => {
-        if (!details?.runtime) return;
-        label.textContent = formatRuntime(details.runtime);
+        const seasons = details?.seasons?.length;
+        if (!details?.runtime && !seasons) return;
+        label.textContent = seasons
+          ? `${seasons} ${seasons === 1 ? 'season' : 'seasons'}`
+          : formatRuntime(details.runtime);
         label.hidden = false;
       })
       .catch(() => {});
@@ -117,7 +152,7 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
     'section',
     {
       className: 'featured-carousel',
-      attrs: { 'aria-label': 'Featured movies', 'aria-roledescription': 'carousel' },
+      attrs: { 'aria-label': 'Featured movies and series', 'aria-roledescription': 'carousel' },
     },
     [
       ...slides,
@@ -125,7 +160,7 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
         previous,
         element(
           'div',
-          { className: 'featured-dots', attrs: { role: 'group', 'aria-label': 'Choose featured movie' } },
+          { className: 'featured-dots', attrs: { role: 'group', 'aria-label': 'Choose featured title' } },
           dots,
         ),
         count,
@@ -137,14 +172,33 @@ function createFeaturedCarousel(movies, genreNames, runtime) {
   return carousel;
 }
 
-function createGenreLinks(genres) {
-  return element('nav', { className: 'genre-links', attrs: { id: 'browse-genres', 'aria-label': 'Browse by genre' } }, [
-    ...genres.map((genre) => element('a', { text: genre.name, attrs: { href: genreUrl(genre.id, genre.name) } })),
+function createGenreLinks(genres, mediaType) {
+  const id = `${mediaType}-genres-title`;
+  return element('nav', { className: 'genre-links', attrs: { 'aria-labelledby': id } }, [
+    element('h2', { className: 'title', text: `${mediaFor(mediaType).Many} by genre`, attrs: { id } }),
+    element(
+      'div',
+      { className: 'genre-links__list' },
+      genres.map((genre) =>
+        element('a', { text: genre.name, attrs: { href: genreUrl(genre.id, genre.name, mediaType) } }),
+      ),
+    ),
   ]);
 }
 
-async function loadGenreList(runtime) {
-  const payload = await Promise.resolve(runtime.loadGenres()).catch(() => null);
+/** Half movies, half series. The hero only fails when both do. */
+async function loadFeatured(client) {
+  const results = await Promise.allSettled([client.getPopularMovies(), client.getHomeCollection('/trending/tv/week')]);
+  if (results.every(({ status }) => status === 'rejected')) throw results[0].reason;
+  const [movies, series] = results.map(({ value }) => value);
+  return interleave(
+    normalizeMovieCollection(movies).slice(0, HERO_TITLES_PER_TYPE),
+    normalizeTvCollection(series).slice(0, HERO_TITLES_PER_TYPE),
+  );
+}
+
+async function loadGenreList(runtime, mediaType) {
+  const payload = await Promise.resolve(runtime.loadGenres(mediaType)).catch(() => null);
   return (Array.isArray(payload?.genres) ? payload.genres : [])
     .filter((genre) => Number(genre?.id) > 0 && typeof genre.name === 'string' && genre.name.trim())
     .map((genre) => ({ id: Number(genre.id), name: genre.name.trim() }));
@@ -168,43 +222,46 @@ export async function renderHome(runtime) {
   runtime.content.scrollTop = 0;
   runtime.content.setAttribute('aria-busy', 'true');
   const hero = element('div', { className: 'featured-slot' });
-  const genreSlot = element('div');
-  const sections = COLLECTIONS.map(([id, path, title]) => {
+  const genreSlot = element('div', { className: 'genre-groups', attrs: { id: 'browse-genres' } });
+  const sections = COLLECTIONS.map(({ id, title, ...source }) => {
     const slot = element('div');
     const node = element('section', { className: 'movie-list', attrs: { 'aria-labelledby': `${id}-title` } }, [
       element('h2', { className: 'title-large', text: title, attrs: { id: `${id}-title` } }),
       slot,
     ]);
-    return { id, path, title, slot, node };
+    return { id, title, slot, node, ...source };
   });
   clear(runtime.content).append(
-    element('h1', { className: 'visually-hidden', text: 'Discover movies' }),
+    element('h1', { className: 'visually-hidden', text: 'Discover movies and series' }),
     hero,
     ...sections.map(({ node }) => node),
     genreSlot,
   );
 
-  const genresReady = loadGenreList(runtime).then((genres) => {
-    if (genres.length) genreSlot.replaceChildren(createGenreLinks(genres));
-    return genres;
-  });
+  const genresReady = Promise.all(['movie', 'tv'].map((type) => loadGenreList(runtime, type))).then(
+    ([movieGenres, seriesGenres]) => {
+      if (movieGenres.length) genreSlot.append(createGenreLinks(movieGenres, 'movie'));
+      if (seriesGenres.length) genreSlot.append(createGenreLinks(seriesGenres, 'tv'));
+      return [...movieGenres, ...seriesGenres];
+    },
+  );
   const errors = await Promise.all([
     fillSlot(hero, {
       skeleton: heroSkeleton,
-      load: () => Promise.all([runtime.client.getPopularMovies(), genresReady]),
-      render: ([popular, genres]) => {
-        const movies = normalizeMovieCollection(popular).slice(0, HERO_MOVIES);
+      load: () => Promise.all([loadFeatured(runtime.client), genresReady]),
+      render: ([movies, genres]) => {
         const genreNames = new Map(genres.map((genre) => [genre.id, genre.name]));
         return movies.length ? [createFeaturedCarousel(movies, genreNames, runtime)] : [];
       },
-      message: 'The featured movies couldn’t be loaded.',
+      message: 'The featured titles couldn’t be loaded.',
     }),
-    ...sections.map(({ id, path, title, slot }) =>
+    ...sections.map(({ id, load, normalize, title, slot }) =>
       fillSlot(slot, {
         skeleton: railSkeleton,
-        load: () => runtime.client.getHomeCollection(path),
-        render: (collection) => {
-          const cards = normalizeMovieCollection(collection).map((movie) => movieCard(movie, runtime));
+        load: () => load(runtime.client),
+        render: (payload) => {
+          const showType = normalize === normalizeMixedCollection;
+          const cards = normalize(payload).map((movie) => movieCard(movie, runtime, { showType }));
           return [createRail(cards, { label: title, id })];
         },
         message: 'This list couldn’t be loaded.',
@@ -212,7 +269,9 @@ export async function renderHome(runtime) {
     ),
   ]);
   if (errors.every(Boolean)) {
-    clear(runtime.content).append(renderError({ error: errors[0], level: 1, onRetry: () => renderHome(runtime) }));
+    clear(runtime.content).append(
+      renderError({ error: errors[0], mediaType: 'all', level: 1, onRetry: () => renderHome(runtime) }),
+    );
   }
   endPage(runtime);
 }

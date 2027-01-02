@@ -140,3 +140,9 @@ scripts/                   Publication validation and generation
 Fonts, icons and trademarks are listed in the [third-party notices](./assets/licenses/THIRD-PARTY-NOTICES.txt).
 
 This product uses the TMDB API but is not endorsed or certified by TMDB. The notice and the TMDB logo are displayed in the footer of every page, as the [TMDB API FAQ](https://developer.themoviedb.org/docs/faq) requires.
+
+## License
+
+The code is available under the [PolyForm Noncommercial License 1.0.0](./LICENSE.md): you may use, change and share it for any noncommercial purpose, keeping its notice. Commercial use needs permission from the author.
+
+The license does not cover material that belongs to others: movie data and images from TMDB, the TMDB logo, brand icons, the [Poppins font](./assets/fonts/OFL.txt) and the Material Symbols icons, which keep their own terms.

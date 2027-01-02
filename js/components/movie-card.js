@@ -8,7 +8,7 @@ import { createMoviePreview } from './movie-preview.js';
 import { createRating } from './rating.js';
 import { createSaveButton } from './save-button.js';
 
-const FALLBACK_IMAGE = './assets/poster-bg-icon.png';
+const FALLBACK_IMAGE = './assets/poster-bg-icon.svg';
 
 function cardImage(movie, { wide, sizes }) {
   const image = element('img', {

@@ -139,6 +139,7 @@ async function listDirectory({ baseUrl, headers, path, fetchImpl }) {
 export const ROOT_FILES = Object.freeze([
   { source: 'root-not-found.html', path: 'not_found.html' },
   { source: 'robots.txt', path: 'robots.txt' },
+  { source: 'root-sitemap.xml', path: 'sitemap.xml' },
 ]);
 
 /**

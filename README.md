@@ -114,7 +114,7 @@ pnpm deploy:neocities:dry-run
 Remove-Item Env:NEOCITIES_API_TOKEN
 ```
 
-The synchronizer refuses any production prefix other than `MovieVerse/`, with two exceptions that serve the whole site: [root-not-found.html](./root-not-found.html) is published as `/not_found.html`, the error page that Neocities shows, and [robots.txt](./robots.txt) as `/robots.txt`, because crawlers ignore it anywhere else. Nothing else in the root is written and nothing there is ever deleted. If one of them already exists and MovieVerse did not publish it, the deployment leaves it alone and shows a warning. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
+The synchronizer refuses any production prefix other than `MovieVerse/`, with three exceptions that serve the whole site: [root-not-found.html](./root-not-found.html) is published as `/not_found.html`, the error page that Neocities shows; [robots.txt](./robots.txt) as `/robots.txt`, because crawlers ignore it anywhere else; and [root-sitemap.xml](./root-sitemap.xml) as `/sitemap.xml`, the list of pages outside MovieVerse, which has to be edited by hand when one is added or removed. Nothing else in the root is written and nothing there is ever deleted. If one of them already exists and MovieVerse did not publish it, the deployment leaves it alone and shows a warning. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
 
 Every pull request to `main` runs the same verification in [Verify pull request](./.github/workflows/verify.yml), without access to any secret. Actions are pinned to a commit, and Dependabot proposes their updates once a month.
 
@@ -134,6 +134,7 @@ privacy.html               Privacy notice, terms and local data removal
 404.html                   Static not-found page
 root-not-found.html        Error page for the whole Neocities site
 robots.txt                 Crawler rules for the whole Neocities site
+root-sitemap.xml           Pages of the Neocities site outside MovieVerse
 js/api.js                  Promise-based TMDb client
 js/url-state.js            URL parsing and construction
 js/normalizers.js          Nullable TMDb data normalization

@@ -10,6 +10,7 @@ import {
   createLocalManifest,
   planSynchronization,
   publishRootFiles,
+  ROOT_FILES,
   synchronizeNeocities,
 } from '../../scripts/neocities-sync-lib.mjs';
 
@@ -219,18 +220,19 @@ describe('Neocities API orchestration', () => {
 });
 
 describe.each([
-  ['not_found.html', 'root-not-found.html', 'robots.txt'],
-  ['robots.txt', 'robots.txt', 'not_found.html'],
-])('/%s of the whole site', (path, source, otherPath) => {
+  ['not_found.html', 'root-not-found.html'],
+  ['robots.txt', 'robots.txt'],
+  ['sitemap.xml', 'root-sitemap.xml'],
+])('/%s of the whole site', (path, source) => {
   const sha1 = (text) => createHash('sha1').update(text).digest('hex');
   const file = (path, text) => ({ path, is_directory: false, sha1_hash: sha1(text) });
 
   async function publish({ root = [], nested = [], dryRun = false, uploadFails = false } = {}) {
     const rootDir = await mkdtemp(resolve(tmpdir(), 'movieverse-root-files-'));
-    await writeFile(resolve(rootDir, 'root-not-found.html'), 'new page', 'utf8');
-    await writeFile(resolve(rootDir, 'robots.txt'), 'new page', 'utf8');
-    // The other file is already current, so every write seen here belongs to this one.
-    const rootFiles = [...root, file(otherPath, 'new page')];
+    for (const { source: name } of ROOT_FILES) await writeFile(resolve(rootDir, name), 'new page', 'utf8');
+    // The other files are already current, so every write seen here belongs to this one.
+    const others = ROOT_FILES.filter((other) => other.path !== path);
+    const rootFiles = [...root, ...others.map((other) => file(other.path, 'new page'))];
     const writes = [];
     const results = await publishRootFiles({
       rootDir,
@@ -253,7 +255,7 @@ describe.each([
       },
     }).catch((error) => error.message);
     if (typeof results === 'string') return { outcome: results, writes };
-    expect(results.find((result) => result.path === otherPath).outcome).toBe('unchanged');
+    for (const result of results) if (result.path !== path) expect(result.outcome).toBe('unchanged');
     return { outcome: results.find((result) => result.path === path).outcome, writes };
   }
 

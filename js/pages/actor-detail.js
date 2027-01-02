@@ -4,8 +4,9 @@ import { personSkeleton } from '../components/skeleton.js';
 import { createSocialIconLink } from '../components/social-link.js';
 import { renderEmpty, renderError } from '../components/view-state.js';
 import { clear, element, setImageSource } from '../dom.js';
-import { normalizeActor, normalizeMovieSummary } from '../normalizers.js';
-import { movieUrl, readActorId } from '../url-state.js';
+import { mediaFor } from '../media.js';
+import { normalizeActor } from '../normalizers.js';
+import { readActorId, titleUrl } from '../url-state.js';
 import { beginPage, connectShell, createPageRuntime, endPage, movieCard } from './page-runtime.js';
 
 export function calculateAge(birthday, today = new Date()) {
@@ -32,6 +33,26 @@ const PROFESSIONS = {
   Art: 'Art',
 };
 const LONG_BIOGRAPHY = 600;
+const KNOWN_FOR_CARDS = 4;
+const LEADING_ROLES = 10;
+const RECURRING_EPISODES = 5;
+
+/** Leading and recurring roles first, by how many people rated the title; then everything else. */
+export function knownForCredits(credits) {
+  const relevant = (credit) =>
+    credit.mediaType === 'tv' ? credit.episodes >= RECURRING_EPISODES : credit.order < LEADING_ROLES;
+  return [...credits]
+    .sort(
+      (a, b) =>
+        Number(relevant(b)) - Number(relevant(a)) || b.votes - a.votes || (b.popularity ?? 0) - (a.popularity ?? 0),
+    )
+    .slice(0, KNOWN_FOR_CARDS);
+}
+
+function roleText({ character, episodes }) {
+  const parts = [character && `as ${character}`, episodes && `${episodes} ${episodes === 1 ? 'episode' : 'episodes'}`];
+  return parts.filter(Boolean).join(' · ');
+}
 
 /** Age today, or at the time of death. */
 export function lifeFacts({ birthday, birthdayLabel, deathday, deathdayLabel }, today = new Date()) {
@@ -80,7 +101,6 @@ export async function renderActorDetail(runtime) {
 
   beginPage(runtime, 'Loading profile…', personSkeleton());
   try {
-    Promise.resolve(runtime.loadGenres()).catch(() => {});
     const actor = normalizeActor(await runtime.client.getPerson(id));
     clear(runtime.content);
 
@@ -129,14 +149,10 @@ export async function renderActorDetail(runtime) {
       ),
     ]);
 
-    const knownForCredits = [...actor.cast]
-      .filter((credit) => Number(credit.id) > 0 && credit.title)
-      .sort((a, b) => Number(b.popularity || 0) - Number(a.popularity || 0))
-      .slice(0, 4)
-      .map((credit) => ({ ...normalizeMovieSummary(credit), character: credit.character || '' }));
+    const highlights = knownForCredits(actor.cast);
     const knownFor = element('div', { className: 'known-for' });
-    for (const movie of knownForCredits) {
-      knownFor.append(movieCard(movie, runtime, { variant: 'landscape' }));
+    for (const movie of highlights) {
+      knownFor.append(movieCard(movie, runtime, { variant: 'landscape', showType: true }));
     }
     const knownForSection = element('section', { className: 'known-for-section' }, [
       element('h2', { className: 'title-large', text: 'Known for' }),
@@ -159,9 +175,12 @@ export async function renderActorDetail(runtime) {
         for (const credit of yearCredits) {
           const entry = element('div', { className: 'credit-entry' }, [
             element('span', { className: 'credit-entry__marker', attrs: { 'aria-hidden': 'true' } }),
-            element('a', { className: 'movie-title', text: credit.title, attrs: { href: movieUrl(credit.id) } }),
+            element('a', { className: 'movie-title', text: credit.title, attrs: { href: titleUrl(credit) } }),
+            ' ',
+            element('span', { className: 'card-badge', text: mediaFor(credit.mediaType).One }),
           ]);
-          if (credit.character) entry.append(element('p', { className: 'character', text: `as ${credit.character}` }));
+          const role = roleText(credit);
+          if (role) entry.append(element('p', { className: 'character', text: role }));
           entries.append(entry);
         }
         columns[groupIndex < splitAt ? 0 : 1].append(
@@ -175,7 +194,7 @@ export async function renderActorDetail(runtime) {
     }
 
     runtime.content.append(profile);
-    if (knownForCredits.length) runtime.content.append(knownForSection);
+    if (highlights.length) runtime.content.append(knownForSection);
     runtime.content.append(credits);
     runtime.setMetadata({ title: actor.name, description: actor.biography, path: `/actor-detail.html?id=${id}` });
   } catch (error) {
@@ -190,8 +209,7 @@ export async function renderActorDetail(runtime) {
 function groupedCredits(credits) {
   const groups = new Map();
   for (const credit of credits) {
-    if (!Number(credit.id) || !credit.title) continue;
-    const year = /^\d{4}/.test(credit.release_date ?? '') ? credit.release_date.slice(0, 4) : 'Soon';
+    const year = credit.creditDate?.slice(0, 4) ?? 'Soon';
     if (!groups.has(year)) groups.set(year, []);
     groups.get(year).push(credit);
   }

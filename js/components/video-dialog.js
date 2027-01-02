@@ -9,7 +9,7 @@ function externalLink(text, href) {
 
 /** Plays a YouTube video over the page. The player exists only while the dialog is open. */
 export function openVideo(video) {
-  const title = video.name || 'Movie trailer';
+  const title = video.name || 'Trailer';
   const key = encodeURIComponent(video.key);
   const dialog = element('dialog', { className: 'video-dialog', attrs: { 'aria-labelledby': 'video-dialog-title' } });
   dialog.append(

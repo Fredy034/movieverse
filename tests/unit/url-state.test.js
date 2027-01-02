@@ -43,14 +43,14 @@ describe('URL state', () => {
     const query = '<img src=x onerror=alert(1)>';
     const result = searchUrl(`  ${query}  `);
 
-    expect(result).toBe('./movie-list.html?query=%3Cimg+src%3Dx+onerror%3Dalert%281%29%3E');
+    expect(result).toBe('./all-list.html?query=%3Cimg+src%3Dx+onerror%3Dalert%281%29%3E');
     expect(readListState(new URL(result, 'https://movieverse.test/')).query).toBe(query);
   });
 
   it('builds and reads genre, language, and favorite views', () => {
     expect(genreUrl(28, 'Action & Adventure')).toBe('./movie-list.html?genre=28&name=Action+%26+Adventure');
     expect(languageUrl('ES', 'Spanish')).toBe('./movie-list.html?language=es&name=Spanish');
-    expect(favoritesUrl()).toBe('./movie-list.html?view=favorites');
+    expect(favoritesUrl()).toBe('./all-list.html?view=favorites');
 
     expect(readListState('https://movieverse.test/movie-list.html?genre=28&name=Action')).toEqual({
       kind: 'genre',

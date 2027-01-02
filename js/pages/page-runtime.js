@@ -8,7 +8,7 @@ import { loadingRegion } from '../components/skeleton.js';
 import { clear, element } from '../dom.js';
 import { isFavorite, toggleFavorite } from '../favorites.js';
 import { browserStorage } from '../storage.js';
-import { migrateLegacyState, searchUrl } from '../url-state.js';
+import { mediaTypeOf, migrateLegacyState, searchUrl } from '../url-state.js';
 import { TMDB_API_KEY } from '../config.js';
 import { updateDocumentMetadata } from '../metadata.js';
 
@@ -31,13 +31,18 @@ export function createPageRuntime(overrides = {}) {
     setMetadata: updateDocumentMetadata,
     ...overrides,
   };
-  runtime.loadGenres ??= async () => {
-    const payload = await runtime.client.getGenres();
+  runtime.loadGenres ??= async (mediaType = mediaTypeOf(runtime.url)) => {
+    if (mediaType === 'all') {
+      const lists = await Promise.all(['movie', 'tv'].map((type) => runtime.loadGenres(type)));
+      return { genres: lists.flatMap(({ genres }) => (Array.isArray(genres) ? genres : [])) };
+    }
+    const payload = await (mediaType === 'tv' ? runtime.client.getTvGenres() : runtime.client.getGenres());
     const sidebar = document.querySelector('app-sidebar');
-    if (sidebar) sidebar.genres = Array.isArray(payload.genres) ? payload.genres : [];
+    sidebar?.setGenres(mediaType, payload.genres);
     return payload;
   };
   runtime.loadMoviePreview ??= createPreviewLoader(runtime.client);
+  runtime.loadTvPreview ??= createPreviewLoader(runtime.client, 'tv');
   return runtime;
 }
 
@@ -50,17 +55,17 @@ export function migrateCurrentLocation(runtime) {
 }
 
 /** Options that connect any card or save button to this visitor's saved list. */
-export function favoriteOptions(runtime, id) {
+export function favoriteOptions(runtime, id, mediaType) {
   return {
-    favorite: isFavorite(runtime.storage, id),
-    onToggleFavorite: (movieId) => toggleFavorite(runtime.storage, movieId).saved,
+    favorite: isFavorite(runtime.storage, id, mediaType),
+    onToggleFavorite: (titleId) => toggleFavorite(runtime.storage, titleId, mediaType).saved,
   };
 }
 
 export function movieCard(movie, runtime, options = {}) {
   return createMovieCard(movie, {
-    ...favoriteOptions(runtime, movie.id),
-    loadPreview: runtime.loadMoviePreview,
+    ...favoriteOptions(runtime, movie.id, movie.mediaType),
+    loadPreview: movie.mediaType === 'tv' ? runtime.loadTvPreview : runtime.loadMoviePreview,
     ...options,
   });
 }
@@ -86,6 +91,8 @@ export function endPage(runtime) {
 }
 
 export function connectShell(runtime) {
+  // The menu browses both kinds of title from every page.
+  runtime.loadGenres('all').catch(() => {});
   document.querySelector('app-shell')?.addEventListener('movieverse:search', (event) => {
     runtime.navigate(searchUrl(event.detail.query));
   });

@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 
 import actorNullable from '../fixtures/actor-nullable.json';
-import { calculateAge, lifeFacts, renderActorDetail } from '../../js/pages/actor-detail.js';
+import { normalizeActor } from '../../js/normalizers.js';
+import { calculateAge, knownForCredits, lifeFacts, renderActorDetail } from '../../js/pages/actor-detail.js';
 
 function runtime(url, client) {
   return {
@@ -71,7 +72,7 @@ describe('actor detail page', () => {
       getPerson: async () => ({
         id: 3,
         name: 'Actor',
-        movie_credits: { cast: [{ id: 1, title: 'Movie', release_date: '2026-01-01', character: 'Hero' }] },
+        combined_credits: { cast: [{ id: 1, title: 'Movie', release_date: '2026-01-01', character: 'Hero' }] },
       }),
       getGenres: async () => ({ genres: [] }),
     });
@@ -85,7 +86,7 @@ describe('actor detail page', () => {
       getPerson: async () => ({
         id: 3,
         name: 'Actor',
-        movie_credits: {
+        combined_credits: {
           cast: [
             { id: 1, title: 'Older', release_date: '2024-01-01', character: 'Old role' },
             { id: 2, title: 'Upcoming', release_date: '', character: 'Future role' },
@@ -104,6 +105,49 @@ describe('actor detail page', () => {
     expect(page.content.querySelector('.credits-timeline h2').textContent).toBe('Acting credits');
   });
 
+  it('lists series next to movies, once each and with their episodes', async () => {
+    const series = { id: 1, name: 'Show', media_type: 'tv', first_air_date: '2008-01-20' };
+    const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
+      getPerson: async () => ({
+        id: 3,
+        name: 'Actor',
+        combined_credits: {
+          cast: [
+            { id: 1, title: 'Movie', release_date: '2010-01-01', character: 'Hero', media_type: 'movie' },
+            { ...series, character: 'Walter', episode_count: 60, first_credit_air_date: '2010-05-01' },
+            { ...series, character: 'Heisenberg', episode_count: 2, first_credit_air_date: '2011-05-01' },
+            { id: 5, name: 'Talk', media_type: 'tv', genre_ids: [10767], character: 'Self', episode_count: 3 },
+            { id: 6, name: 'Host', media_type: 'tv', genre_ids: [10767], character: 'Self', episode_count: 300 },
+          ],
+        },
+      }),
+    });
+    await renderActorDetail(page);
+    const entries = [...page.content.querySelectorAll('[data-year="2010"] .credit-entry')];
+    expect(entries.map((entry) => entry.querySelector('a').getAttribute('href'))).toEqual([
+      './detail.html?id=1',
+      './tv-detail.html?id=1',
+    ]);
+    expect(entries.map((entry) => entry.querySelector('.card-badge').textContent)).toEqual(['Movie', 'Series']);
+    expect(entries[1].querySelector('.character').textContent).toBe('as Walter, Heisenberg · 62 episodes');
+    expect(page.content.textContent).not.toContain('Talk');
+    expect(page.content.querySelector('.credits-timeline').textContent).toContain('Host');
+  });
+
+  it('is known for leading and recurring roles before brief ones', () => {
+    const { cast } = normalizeActor({
+      combined_credits: {
+        cast: [
+          { id: 1, title: 'Cameo', media_type: 'movie', vote_count: 9000, order: 40 },
+          { id: 2, name: 'Guest', media_type: 'tv', vote_count: 8000, episode_count: 1 },
+          { id: 3, name: 'Lead', media_type: 'tv', vote_count: 5000, episode_count: 62 },
+          { id: 4, title: 'Star', media_type: 'movie', vote_count: 3000, order: 0 },
+        ],
+      },
+    });
+    expect(knownForCredits(cast).map(({ title }) => title)).toEqual(['Lead', 'Star', 'Cameo', 'Guest']);
+  });
+
   it('renders the approved editorial profile hierarchy', async () => {
     const page = runtime('https://movieverse.test/actor-detail.html?id=3', {
       getPerson: async () => ({
@@ -116,7 +160,7 @@ describe('actor detail page', () => {
         also_known_as: ['Stage Name'],
         biography: 'First paragraph.\nSecond paragraph.',
         external_ids: { instagram_id: 'actor' },
-        movie_credits: {
+        combined_credits: {
           cast: [
             { id: 1, title: 'Known Movie', release_date: '2026-01-01', character: 'Hero', popularity: 10 },
             { id: 2, title: 'Second Movie', release_date: '2025-01-01', character: 'Pilot', popularity: 9 },
@@ -146,7 +190,7 @@ describe('actor detail page', () => {
         id: 3,
         name: 'Actor',
         biography: `${'First paragraph. '.repeat(60)}\nSecond paragraph.`,
-        movie_credits: {
+        combined_credits: {
           cast: [
             { id: 1, title: 'Known Movie', release_date: '2026-01-01', popularity: 10 },
             { id: 2, title: 'Second Movie', release_date: '2025-01-01', popularity: 9 },
@@ -179,7 +223,7 @@ describe('actor detail page', () => {
         id: 3,
         name: 'Actor',
         biography: 'First paragraph.',
-        movie_credits: { cast: [{ id: 1, title: 'Known Movie', release_date: '2026-01-01' }] },
+        combined_credits: { cast: [{ id: 1, title: 'Known Movie', release_date: '2026-01-01' }] },
       }),
       getGenres: async () => ({ genres: [] }),
     });

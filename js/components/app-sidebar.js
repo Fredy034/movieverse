@@ -2,9 +2,10 @@
 
 import { element } from '../dom.js';
 import { MOVIE_LANGUAGES } from '../languages.js';
-import { genreUrl, languageUrl } from '../url-state.js';
+import { genreUrl, languageUrl, mediaTypeOf } from '../url-state.js';
 import { closeOnBackdrop, createDialogHeader } from './dialog.js';
 import { createFilterBar } from './filter-bar.js';
+import { createTypeSwitch } from './type-switch.js';
 
 function linkList(title, id, links) {
   return element('nav', { className: 'sheet-list', attrs: { 'aria-labelledby': id } }, [
@@ -19,7 +20,9 @@ function linkList(title, id, links) {
 
 /** Bottom sheet for small screens. It opens to browse by genre and language, or to filter the catalogue. */
 export class AppSidebar extends HTMLElement {
-  #genres = [];
+  #genres = { movie: [], tv: [] };
+
+  #browseType = mediaTypeOf(window.location.href) === 'tv' ? 'tv' : 'movie';
 
   #catalogueFilters = null;
 
@@ -46,9 +49,9 @@ export class AppSidebar extends HTMLElement {
     this.desktop?.removeEventListener?.('change', this.closeOnDesktop);
   }
 
-  set genres(value) {
-    this.#genres = Array.isArray(value) ? value : [];
-    if (this.dialog?.open && this.#mode === 'browse') this.#renderBody();
+  setGenres(mediaType, value) {
+    this.#genres[mediaType] = Array.isArray(value) ? value : [];
+    if (this.dialog?.open && this.#mode === 'browse' && this.#browseType === mediaType) this.#renderBody();
   }
 
   set catalogueFilters(value) {
@@ -75,11 +78,21 @@ export class AppSidebar extends HTMLElement {
       this.body.replaceChildren(createFilterBar(this.#catalogueFilters.state, this.#catalogueFilters));
       return;
     }
-    const genres = this.#genres.map((genre) => [genreUrl(genre.id, genre.name), genre.name]);
-    const languages = MOVIE_LANGUAGES.map(([code, name]) => [languageUrl(code, name), name]);
+    const mediaType = this.#browseType;
+    const genres = this.#genres[mediaType].map((genre) => [genreUrl(genre.id, genre.name, mediaType), genre.name]);
+    const languages = MOVIE_LANGUAGES.map(([code, name]) => [languageUrl(code, name, mediaType), name]);
+    const switchType = (type) => {
+      this.#browseType = type;
+      this.#renderBody();
+      this.body.querySelector(`[data-browse-type="${type}"]`).focus();
+    };
+    const focused = this.body.contains(document.activeElement) && document.activeElement.dataset.browseType;
     this.body.replaceChildren(
+      createTypeSwitch(mediaType, switchType),
       ...(genres.length ? [linkList('Genres', 'sheet-genres', genres)] : []),
       linkList('Languages', 'sheet-languages', languages),
     );
+    // Genres that arrive late redraw the body, and must not take the focus away.
+    if (focused) this.body.querySelector(`[data-browse-type="${focused}"]`).focus();
   }
 }

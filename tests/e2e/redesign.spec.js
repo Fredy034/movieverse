@@ -4,7 +4,13 @@ import { hasFinePointer, heroMovies, mockTmdb, movie, openPage } from './helpers
 
 const LONG_TITLE =
   'Dr. Strangelove or: How I Learned to Stop Worrying and Love the Bomb, the Extraordinarily Long Anniversary Restoration';
-const pages = ['/index.html', '/movie-list.html?query=Test', '/detail.html?id=1', '/actor-detail.html?id=3'];
+const pages = [
+  '/index.html',
+  '/all-list.html?query=Test',
+  '/movie-list.html?query=Test',
+  '/detail.html?id=1',
+  '/actor-detail.html?id=3',
+];
 
 test.beforeEach(async ({ page }) => {
   await mockTmdb(page);
@@ -84,7 +90,7 @@ test('mobile search opens and closes without hiding bottom navigation', async ({
   await openPage(page, '/index.html');
 
   const navigation = page.getByRole('navigation', { name: 'Mobile navigation' });
-  const search = page.getByRole('searchbox', { name: 'Search movies and people' });
+  const search = page.getByRole('searchbox', { name: 'Search movies, series and people' });
   await expect(search).toBeHidden();
   await page.getByRole('button', { name: 'Open search' }).click();
   await expect(search).toBeFocused();
@@ -124,7 +130,12 @@ test('keyboard focus never opens previews and a rail can be skipped', async ({ p
   await expect(skip).toBeInViewport();
   await page.keyboard.press('Enter');
   await page.keyboard.press('Tab');
-  await expect(page.locator('.skip-rail').nth(1)).toBeFocused();
+  // The genres come right after the first rail.
+  const genres = page.getByRole('navigation', { name: 'Browse by genre' });
+  await expect(genres.getByRole('button', { name: 'Movies' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(genres.getByRole('link').first()).toHaveAttribute('href', /^\.\/tv-list\.html\?genre=/);
 });
 
 test('a deliberate hover opens a preview that stays inside the viewport', async ({ page }) => {

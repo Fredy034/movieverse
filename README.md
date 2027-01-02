@@ -2,7 +2,7 @@
 
 ![MovieVerse preview](./assets/MovieVerse_ThumbNail.png)
 
-MovieVerse is a static movie discovery site powered by [The Movie Database (TMDb)](https://www.themoviedb.org/). It provides popular and curated movie collections, search, genre and language filters, movie and actor details, and browser-local favorites.
+MovieVerse is a static movie and TV series discovery site powered by [The Movie Database (TMDb)](https://www.themoviedb.org/). It provides popular and curated movie collections, movie and series search, genre and language filters, movie, series and actor details, and browser-local favorites.
 
 The published application is HTML, CSS, and Vanilla JavaScript. It uses native ES modules and Web Components and has no production framework, package dependency, or build step. Node.js tooling is development-only.
 
@@ -43,13 +43,19 @@ Navigation state is stored in the URL:
 ```text
 detail.html?id=335977
 actor-detail.html?id=3
+all-list.html?query=indiana
+all-list.html?view=favorites
 movie-list.html?query=indiana
 movie-list.html?genre=28&name=Action
 movie-list.html?language=es&name=Spanish
 movie-list.html?view=favorites
+tv-detail.html?id=1396
+tv-list.html?query=breaking+bad
+tv-list.html?genre=18&name=Drama
+tv-list.html?view=favorites
 ```
 
-Theme preference and favorite movie IDs are persisted in `localStorage`; when the browser blocks it, they last as long as the page. TMDB responses are cached for ten minutes in `sessionStorage`, under keys that include the search text, and disappear when the tab closes.
+Theme preference and the IDs of favorite movies and series, in separate lists, are persisted in `localStorage`; when the browser blocks it, they last as long as the page. TMDB responses are cached for ten minutes in `sessionStorage`, under keys that include the search text, and disappear when the tab closes.
 
 Because the state is in the URL, searches also reach the hosting provider and TMDB.
 
@@ -92,10 +98,10 @@ The TMDb key is necessarily visible to visitors after publication because MovieV
 
 The [deployment workflow](./.github/workflows/deploy-neocities.yml) runs after every push to `main` and can also be started from **Actions → Deploy MovieVerse to Neocities → Run workflow**. It runs the complete verification suite, builds the public payload, uploads only new or changed files, and removes stale files only inside the remote `MovieVerse/` directory.
 
-Configure both repository secrets in GitHub under **Settings → Secrets and variables → Actions**:
+Only `main` can deploy. The workflow runs in the `production-neocities` environment, whose **Deployment branches and tags** rule allows no other branch. Configure two secrets in GitHub:
 
-- `NEOCITIES_API_TOKEN`: create or retrieve the private key under **Neocities → Settings → API**. It authorizes listing, uploading, and deleting files.
-- `TMDB_API_KEY`: the browser-visible TMDb key written into the generated release payload.
+- `NEOCITIES_API_TOKEN`, an environment secret under **Settings → Environments → production-neocities**: create or retrieve the private key under **Neocities → Settings → API**. It authorizes listing, uploading, and deleting files. Do not store it as a repository secret, because every branch could then read it.
+- `TMDB_API_KEY`, a repository secret under **Settings → Secrets and variables → Actions**: the browser-visible TMDb key written into the generated release payload.
 
 Do not paste either value into source files, issues, workflow YAML, or chat. GitHub stores these encrypted and does not reveal their values after creation. If a credential appears in Git history or an Actions log, revoke or rotate it immediately and remove the affected log.
 
@@ -112,14 +118,17 @@ The synchronizer refuses any production prefix other than `MovieVerse/`, with on
 
 Every pull request to `main` runs the same verification in [Verify pull request](./.github/workflows/verify.yml), without access to any secret. Actions are pinned to a commit, and Dependabot proposes their updates once a month.
 
-Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities.
+Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities. Manual runs work only from `main` too; on any other branch the job is skipped.
 
 ## Structure
 
 ```text
 index.html                 Home page
-movie-list.html            Search, filters, and favorites
+movie-list.html            Movie search, filters, and favorites
+all-list.html              Movies and series together: search and favorites
+tv-list.html               Series search, filters, and favorites
 detail.html                Movie details
+tv-detail.html             Series details and seasons
 actor-detail.html          Actor details and credits
 privacy.html               Privacy notice, terms and local data removal
 404.html                   Static not-found page

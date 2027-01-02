@@ -10,9 +10,9 @@ test('search produces a reload-safe canonical URL', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/index.html');
   await page.getByRole('button', { name: 'Open search' }).click();
-  await page.getByRole('searchbox', { name: 'Search movies and people' }).fill('<Alien & Predator>');
+  await page.getByRole('searchbox', { name: 'Search movies, series and people' }).fill('<Alien & Predator>');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page).toHaveURL(/movie-list\.html\?query=%3CAlien\+%26\+Predator%3E$/);
+  await expect(page).toHaveURL(/all-list\.html\?query=%3CAlien\+%26\+Predator%3E$/);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “<Alien & Predator>”');
   await page.reload();
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Results for “<Alien & Predator>”');
@@ -49,11 +49,11 @@ test('favorites persist and use the canonical saved view', async ({ page }) => {
   await page.goto('/index.html');
   await page.getByRole('button', { name: 'Save Test Movie' }).first().click();
   await page
-    .locator('a[href="./movie-list.html?view=favorites"]:visible')
+    .locator('a[href="./all-list.html?view=favorites"]:visible')
     .filter({ hasText: /^Saved$/ })
     .click();
-  await expect(page).toHaveURL(/movie-list\.html\?view=favorites$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved movies');
+  await expect(page).toHaveURL(/all-list\.html\?view=favorites$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Saved movies and series');
   await expect(page.getByRole('link', { name: 'Test Movie', exact: true })).toBeVisible();
 });
 
@@ -69,11 +69,15 @@ test('featured carousel uses manual controls and canonical movie links', async (
       },
     });
   });
+  // Only movies here; the unit tests cover how series alternate with them.
+  await page.route('https://api.themoviedb.org/3/trending/tv/week**', (route) =>
+    route.fulfill({ json: { results: [] } }),
+  );
   await page.goto('/index.html');
 
-  const carousel = page.getByLabel('Featured movies');
+  const carousel = page.getByLabel('Featured movies and series');
   await expect(carousel.getByText('1 / 3')).toBeVisible();
-  await carousel.getByRole('button', { name: 'Next featured movie' }).click();
+  await carousel.getByRole('button', { name: 'Next featured title' }).click();
   await expect(carousel.getByRole('heading', { name: 'Second' })).toBeVisible();
   await expect(carousel.locator('[data-carousel-dot]').nth(1)).toHaveAttribute('aria-pressed', 'true');
   const save = carousel.locator('.featured-slide:not([hidden]) .save-btn');
@@ -81,15 +85,23 @@ test('featured carousel uses manual controls and canonical movie links', async (
   await expect(save).toHaveText('Saved');
   await expect(save).toHaveAttribute('aria-pressed', 'true');
 
-  await carousel.getByRole('button', { name: 'Previous featured movie' }).click();
+  await carousel.getByRole('button', { name: 'Previous featured title' }).click();
   await expect(carousel.getByRole('heading', { name: 'First' })).toBeVisible();
   // Phones use the arrows only: ten dots would not fit at a touchable size.
   const third = carousel.getByRole('button', { name: 'Show Third' });
   if (await third.isVisible()) await third.click();
-  else await carousel.getByRole('button', { name: 'Previous featured movie' }).click();
+  else await carousel.getByRole('button', { name: 'Previous featured title' }).click();
   await expect(carousel.getByRole('heading', { name: 'Third' })).toBeVisible();
   await carousel.getByRole('link', { name: 'More info about Third' }).click();
   await expect(page).toHaveURL(/detail\.html\?id=3$/);
+});
+
+test('a person leads to their series', async ({ page }) => {
+  await openPage(page, '/actor-detail.html?id=3');
+  const credits = page.locator('.credits-timeline');
+  await expect(credits).toContainText('as Commander Vega · 62 episodes');
+  await credits.getByRole('link', { name: 'Test Series' }).click();
+  await expect(page).toHaveURL(/tv-detail\.html\?id=1$/);
 });
 
 test('movie and actor links preserve their identifiers', async ({ page }) => {
@@ -113,7 +125,7 @@ test('Movies opens the whole catalogue', async ({ page }) => {
 });
 
 test('a search finds people as well as movies', async ({ page }) => {
-  await openPage(page, '/movie-list.html?query=test+actor');
+  await openPage(page, '/all-list.html?query=test+actor');
   const people = page.getByRole('region', { name: 'People' });
   await people.getByRole('link', { name: /^Test Actor/ }).click();
   await expect(page).toHaveURL(/actor-detail\.html\?id=3$/);
@@ -146,6 +158,9 @@ for (const path of [
   '/movie-list.html',
   '/detail.html?id=1',
   '/actor-detail.html?id=3',
+  '/tv-list.html',
+  '/all-list.html?query=test',
+  '/tv-detail.html?id=1',
   '/privacy.html',
   '/404.html',
 ]) {

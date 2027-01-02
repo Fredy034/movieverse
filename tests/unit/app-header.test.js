@@ -18,10 +18,11 @@ describe('app header', () => {
     expect([...header.querySelectorAll('[data-desktop-nav] a')].map((link) => link.textContent.trim())).toEqual([
       'Home',
       'Movies',
+      'Series',
       'Saved',
     ]);
     expect(header.querySelector('[data-desktop-nav] a[href="./index.html"]').getAttribute('aria-current')).toBe('page');
-    expect(header.querySelector('input').placeholder).toBe('Search movies and people…');
+    expect(header.querySelector('input').placeholder).toBe('Movies, series and people…');
     expect(header.querySelector('[data-theme-button]').getAttribute('aria-label')).toMatch(
       /^Switch to (light|dark) theme$/,
     );

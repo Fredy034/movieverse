@@ -170,25 +170,47 @@
   margin-block-end: var(--mv-space-3);
 }
 
-.genre-links {
+.genre-browser {
+  margin-block-start: var(--mv-space-6);
+}
+
+.genre-browser__header {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 var(--mv-space-5);
-  margin-block-start: var(--mv-space-5);
-  padding-block: var(--mv-space-2);
-  border-block: 1px solid var(--mv-line);
-}
-
-.genre-links a {
-  display: inline-flex;
   align-items: center;
-  min-block-size: var(--mv-target);
-  font-size: var(--mv-text-sm);
-  font-weight: var(--mv-bold);
+  justify-content: space-between;
+  gap: 0 var(--mv-space-4);
+  margin-block-end: var(--mv-space-3);
 }
 
-.genre-links a:hover {
-  color: var(--mv-accent-text);
+.genre-browser .media-tabs {
+  border-block-end: 0;
+}
+
+/* Two rows of chips, the usual number, so the page does not move when they arrive. */
+.genre-browser__list {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: var(--mv-space-2);
+  min-block-size: calc(7.2rem + var(--mv-space-2));
+}
+
+@media (max-width: 767px) {
+  .genre-browser__list {
+    flex-wrap: nowrap;
+    margin-inline: -2rem;
+    padding-inline: 2rem;
+    min-block-size: var(--mv-target);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scroll-padding-inline: 2rem;
+    scrollbar-width: none;
+  }
+
+  .genre-browser__list .chip {
+    flex: none;
+  }
 }
 
 /* Catalogue */
@@ -478,6 +500,36 @@
   display: grid;
   justify-items: start;
   gap: var(--mv-space-3);
+}
+
+.seasons-section {
+  display: grid;
+  justify-items: start;
+  gap: var(--mv-space-4);
+  padding-block-end: var(--mv-space-6);
+}
+
+.season-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 28rem), 1fr));
+  gap: var(--mv-space-4);
+  inline-size: 100%;
+}
+
+.season-card {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  align-items: center;
+  gap: var(--mv-space-4);
+}
+
+.season-card__poster {
+  aspect-ratio: 2 / 3;
+}
+
+.season-card p {
+  color: var(--mv-muted);
+  font-size: var(--mv-text-sm);
 }
 
 .movie-detail__discovery {

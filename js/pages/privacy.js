@@ -17,7 +17,7 @@ function confirmClear(onConfirm) {
     createDialogHeader({ title: 'Clear saved data?', titleId: 'clear-title', closeLabel: 'Cancel', dialog }),
     element('div', { className: 'confirm-dialog__body' }, [
       element('p', {
-        text: 'Your saved movies and your theme will be removed from this device. This can’t be undone.',
+        text: 'Your saved movies, your saved series and your theme will be removed from this device. This can’t be undone.',
       }),
       confirm,
     ]),
@@ -30,7 +30,6 @@ function confirmClear(onConfirm) {
 
 const runtime = createPageRuntime();
 connectShell(runtime);
-Promise.resolve(runtime.loadGenres()).catch(() => {});
 
 const clearButton = document.querySelector('[data-clear-data]');
 clearButton.addEventListener('click', () => {

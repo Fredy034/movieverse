@@ -1,6 +1,7 @@
 'use strict';
 
 import { LOCAL_IMAGE_FALLBACK, TMDB_IMAGE_ORIGIN } from './config.js';
+import { titleKey } from './media.js';
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   month: 'short',
@@ -90,51 +91,67 @@ function positiveId(value) {
   return Number.isInteger(id) && id > 0 ? id : null;
 }
 
-export function normalizeMovieSummary(movie = {}) {
-  const release = dateFields(movie.release_date, 'Release date unavailable');
-  const posterUrl = imageUrl(movie.poster_path);
-  const backdropFallbackUrl = imageUrl(movie.poster_path, 'w780');
+function summaryFields(title, { name, date, dateUnavailable }) {
+  const release = dateFields(date, dateUnavailable);
   return {
-    id: positiveId(movie.id),
-    title: text(movie.title, 'Unknown title'),
-    ...ratingFields(movie.vote_average),
-    popularity: popularity(movie.popularity),
-    runtime: runtime(movie.runtime),
+    id: positiveId(title.id),
+    title: text(name, 'Unknown title'),
+    ...ratingFields(title.vote_average),
+    popularity: popularity(title.popularity),
     releaseDate: release.date,
     releaseDateLabel: release.label,
     releaseYear: release.year,
-    posterUrl,
-    posterSet: imageSet(movie.poster_path, POSTER_SIZES),
-    backdropUrl: imageUrl(movie.backdrop_path, 'w1280', backdropFallbackUrl),
-    backdropSet: imageSet(movie.backdrop_path, BACKDROP_SIZES),
-    overview: text(movie.overview, 'Overview unavailable.'),
-    genreIds: array(movie.genre_ids).map(positiveId).filter(Boolean),
-    originalLanguage: text(movie.original_language, 'Language unavailable'),
+    posterUrl: imageUrl(title.poster_path),
+    posterSet: imageSet(title.poster_path, POSTER_SIZES),
+    backdropUrl: imageUrl(title.backdrop_path, 'w1280', imageUrl(title.poster_path, 'w780')),
+    backdropSet: imageSet(title.backdrop_path, BACKDROP_SIZES),
+    overview: text(title.overview, 'Overview unavailable.'),
+    genreIds: array(title.genre_ids).map(positiveId).filter(Boolean),
+    originalLanguage: text(title.original_language, 'Language unavailable'),
+  };
+}
+
+function genreFields(genres) {
+  return array(genres)
+    .filter((genre) => genre && positiveId(genre.id))
+    .map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') }));
+}
+
+function uniqueNames(values) {
+  return [
+    ...new Set(
+      array(values)
+        .map((value) => text(value?.name, ''))
+        .filter(Boolean),
+    ),
+  ];
+}
+
+export function normalizeMovieSummary(movie = {}) {
+  return {
+    ...summaryFields(movie, {
+      name: movie.title,
+      date: movie.release_date,
+      dateUnavailable: 'Release date unavailable',
+    }),
+    runtime: runtime(movie.runtime),
   };
 }
 
 export function normalizeMovie(movie = {}) {
   const summary = normalizeMovieSummary(movie);
-  const genreObjects = array(movie.genres).filter((genre) => genre && positiveId(genre.id));
   const crew = array(movie.casts?.crew).filter(Boolean);
-  const uniqueNames = (values) => [...new Set(values.filter(Boolean))];
   return {
     ...summary,
     tagline: text(movie.tagline, ''),
-    genres: genreObjects.map((genre) => ({ id: positiveId(genre.id), name: text(genre.name, 'Unknown genre') })),
+    genres: genreFields(movie.genres),
     cast: array(movie.casts?.cast).filter(Boolean),
     crew,
-    directors: uniqueNames(crew.filter((person) => person.job === 'Director').map((person) => person.name)),
+    directors: uniqueNames(crew.filter((person) => person.job === 'Director')),
     writers: uniqueNames(
-      crew
-        .filter((person) => person.department === 'Writing' || ['Writer', 'Screenplay'].includes(person.job))
-        .map((person) => person.name),
+      crew.filter((person) => person.department === 'Writing' || ['Writer', 'Screenplay'].includes(person.job)),
     ),
-    productionCompanies: uniqueNames(
-      array(movie.production_companies)
-        .map((company) => text(company?.name, ''))
-        .filter(Boolean),
-    ),
+    productionCompanies: uniqueNames(movie.production_companies),
     videos: array(movie.videos?.results).filter(Boolean),
     keywords: array(movie.keywords?.keywords ?? movie.keywords?.results).filter(Boolean),
     homepage: httpsUrl(movie.homepage),
@@ -154,6 +171,116 @@ export function normalizeMovieCollection(payload) {
   return array(payload?.results)
     .map(normalizeMovieSummary)
     .filter((movie) => movie.id);
+}
+
+/** Series share the fields of movies, so the same cards, filters and sorting work for both. */
+export function normalizeTvSummary(series = {}) {
+  return {
+    ...summaryFields(series, {
+      name: series.name,
+      date: series.first_air_date,
+      dateUnavailable: 'First air date unavailable',
+    }),
+    mediaType: 'tv',
+  };
+}
+
+function normalizeSeason(season) {
+  const number = Number(season.season_number);
+  return {
+    name: text(season.name, `Season ${number}`),
+    episodes: Number(season.episode_count) || 0,
+    airDateLabel: dateFields(season.air_date, 'Air date unavailable').label,
+    posterUrl: imageUrl(season.poster_path),
+    posterSet: imageSet(season.poster_path, POSTER_SIZES),
+  };
+}
+
+export function normalizeTv(series = {}) {
+  const ratings = array(series.content_ratings?.results);
+  return {
+    ...normalizeTvSummary(series),
+    tagline: text(series.tagline, ''),
+    genres: genreFields(series.genres),
+    cast: array(series.aggregate_credits?.cast)
+      .filter(Boolean)
+      .map((person) => ({
+        ...person,
+        character: uniqueNames(array(person.roles).map((role) => ({ name: role?.character }))).join(', '),
+      })),
+    creators: uniqueNames(series.created_by),
+    networks: uniqueNames(series.networks),
+    productionCompanies: uniqueNames(series.production_companies),
+    // Season 0 holds the specials, which TMDb does not count as a season either.
+    seasons: array(series.seasons)
+      .filter((season) => positiveId(season?.season_number))
+      .map(normalizeSeason),
+    episodeRuntime: runtime(array(series.episode_run_time)[0]),
+    videos: array(series.videos?.results).filter(Boolean),
+    keywords: array(series.keywords?.results).filter(Boolean),
+    homepage: httpsUrl(series.homepage),
+    externalIds: series.external_ids && typeof series.external_ids === 'object' ? series.external_ids : {},
+    certification: text((ratings.find((rating) => rating?.iso_3166_1 === 'US') ?? ratings[0])?.rating, 'Not rated'),
+    status: text(series.status, 'Status unavailable'),
+  };
+}
+
+export function normalizeTvCollection(payload) {
+  return array(payload?.results)
+    .map(normalizeTvSummary)
+    .filter((series) => series.id);
+}
+
+/** A list with both kinds of title. TMDb also puts people in some of them. */
+export function normalizeMixedCollection(payload) {
+  return array(payload?.results)
+    .filter((title) => title?.media_type !== 'person')
+    .map((title) => (title?.media_type === 'tv' ? normalizeTvSummary(title) : normalizeMovieSummary(title)))
+    .filter((title) => title.id);
+}
+
+const TALK_AND_NEWS = [10763, 10767];
+const GUEST_EPISODES = 10;
+
+/** Interviews and award shows, which TMDb lists as credits. Someone with many episodes is part of the show. */
+function isGuestAsSelf({ media_type: type, character, genre_ids: genres, episode_count: episodes }) {
+  if (type !== 'tv' || Number(episodes) >= GUEST_EPISODES) return false;
+  return (
+    /^(self|himself|herself|themselves)\b/i.test(character ?? '') ||
+    array(genres).some((id) => TALK_AND_NEWS.includes(id))
+  );
+}
+
+/** One credit per title: TMDb repeats a series for each character the person played in it. */
+function actingCredits(cast) {
+  const credits = new Map();
+  for (const raw of array(cast)) {
+    if (!raw || isGuestAsSelf(raw)) continue;
+    const series = raw.media_type === 'tv';
+    const title = series ? normalizeTvSummary(raw) : normalizeMovieSummary(raw);
+    if (!title.id || !text(series ? raw.name : raw.title, '')) continue;
+    const key = titleKey(title);
+    const known = credits.get(key);
+    const character = text(raw.character, '');
+    const episodes = series ? Number(raw.episode_count) || 0 : 0;
+    // A series is listed in the year the person joined it, not in the year it started.
+    const date = validDate(series ? raw.first_credit_air_date : null) ? raw.first_credit_air_date : title.releaseDate;
+    if (!known) {
+      credits.set(key, {
+        ...title,
+        characters: character ? [character] : [],
+        episodes,
+        creditDate: date,
+        votes: Number(raw.vote_count) || 0,
+        order: Number(raw.order) || 0,
+      });
+      continue;
+    }
+    if (character && !known.characters.includes(character)) known.characters.push(character);
+    known.episodes += episodes;
+    if (date && (!known.creditDate || date < known.creditDate)) known.creditDate = date;
+  }
+  return [...credits.values()].map(({ characters, ...credit }) => ({ ...credit, character: characters.join(', ') }));
 }
 
 export function normalizeActor(actor = {}) {
@@ -190,8 +317,7 @@ export function normalizeActor(actor = {}) {
     aliases: array(actor.also_known_as).filter((alias) => typeof alias === 'string' && alias.trim()),
     knownFor: text(actor.known_for_department, 'Department unavailable'),
     profileSet: imageSet(actor.profile_path, PROFILE_SIZES),
-    cast: array(actor.movie_credits?.cast).filter(Boolean),
-    crew: array(actor.movie_credits?.crew).filter(Boolean),
+    cast: actingCredits(actor.combined_credits?.cast),
     homepage: httpsUrl(actor.homepage),
     socialLinks,
   };

@@ -1,10 +1,13 @@
 'use strict';
 
 import { element } from '../dom.js';
-import { favoritesUrl, moviesUrl } from '../url-state.js';
+import { mediaFor } from '../media.js';
+import { favoritesUrl, moviesUrl, seriesUrl } from '../url-state.js';
 
 const HOME = { label: 'Go to home', href: './index.html' };
-const BROWSE = { label: 'Browse movies', href: moviesUrl() };
+const BROWSE_MOVIES = { label: 'Browse movies', href: moviesUrl() };
+const BROWSE_SERIES = { label: 'Browse series', href: seriesUrl() };
+const browse = (mediaType) => (mediaType === 'tv' ? BROWSE_SERIES : BROWSE_MOVIES);
 
 /** One quiet line for a section that has nothing to show. */
 export function renderEmpty(message) {
@@ -41,10 +44,11 @@ function actionState({ modifier, eyebrow, heading, level = 2, message, primary, 
 }
 
 /**
- * The only full-page error. The cause decides what it says and offers:
+ * The only full-page error. Without a `subject`, what failed is a list. The cause decides what it says and offers:
  * retrying helps with a lost connection or a failing service, but not with a page that does not exist.
  */
-export function renderError({ error, subject = 'movies', onRetry, level = 2, onSavedPage = false } = {}) {
+export function renderError({ error, subject, mediaType, onRetry, level = 2, onSavedPage = false } = {}) {
+  const { many } = mediaFor(mediaType);
   if (error?.kind === 'invalid-link') {
     return actionState({
       modifier: 'error',
@@ -52,7 +56,7 @@ export function renderError({ error, subject = 'movies', onRetry, level = 2, onS
       heading: `This link doesn’t point to a ${subject}`,
       level,
       message: 'Part of the address is missing or wrong. Search for the title, or start from here.',
-      primary: BROWSE,
+      primary: browse(mediaType),
       secondary: HOME,
       role: 'alert',
     });
@@ -61,10 +65,10 @@ export function renderError({ error, subject = 'movies', onRetry, level = 2, onS
     return actionState({
       modifier: 'error',
       eyebrow: 'Not found',
-      heading: `We couldn’t find this ${subject}`,
+      heading: `We couldn’t find this ${subject ?? 'list'}`,
       level,
       message: 'It may have been removed from TMDB, or the link may be wrong.',
-      primary: BROWSE,
+      primary: browse(mediaType),
       secondary: HOME,
       role: 'alert',
     });
@@ -73,37 +77,39 @@ export function renderError({ error, subject = 'movies', onRetry, level = 2, onS
   return actionState({
     modifier: 'error',
     eyebrow: serviceFailed ? 'Service problem' : 'Connection problem',
-    heading: `We couldn’t load ${subject === 'movies' ? 'the movies' : `this ${subject}`}`,
+    heading: `We couldn’t load ${subject ? `this ${subject}` : `the ${many}`}`,
     level,
     message: `${
       serviceFailed
-        ? 'TMDB, our source of movie data, isn’t responding as expected. Try again in a moment.'
+        ? 'TMDB, our source of data, isn’t responding as expected. Try again in a moment.'
         : 'Check your connection and try again.'
-    } Your saved movies are still available on this device.`,
+    } Your saved movies and series are still available on this device.`,
     primary: { label: 'Try again', onClick: onRetry },
-    secondary: onSavedPage ? HOME : { label: 'View saved movies', href: favoritesUrl() },
+    secondary: onSavedPage ? HOME : { label: 'View saved list', href: favoritesUrl() },
     role: 'alert',
   });
 }
 
-export function renderNoResults({ onClear, hasFilters = true } = {}) {
+export function renderNoResults({ onClear, hasFilters = true, mediaType } = {}) {
   return actionState({
     modifier: 'empty',
-    heading: 'No movies found',
+    heading: mediaType === 'all' ? 'No movies or series found' : `No ${mediaFor(mediaType).many} found`,
     message: hasFilters ? 'Try another title or remove some filters.' : 'Check the spelling or try another title.',
-    primary: hasFilters ? { label: 'Clear filters', onClick: onClear } : BROWSE,
-    secondary: hasFilters ? BROWSE : HOME,
+    primary: hasFilters ? { label: 'Clear filters', onClick: onClear } : browse(mediaType),
+    secondary: hasFilters ? browse(mediaType) : HOME,
     role: 'status',
   });
 }
 
-export function renderEmptyFavorites() {
+export function renderEmptyFavorites(mediaType) {
+  const { one, many } = mediaFor(mediaType);
   return actionState({
     modifier: 'empty',
-    heading: 'Your list is ready for its first movie',
-    message: 'Save movies you want to watch and find them here on any visit.',
-    primary: { label: 'Explore movies', href: moviesUrl() },
-    support: 'Use the bookmark icon on any movie.',
+    heading: `Your list is ready for its first ${one}`,
+    message: `Save ${many} you want to watch and find them here on any visit.`,
+    primary: { ...browse(mediaType), label: mediaType === 'tv' ? 'Explore series' : 'Explore movies' },
+    secondary: mediaType === 'all' ? { ...BROWSE_SERIES, label: 'Explore series' } : undefined,
+    support: `Use the bookmark icon on any ${one}.`,
     role: 'status',
   });
 }

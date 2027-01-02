@@ -6,7 +6,10 @@ import { buildSitemap, validatePublicBaseUrl } from './publication-lib.mjs';
 export const PUBLIC_ROOT_FILES = Object.freeze([
   'index.html',
   'movie-list.html',
+  'tv-list.html',
+  'all-list.html',
   'detail.html',
+  'tv-detail.html',
   'actor-detail.html',
   'privacy.html',
   '404.html',

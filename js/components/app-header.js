@@ -24,7 +24,7 @@ export class AppHeader extends HTMLElement {
         id: 'site-search-input',
         type: 'search',
         name: 'query',
-        placeholder: 'Search movies and people…',
+        placeholder: 'Movies, series and people…',
         autocomplete: 'off',
         value: new URL(window.location.href).searchParams.get('query')?.trim() || null,
       },
@@ -32,7 +32,7 @@ export class AppHeader extends HTMLElement {
     const form = element('form', { className: 'search-wrapper', attrs: { role: 'search' } }, [
       element('label', {
         className: 'visually-hidden',
-        text: 'Search movies and people',
+        text: 'Search movies, series and people',
         attrs: { for: 'site-search-input' },
       }),
       this.searchInput,

@@ -23,6 +23,8 @@ jobs:
     name: Verify and deploy
     runs-on: ubuntu-latest
     environment: production-neocities
+    # Only main may receive the token, even to preview: a branch could change the script that uses it.
+    if: github.ref == 'refs/heads/main'
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

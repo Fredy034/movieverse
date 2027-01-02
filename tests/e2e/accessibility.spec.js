@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 
 test('skip link, menu, search, and theme are keyboard operable', async ({ page }) => {
   await page.goto('/index.html');
-  await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Saved']);
+  await expect(page.locator('.mobile-nav a')).toHaveText(['Home', 'Movies', 'Series', 'Saved']);
   await expect(page.locator('.mobile-nav a[aria-current="page"]')).toHaveText('Home');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
@@ -102,7 +102,14 @@ test('critical pages produce no unexpected console errors', async ({ page }) => 
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
   });
-  for (const path of ['/index.html', '/movie-list.html?query=Alien', '/detail.html?id=1', '/actor-detail.html?id=3']) {
+  for (const path of [
+    '/index.html',
+    '/movie-list.html?query=Alien',
+    '/detail.html?id=1',
+    '/actor-detail.html?id=3',
+    '/tv-list.html',
+    '/tv-detail.html?id=1',
+  ]) {
     await openPage(page, path);
   }
   expect(errors).toEqual([]);
@@ -116,14 +123,21 @@ for (const theme of ['light', 'dark']) {
     await page.addInitScript((value) => {
       localStorage.setItem('theme', value);
       localStorage.setItem('movieverse:favorites', '["1"]');
+      localStorage.setItem('movieverse:tv-favorites', '["1"]');
     }, theme);
     for (const path of [
       '/index.html',
       '/movie-list.html?query=test&genre=28&rating=7',
       '/movie-list.html?view=favorites',
+      '/all-list.html?view=favorites',
+      '/all-list.html?query=test',
       '/detail.html?id=1',
       '/actor-detail.html?id=3',
       '/detail.html',
+      '/tv-list.html?query=test&genre=18&rating=7',
+      '/tv-list.html?view=favorites',
+      '/tv-detail.html?id=1',
+      '/tv-detail.html',
       '/privacy.html',
       '/404.html',
     ]) {

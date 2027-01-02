@@ -2,7 +2,8 @@
 
 import { element, setImageSource } from '../dom.js';
 import { formatRuntime } from '../formatters.js';
-import { movieUrl } from '../url-state.js';
+import { mediaFor } from '../media.js';
+import { titleUrl } from '../url-state.js';
 import { attachHoverPreview } from './hover-preview.js';
 import { createMoviePreview } from './movie-preview.js';
 import { createRating } from './rating.js';
@@ -21,7 +22,7 @@ function cardImage(movie, { wide, sizes }) {
   });
 }
 
-function createResultCard(movie, favoriteOptions, genreNames) {
+function createResultCard(movie, favoriteOptions, { genreNames, showType }) {
   const picture = element('picture', {}, []);
   // Small screens show the poster, which stays readable at thumbnail size.
   if (movie.posterSet) {
@@ -34,6 +35,7 @@ function createResultCard(movie, favoriteOptions, genreNames) {
   picture.append(image);
 
   const facts = [
+    showType ? element('span', { className: 'card-badge', text: mediaFor(movie.mediaType).One }) : null,
     createRating(movie.ratingLabel),
     element('span', { text: movie.releaseYear }),
     movie.runtime ? element('span', { text: formatRuntime(movie.runtime) }) : null,
@@ -46,7 +48,7 @@ function createResultCard(movie, favoriteOptions, genreNames) {
       element('figure', { className: 'result-card__media' }, [picture]),
       element('div', { className: 'result-card__content' }, [
         element('h2', { className: 'title' }, [
-          element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: movieUrl(movie.id) } }),
+          element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: titleUrl(movie) } }),
         ]),
         element('div', { className: 'result-card__facts' }, facts),
         element('p', { className: 'result-card__overview', text: movie.overview }),
@@ -56,22 +58,24 @@ function createResultCard(movie, favoriteOptions, genreNames) {
   );
 }
 
+/** `showType` says whether it is a movie or a series, for lists that mix them. */
 export function createMovieCard(
   movie,
-  { favorite = false, onToggleFavorite, loadPreview, variant = 'poster', genreNames = [] } = {},
+  { favorite = false, onToggleFavorite, loadPreview, variant = 'poster', genreNames = [], showType = false } = {},
 ) {
   const favoriteOptions = { favorite, onToggleFavorite };
   let card;
   if (variant === 'result') {
-    card = createResultCard(movie, favoriteOptions, genreNames);
+    card = createResultCard(movie, favoriteOptions, { genreNames, showType });
   } else {
     const wide = variant === 'landscape';
     card = element('article', { className: 'movie-card', attrs: { 'data-variant': variant } }, [
       element('figure', { className: 'movie-card__media' }, [
         cardImage(movie, { wide, sizes: wide ? '(max-width: 767px) 72vw, 34rem' : '20rem' }),
+        showType ? element('span', { className: 'card-badge', text: mediaFor(movie.mediaType).One }) : null,
       ]),
       element('h3', { className: 'title' }, [
-        element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: movieUrl(movie.id) } }),
+        element('a', { className: 'movie-card__link', text: movie.title, attrs: { href: titleUrl(movie) } }),
       ]),
       wide && movie.character ? element('p', { className: 'movie-card__character', text: movie.character }) : null,
       element('div', { className: 'movie-card__meta' }, [

@@ -3,7 +3,7 @@
 import { TMDB_API_ORIGIN } from './config.js';
 
 const DEFAULT_TIMEOUT = 10_000;
-const CACHE_PREFIX = 'movieverse:tmdb:';
+export const CACHE_PREFIX = 'movieverse:tmdb:';
 const CACHE_TTL = 10 * 60_000;
 
 function forgetCached(storage) {

@@ -7,7 +7,7 @@ import { updateDocumentMetadata } from '../../js/metadata.js';
 import { buildSitemap, validatePublicBaseUrl } from '../../scripts/publication-lib.mjs';
 
 const root = resolve(import.meta.dirname, '../..');
-const pages = ['index.html', 'movie-list.html', 'detail.html', 'actor-detail.html', '404.html'];
+const pages = ['index.html', 'movie-list.html', 'detail.html', 'actor-detail.html', 'privacy.html', '404.html'];
 
 async function readDocument(filename) {
   return new DOMParser().parseFromString(await readFile(resolve(root, filename), 'utf8'), 'text/html');

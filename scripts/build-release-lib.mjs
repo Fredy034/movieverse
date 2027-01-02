@@ -8,6 +8,7 @@ export const PUBLIC_ROOT_FILES = Object.freeze([
   'movie-list.html',
   'detail.html',
   'actor-detail.html',
+  'privacy.html',
   '404.html',
   'manifest.webmanifest',
   'robots.txt',

@@ -1,4 +1,4 @@
-const STABLE_PATHS = ['', 'movie-list.html', 'detail.html', 'actor-detail.html'];
+const STABLE_PATHS = ['', 'movie-list.html', 'detail.html', 'actor-detail.html', 'privacy.html'];
 
 export function validatePublicBaseUrl(value) {
   const input = String(value);

@@ -86,7 +86,7 @@ export async function renderActorDetail(runtime) {
 
     const portrait = element('figure', { className: 'actor-portrait' });
     const image = element('img', { className: 'img-cover', attrs: { alt: `Portrait of ${actor.name}` } });
-    setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.png', {
+    setImageSource(image, actor.profileUrl, './assets/poster-bg-icon.svg', {
       srcset: actor.profileSet,
       sizes: '(max-width: 767px) 11rem, 34rem',
     });

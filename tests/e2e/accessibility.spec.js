@@ -124,9 +124,10 @@ for (const theme of ['light', 'dark']) {
       '/detail.html?id=1',
       '/actor-detail.html?id=3',
       '/detail.html',
+      '/privacy.html',
       '/404.html',
     ]) {
-      if (path === '/404.html') await page.goto(path);
+      if (['/404.html', '/privacy.html'].includes(path)) await page.goto(path);
       else await openPage(page, path);
       await page.evaluate(axeSource);
       const violations = await page.evaluate(async () => {

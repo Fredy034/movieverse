@@ -15,3 +15,6 @@ if (typeof HTMLDialogElement !== 'undefined' && !HTMLDialogElement.prototype.sho
     this.dispatchEvent(new Event('close'));
   };
 }
+
+// Newer jsdom versions report a light system theme. Tests start without a system preference.
+globalThis.matchMedia = undefined;

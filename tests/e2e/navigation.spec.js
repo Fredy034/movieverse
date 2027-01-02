@@ -141,7 +141,14 @@ test('the menu browses genres and languages', async ({ page }) => {
   await expect(page).toHaveURL(/movie-list\.html\?genre=18&name=Drama$/);
 });
 
-for (const path of ['/index.html', '/movie-list.html', '/detail.html?id=1', '/actor-detail.html?id=3', '/404.html']) {
+for (const path of [
+  '/index.html',
+  '/movie-list.html',
+  '/detail.html?id=1',
+  '/actor-detail.html?id=3',
+  '/privacy.html',
+  '/404.html',
+]) {
   test(`works when the browser blocks site data: ${path}`, async ({ page }) => {
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));

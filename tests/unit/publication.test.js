@@ -124,7 +124,8 @@ describe('Neocities deployment workflow', () => {
     expect(workflow).toContain('contents: read');
     expect(workflow).toContain('movieverse-neocities-production');
     expect(workflow.indexOf('pnpm verify')).toBeLessThan(workflow.indexOf('pnpm build:release'));
-    expect(workflow.indexOf('pnpm build:release')).toBeLessThan(workflow.indexOf('pnpm deploy:neocities'));
+    expect(workflow.indexOf('pnpm build:release')).toBeLessThan(workflow.indexOf('name: Deploy nested site'));
+    expect(workflow).toContain("inputs.dry_run && 'deploy:neocities:dry-run' || 'deploy:neocities'");
     expect(workflow).toContain('secrets.NEOCITIES_API_TOKEN');
     expect(workflow).toContain('secrets.TMDB_API_KEY');
     expect(workflow).toContain('REMOTE_PREFIX: MovieVerse/');

@@ -96,6 +96,39 @@ async function readApiResponse(response, operation) {
   return payload;
 }
 
+// Neocities lists one directory per call, so every directory has to be visited.
+async function listRemoteFiles({ baseUrl, headers, prefix, fetchImpl }) {
+  const root = prefix.slice(0, -1);
+  const pending = [root];
+  const visited = new Set(pending);
+  const files = [];
+  while (pending.length) {
+    const directory = pending.shift();
+    const url = new URL(`${baseUrl}/list`);
+    url.searchParams.set('path', directory);
+    const response = await fetchImpl(url, { headers });
+    let entries;
+    try {
+      entries = (await readApiResponse(response, 'list')).files ?? [];
+    } catch (error) {
+      // Before the first deployment the root does not exist. Any other failure would hide files.
+      if (directory === root && (response.status === 404 || /not found|does not exist/i.test(error.message))) return [];
+      throw error;
+    }
+    for (const entry of entries) {
+      if (!entry?.is_directory) {
+        files.push(entry);
+        continue;
+      }
+      const path = String(entry.path).replace(/\/+$/, '');
+      if (!path.startsWith(`${directory}/`) || visited.has(path)) continue;
+      visited.add(path);
+      pending.push(assertRemotePath(path, prefix));
+    }
+  }
+  return files;
+}
+
 export async function synchronizeNeocities({
   rootDir,
   prefix,
@@ -109,16 +142,7 @@ export async function synchronizeNeocities({
   const baseUrl = String(apiBaseUrl).replace(/\/+$/, '');
   const headers = { Authorization: `Bearer ${apiToken}` };
   const localManifest = await createLocalManifest(rootDir, safePrefix);
-  const listUrl = new URL(`${baseUrl}/list`);
-  listUrl.searchParams.set('path', safePrefix.slice(0, -1));
-  const listResponse = await fetchImpl(listUrl, { headers });
-  let remoteFiles;
-  try {
-    remoteFiles = (await readApiResponse(listResponse, 'list')).files ?? [];
-  } catch (error) {
-    if (listResponse.status === 404 || /not found|does not exist/i.test(error.message)) remoteFiles = [];
-    else throw error;
-  }
+  const remoteFiles = await listRemoteFiles({ baseUrl, headers, prefix: safePrefix, fetchImpl });
   const plan = planSynchronization(localManifest, remoteFiles, safePrefix);
   const result = {
     uploaded: 0,

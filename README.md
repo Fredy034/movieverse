@@ -108,7 +108,7 @@ Remove-Item Env:NEOCITIES_API_TOKEN
 
 The synchronizer refuses any production prefix other than `MovieVerse/`. It uploads all changed files before starting deletion, and a failed upload stops the deployment without deleting stale files.
 
-Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit.
+Pushing `main` is therefore a production action once both secrets exist. Use the manual workflow run to repeat a failed or cancelled deployment without creating another commit. Select **Only list what would be uploaded and deleted** in that run to preview the changes without writing to Neocities.
 
 ## Structure
 
